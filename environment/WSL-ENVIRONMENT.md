@@ -19,6 +19,13 @@ WSL 发行版名：`Ubuntu-26.04`，默认用户 `satlab`（免密 sudo，已加
 
 整个发行版只占一个动态 VHDX 文件：系统、`~/satellite-inference`（含模型与两个 Python 环境）、Docker 的镜像/容器数据都在里面。2026-11-30 用 `wsl --manage Ubuntu-26.04 --move E:\WSL\Ubuntu-26.04` 从 C 盘迁到 E 盘，迁移后 `satctl plan/verify`、Docker、GPU 直通均正常。
 
+仓库里只有两类内容：
+
+- `satellite-inference-main/`：项目源码、配置、文档与 OpenSN 第三方源码（实验运行的对象）
+- `environment/`：与项目代码和实验结果无关的本机环境资料，即本说明和 `satlab.ps1`
+
+模型、Python 环境和 `runtime/runs` 运行记录只存在于 WSL，不进仓库。
+
 ## 2. 已安装组件与版本
 
 | 组件 | 版本 |
@@ -127,19 +134,19 @@ sudo ./satctl replay --planned
 sudo ./satctl down
 ```
 
-> ⚠️ 本机 WSL 发行版在**最后一个 wsl 会话退出约 1 分钟后会被回收**（systemd 与容器随之重启）。所以 `up`、`generate`、`down` 要在**同一个 WSL 会话**里连续执行；跨会话时容器会消失（`satctl down` 会安全返回 `{"running": false}`）。需要跨会话时用同目录下的 `satlab.ps1 demo`，它在一次调用里完成整条链路。
+> ⚠️ 本机 WSL 发行版在**最后一个 wsl 会话退出约 1 分钟后会被回收**（systemd 与容器随之重启）。所以 `up`、`generate`、`down` 要在**同一个 WSL 会话**里连续执行；跨会话时容器会消失（`satctl down` 会安全返回 `{"running": false}`）。需要跨会话时用`environment\satlab.ps1 demo`，它在一次调用里完成整条链路。
 
 ## 5. Windows 侧便捷脚本
 
-`E:\Git\projects\satellite-inference-main\satlab.ps1`：
+`E:\Git\projects\satellite-inference-main\environment\satlab.ps1`：
 
 ```powershell
-.\satlab.ps1 sync                 # 把 Windows 工程同步到 WSL（不含 models/runtime）
-.\satlab.ps1 plan                 # satctl plan
-.\satlab.ps1 run                  # 完整 run + verify + 打印 metrics / responses
-.\satlab.ps1 demo                 # up + 两次 generate + down（一个会话内完成）
-.\satlab.ps1 status | down | shell
-.\satlab.ps1 wsl 'nvidia-smi'     # 在工程目录执行任意命令
+.\environment\satlab.ps1 sync                 # 把 Windows 工程同步到 WSL（不含 models/runtime）
+.\environment\satlab.ps1 plan                 # satctl plan
+.\environment\satlab.ps1 run                  # 完整 run + verify + 打印 metrics / responses
+.\environment\satlab.ps1 demo                 # up + 两次 generate + down（一个会话内完成）
+.\environment\satlab.ps1 status | down | shell
+.\environment\satlab.ps1 wsl 'nvidia-smi'     # 在工程目录执行任意命令
 ```
 
 `demo` 使用英文提示词（`Introduce the moon in one sentence.` / `List three prime numbers.`），避免脚本文件里的中文在 Windows PowerShell 5.1 下被按 ANSI 解码。需要中文提示时直接在 WSL 终端里执行 `sudo ./satctl generate '用一句话介绍月球。'`。

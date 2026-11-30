@@ -2,13 +2,13 @@
 # satellite-inference helper: run project commands inside the Ubuntu-26.04 WSL distro.
 #
 # Usage:
-#   .\satlab.ps1 sync            copy the Windows checkout into WSL (keeps models/runtime)
-#   .\satlab.ps1 plan            resolve the example config and print the deployment plan
-#   .\satlab.ps1 run             full end-to-end experiment + verify + metrics
-#   .\satlab.ps1 demo            up + two generate calls + down (all in one WSL session)
-#   .\satlab.ps1 status | down
-#   .\satlab.ps1 shell           open a WSL shell in the project directory
-#   .\satlab.ps1 wsl "<command>" run an arbitrary command in the project directory
+#   .\environment\satlab.ps1 sync            copy the Windows checkout into WSL (keeps models/runtime)
+#   .\environment\satlab.ps1 plan            resolve the example config and print the deployment plan
+#   .\environment\satlab.ps1 run             full end-to-end experiment + verify + metrics
+#   .\environment\satlab.ps1 demo            up + two generate calls + down (all in one WSL session)
+#   .\environment\satlab.ps1 status | down
+#   .\environment\satlab.ps1 shell           open a WSL shell in the project directory
+#   .\environment\satlab.ps1 wsl "<command>" run an arbitrary command in the project directory
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)][string]$Command = 'help',
@@ -100,7 +100,7 @@ sudo ./satctl down
     'down'   { Invoke-Satlab "cd $ProjectDir && sudo ./satctl down" }
     'shell'  { wsl.exe -d $Distro --cd $ProjectDir }
     'wsl' {
-        if (-not $Rest -or $Rest.Count -eq 0) { Write-Error 'usage: .\satlab.ps1 wsl "<command>"'; exit 2 }
+        if (-not $Rest -or $Rest.Count -eq 0) { Write-Error 'usage: .\environment\satlab.ps1 wsl "<command>"'; exit 2 }
         Invoke-Satlab "cd $ProjectDir && $($Rest -join ' ')"
     }
     default {
