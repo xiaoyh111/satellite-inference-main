@@ -6,6 +6,7 @@
 
 | 内容 | 位置 |
 | --- | --- |
+| WSL 发行版磁盘 | `E:\WSL\Ubuntu-26.04\ext4.vhdx`（13.4 GB，动态扩容；已从 C 盘迁到 E 盘） |
 | 工程（运行用副本） | WSL 内 `~/satellite-inference`（即 `\\wsl.localhost\Ubuntu-26.04\home\satlab\satellite-inference`） |
 | Windows 原始工程 | `E:\Git\projects\satellite-inference-main\satellite-inference-main`（未改动） |
 | 模型权重 | `~/satellite-inference/models/Qwen3-0.6B`（1.5 GB，7 个文件已通过 sha256 校验） |
@@ -15,6 +16,8 @@
 | 运行记录 | `~/satellite-inference/runtime/runs/<run-id>/` |
 
 WSL 发行版名：`Ubuntu-26.04`，默认用户 `satlab`（免密 sudo，已加入 `docker` 组）。
+
+整个发行版只占一个动态 VHDX 文件：系统、`~/satellite-inference`（含模型与两个 Python 环境）、Docker 的镜像/容器数据都在里面。2026-11-30 用 `wsl --manage Ubuntu-26.04 --move E:\WSL\Ubuntu-26.04` 从 C 盘迁到 E 盘，迁移后 `satctl plan/verify`、Docker、GPU 直通均正常。
 
 ## 2. 已安装组件与版本
 
