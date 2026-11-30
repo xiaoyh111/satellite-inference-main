@@ -7,6 +7,7 @@
 | [WSL-ENVIRONMENT.md](WSL-ENVIRONMENT.md) | 本机 WSL 运行环境的安装、验证与排障 |
 | [satlab.ps1](satlab.ps1) | Windows 侧便捷入口（plan / run / demo / sync / status / down） |
 | [learning-path.md](learning-path.md) | 从零理解项目的学习清单与上手顺序 |
+| [repository-analysis.md](repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
 
 ## 不属于这里的
 
