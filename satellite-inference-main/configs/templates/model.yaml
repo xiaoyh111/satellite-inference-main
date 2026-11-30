@@ -1,0 +1,3 @@
+model_path: /path/to/local/checkpoint
+dtype: bfloat16
+layers: auto

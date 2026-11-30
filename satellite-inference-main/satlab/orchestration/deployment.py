@@ -1,0 +1,87 @@
+"""Launch model processes inside the instances provisioned by OpenSN."""
+import json
+import os
+import socket
+import subprocess
+from pathlib import Path
+from satlab.config import ROOT, OPENSN
+from satlab.simulation.opensn_controller import run, wait, sdk_class
+from satlab.observability.metrics import record_responses
+from deploy.opensn.instance_spec import configure
+
+
+def validate_host(cfg):
+    sdk_class()
+    if not (OPENSN/"bin/NodeDaemon").is_file() or not (OPENSN/"daemon/config/config.json").is_file():
+        raise ValueError("Build the OpenSN host once as described in README.md")
+    if cfg["reuse_wsl_runtime"]:
+        if not Path("/dev/dxg").exists() or not (Path(cfg["venv"])/"bin/python").is_file() or not Path(cfg["python"]).is_file():
+            raise ValueError("WSL GPU device or configured Python environment is missing")
+    else:
+        subprocess.run(["docker","image","inspect",cfg["image"]],stdout=subprocess.DEVNULL,check=True)
+    if cfg["gpu_mode"]=="mps" and not Path(os.environ.get("CUDA_MPS_PIPE_DIRECTORY","/nonexistent")).is_dir():
+        raise ValueError("Provide the pipe directory of the running MPS service")
+
+def worker_pattern(n):
+    return rf"python([0-9.]*)? -u (-m satlab[.]inference[.]worker|/app/worker[.]py) {n}$"
+
+def start_workers(controller):
+    CFG, STATE, NODES = controller.cfg, controller.state, controller.nodes
+    subprocess.run(["bash",str(ROOT/"deploy/opensn/service.sh")],check=True)
+    if controller.has_instances() and (STATE/"submit.sock").is_socket():
+        existing,_ = controller.inventory()
+        if all(run("docker","exec",name,"pgrep","-f",worker_pattern(n),check=False)
+               and run("docker","exec",name,"cat","/tmp/satellite.ready",check=False) for n,name in existing.items()):
+            print(json.dumps(existing))
+            return
+    names = controller.initial()
+    for n,name in names.items():
+        live = run("docker","exec",name,"pgrep","-f",worker_pattern(n),check=False)
+        if live: continue
+        env = dict(PYTHONPATH="/app", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                   OPENBLAS_NUM_THREADS="1", HF_HUB_OFFLINE="1", HF_HOME="/tmp/hf", HOME="/tmp", CUDA_MODULE_LOADING="LAZY",
+                   TOKENIZERS_PARALLELISM="false", TRITON_CACHE_DIR="/state/triton-cache", PYTORCH_ALLOC_CONF="expandable_segments:False")
+        if CFG["reuse_wsl_runtime"]:
+            env.update(CUDA_VISIBLE_DEVICES=CFG["gpus"][n-1], LD_LIBRARY_PATH="/usr/lib/wsl/lib")
+        if CFG["gpu_mode"]=="mps":
+            env.update(CUDA_MPS_PIPE_DIRECTORY="/mps", CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=str(CFG.get("mps_percent",100)))
+        args = ["docker","exec","-d"]
+        for k,v in env.items(): args.extend(["-e",k+"="+v])
+        args.extend([name,"sh","-c",'rm -f /tmp/satellite.ready; exec "$1" -u -m satlab.inference.worker "$2" >>"/state/logs/S$2.log" 2>&1',"worker",CFG["python"],str(n)])
+        run(*args)
+    def ready():
+        for n in NODES:
+            p = STATE/"logs"/f"S{n}.log"
+            # Defer reporting to the caller until the live worker exits.
+            if p.exists() and not run("docker","exec",names[n],"pgrep","-f",worker_pattern(n),check=False):
+                raise RuntimeError(f"S{n} exited: "+p.read_text(errors="replace")[-2200:])
+        return (STATE/"submit.sock").is_socket() and all(run("docker","exec",name,"cat","/tmp/satellite.ready",check=False) for name in names.values())
+    wait(ready,f"Workers loading or connecting; inspect {STATE}/S*.log",360)
+    print(json.dumps(names))
+
+def submit(state, prompts, tokens):
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(480)
+        client.connect(str(state/"submit.sock"))
+        client.sendall((json.dumps(dict(prompts=prompts,max_new_tokens=tokens))+"\n").encode())
+        with client.makefile("rb") as stream:
+            line = stream.readline()
+            if not line:
+                raise RuntimeError("S1 closed the stream before returning a response; see the worker logs")
+            response = json.loads(line)
+    if "error" in response: raise RuntimeError(response["error"])
+    response["run"] = state.name
+    record_responses(state, response["results"])
+    return response
+
+
+def status(controller):
+    CFG, STATE, NODES = controller.cfg, controller.state, controller.nodes
+    names, links = controller.inventory()
+    result=dict(run=STATE.name, satellites=len(NODES), layers=CFG["layers"], stage_order=CFG.get("stage_order",NODES), nodes={},links={})
+    for n,name in names.items():
+        result["nodes"][n]=dict(container=name,pid=run("docker","inspect","-f","{{.State.Pid}}",name),
+            worker=run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False))
+    for edge,row in links.items():
+        result["links"][str(edge)]=[run("tc","-s","qdisc","show","dev",row["link_id"]+s) for s in ["-0","-1"]]
+    return result

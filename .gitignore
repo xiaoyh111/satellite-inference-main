@@ -1,0 +1,19 @@
+# 运行时与生成物
+runtime/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+node_modules/
+
+# 模型权重与大文件
+models/
+*.safetensors
+*.ckpt
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

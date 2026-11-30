@@ -1,0 +1,9 @@
+# Fill from measurements before selecting orbit_aware or evaluate.
+source: "Replace with device, model, dtype, calibration conditions and date"
+prompt_tokens: 64
+decode_context_tokens: 72
+defaults:
+  usable_mib: null
+  prefill_ms_per_layer: null
+  decode_ms_per_layer: null
+nodes: {}

@@ -1,0 +1,8 @@
+# Common time and workload defaults. Device, satellite count and model are explicit.
+trace_window_s: 120
+trace_step_s: 5
+hold_ms: 0
+max_active: 2
+max_pending: 32
+max_context: 512
+max_new_tokens: 20

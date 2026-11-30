@@ -1,0 +1,12 @@
+source: "Synthetic planning inputs. No hardware calibration."
+prompt_tokens: 64
+decode_context_tokens: 72
+defaults:
+  usable_mib: 700
+  prefill_ms_per_layer: 0.9
+  decode_ms_per_layer: 0.36
+  embed_prefill_ms: 0.2
+  embed_decode_ms: 0.12
+  head_prefill_ms: 0.8
+  head_decode_ms: 0.8
+nodes: {}

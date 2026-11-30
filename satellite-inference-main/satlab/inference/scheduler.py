@@ -1,0 +1,86 @@
+import asyncio
+import json
+import uuid
+from collections import deque
+from pathlib import Path
+from time import monotonic_ns as now
+from transformers import AutoTokenizer
+from satlab.observability.metrics import latency
+
+
+class Scheduler:
+    def __init__(self, cfg, stage, process, send, log):
+        self.cfg = cfg
+        self.stage = stage
+        self.process = process
+        self.send = send
+        self.log = log
+        root = Path(cfg["container_model_path"])
+        self.tokenizer = AutoTokenizer.from_pretrained(root, local_files_only=True)
+        generation_config = root / "generation_config.json"
+        gen = json.loads(generation_config.read_text()) if generation_config.exists() else {}
+        eos = gen.get("eos_token_id", self.tokenizer.eos_token_id)
+        self.eos = set(eos if isinstance(eos,list) else [eos])
+        self.active = {}
+        self.pending = deque()
+
+    async def reply_token(self, h):
+        rid, token = h["id"], h["token"]
+        r = self.active[rid]
+        stamp = now()
+        self.log("token", id=rid, token_index=len(r["ids"]), received_ns=stamp)
+        r["times"].append(stamp)
+        r["ids"].append(token)
+        if token not in self.eos and len(r["ids"]) < r["limit"]:
+            pos = len(r["prompt_ids"]) + len(r["ids"])-1
+            await self.process(dict(kind="step",id=rid,pos=pos,n=1),[token])
+            return
+        self.stage.cache.pop(rid)
+        await self.send(dict(kind="release",id=rid))
+        # All downstream frames are FIFO. Release precedes a new prefill.
+        del self.active[rid]
+        times = r["times"]
+        r["future"].set_result(dict(request_id=rid, prompt=r["prompt"],
+            text=self.tokenizer.decode(r["ids"],skip_special_tokens=True), token_ids=r["ids"],
+            prompt_tokens=len(r["prompt_ids"]), finish_reason="eos" if token in self.eos else "length",
+            accepted_ns=r["accepted"], admitted_ns=r["admitted"], token_ns=times,
+            **latency(r['accepted'], r['admitted'], times)))
+        await self.admit()
+
+    async def admit(self):
+        while self.pending and len(self.active) < self.cfg["max_active"]:
+            r = self.pending.popleft()
+            rid = r["id"]
+            self.active[rid] = r
+            r["admitted"] = now()
+            await self.process(dict(kind="step",id=rid,pos=0,n=len(r["prompt_ids"])),r["prompt_ids"])
+
+    async def submit(self, rd, wr):
+        try:
+            msg = json.loads(await rd.readline())
+            accepted = now()
+            prompts, limit = msg["prompts"], msg["max_new_tokens"]
+            if not isinstance(prompts,list) or not prompts or len(prompts)+len(self.active)+len(self.pending)>self.cfg["max_pending"]+self.cfg["max_active"]:
+                raise ValueError("queue full or empty submission")
+            if not isinstance(limit,int) or not 1<=limit<self.cfg["max_context"]:
+                raise ValueError("invalid generation limit")
+            rows = []
+            for prompt in prompts:
+                if not isinstance(prompt,str) or not prompt.strip():
+                    raise ValueError("empty prompt")
+                text = self.tokenizer.apply_chat_template([dict(role="user",content=prompt)],tokenize=False,add_generation_prompt=True,enable_thinking=False)
+                tokens = self.tokenizer.encode(text,add_special_tokens=False)
+                if len(tokens)+limit>min(self.cfg["max_context"],self.stage.config.max_position_embeddings):
+                    raise ValueError("context budget exceeded")
+                rows.append(dict(id=uuid.uuid4().hex, accepted=accepted, prompt=prompt, prompt_ids=tokens, ids=[], times=[], limit=limit,
+                                 future=asyncio.get_running_loop().create_future()))
+            self.pending.extend(rows)
+            await self.admit()
+            result = {"results":await asyncio.gather(*(r["future"] for r in rows))}
+        except (ValueError,KeyError,TypeError) as exc:
+            result = {"error":str(exc)}
+        try:
+            wr.write((json.dumps(result,ensure_ascii=False)+"\n").encode())
+            await wr.drain()
+        finally:
+            wr.close()

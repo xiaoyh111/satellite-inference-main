@@ -1,0 +1,7 @@
+routing_mode: centralized
+link_mbps: 100
+delay_us: 2000
+return_delay_us: 4000
+acquire_km: 1650
+switch_acquire_km: 1100
+hysteresis_km: 50

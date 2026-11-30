@@ -1,0 +1,8 @@
+runtime/
+.layout-migration/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Downloaded reference checkpoint (weights, tokenizer and local Hub metadata).
+/models/Qwen3-0.6B/

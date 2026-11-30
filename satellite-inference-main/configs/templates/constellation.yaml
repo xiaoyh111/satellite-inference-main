@@ -1,0 +1,4 @@
+# Set satellite_count to the number of compute satellites in this experiment.
+satellite_count: null
+orbit_elements: auto
+topology: ring_chord

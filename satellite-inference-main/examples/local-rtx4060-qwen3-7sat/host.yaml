@@ -1,0 +1,6 @@
+host: localhost
+image: local/satlab-wsl:ubuntu26.04
+reuse_wsl_runtime: true
+venv: ../../runtime/worker/python
+gpu_mode: shared
+gpu_pool: ["0"]

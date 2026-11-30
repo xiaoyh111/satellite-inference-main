@@ -1,0 +1,6 @@
+host: localhost
+image: your-worker-image:tag
+python: /usr/local/bin/python
+reuse_wsl_runtime: false
+gpu_mode: shared
+gpu_pool: ["GPU-REPLACE-WITH-UUID"]

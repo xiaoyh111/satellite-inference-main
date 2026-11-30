@@ -1,0 +1,4 @@
+# Synthetic two-plane circular orbits.
+satellite_count: 7
+orbit_elements: auto
+topology: ring_chord

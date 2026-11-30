@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
+python="$root/runtime/opensn/python/bin/python"
+if [ ! -x "$python" ]; then python=python3; fi
+export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+exec "$python" -B -m satlab.cli "$@"
