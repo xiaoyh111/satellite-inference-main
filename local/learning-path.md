@@ -24,7 +24,7 @@
 - [ ] 网络命令：`ip addr/link/route`、`iptables`、`tc qdisc show`、`ss`
 - [ ] 概念：veth 对、网桥、网络命名空间、内核路由表（FIB）
 
-对应：[service.sh](../deploy/opensn/service.sh)、[opensn_controller.py](../satlab/simulation/opensn_controller.py)、[routing_policy.py](../satlab/simulation/routing_policy.py)
+对应：[service.sh](../satellite-inference-main/deploy/opensn/service.sh)、[opensn_controller.py](../satellite-inference-main/satlab/simulation/opensn_controller.py)、[routing_policy.py](../satellite-inference-main/satlab/simulation/routing_policy.py)
 
 ### B. Python 工程与异步编程（基础，必须）
 
@@ -32,7 +32,7 @@
 - [ ] asyncio：事件循环、`async/await`、`start_server`、`open_connection`、`StreamReader/Writer`、`drain()`
 - [ ] Socket 编程：TCP 连接、粘包与分帧（8 字节头 + JSON + 二进制载荷）
 
-对应：[worker.py](../satlab/inference/worker.py)、[scheduler.py](../satlab/inference/scheduler.py)、[transport.py](../satlab/inference/transport.py)
+对应：[worker.py](../satellite-inference-main/satlab/inference/worker.py)、[scheduler.py](../satellite-inference-main/satlab/inference/scheduler.py)、[transport.py](../satellite-inference-main/satlab/inference/transport.py)
 
 ### C. 深度学习与 LLM 推理（核心，必须）
 
@@ -42,7 +42,7 @@
 - [ ] 精度与显存：bf16、参数量与显存、`max_context`
 - [ ] 指标：**TTFT**（首 token 延迟）、**TPOT**（token 间隔）、`queue_ms`（排队时间）
 
-对应：[qwen3.py](../satlab/models/adapters/qwen3.py)、[metrics.py](../satlab/observability/metrics.py)
+对应：[qwen3.py](../satellite-inference-main/satlab/models/adapters/qwen3.py)、[metrics.py](../satellite-inference-main/satlab/observability/metrics.py)
 
 ### D. 分布式推理与流水线并行（核心）
 
@@ -51,7 +51,7 @@
 - [ ] 调度：`max_active`、`max_pending`、请求到达时刻
 - [ ] 状态一致性：链路变化/节点故障时 KV cache 与请求怎么办
 
-对应：[planner.py](../satlab/planning/planner.py)、[cost.py](../satlab/planning/cost.py)、[deployment.py](../satlab/orchestration/deployment.py)
+对应：[planner.py](../satellite-inference-main/satlab/planning/planner.py)、[cost.py](../satellite-inference-main/satlab/planning/cost.py)、[deployment.py](../satellite-inference-main/satlab/orchestration/deployment.py)
 
 ### E. 计算机网络与流量整形（核心）
 
@@ -60,7 +60,7 @@
 - [ ] 链路仿真：`netem delay`、`tbf rate`、丢包、带宽-时延积
 - [ ] 容器网络：docker bridge、veth、iptables `physdev` 匹配
 
-对应：[opensn_controller.py](../satlab/simulation/opensn_controller.py)、[replay.py](../satlab/simulation/replay.py)
+对应：[opensn_controller.py](../satellite-inference-main/satlab/simulation/opensn_controller.py)、[replay.py](../satellite-inference-main/satlab/simulation/replay.py)
 
 ### F. Docker 与容器化（工具，必须）
 
@@ -68,7 +68,7 @@
 - [ ] 容器里用 GPU：NVIDIA 容器工具或 WSL 的 `/dev/dxg`
 - [ ] 本项目的特殊做法：不重装环境，把宿主 `/usr`、`/lib`、venv、模型目录只读挂进容器
 
-对应：[Dockerfile](../deploy/worker/Dockerfile)、[instance_spec.py](../deploy/opensn/instance_spec.py)
+对应：[Dockerfile](../satellite-inference-main/deploy/worker/Dockerfile)、[instance_spec.py](../satellite-inference-main/deploy/opensn/instance_spec.py)
 
 ### G. 卫星轨道与动态拓扑（领域知识）
 
@@ -77,7 +77,7 @@
 - [ ] 可见性：距离 < 建链门限才连；传播时延 = 距离 / 光速
 - [ ] 拓扑快照、建链/断链、回差（hysteresis）
 
-对应：[orbits.py](../satlab/simulation/orbits.py)、[topology.py](../satlab/simulation/topology.py)、[trace.py](../satlab/simulation/trace.py)
+对应：[orbits.py](../satellite-inference-main/satlab/simulation/orbits.py)、[topology.py](../satellite-inference-main/satlab/simulation/topology.py)、[trace.py](../satellite-inference-main/satlab/simulation/trace.py)
 
 ### H. OpenSN 仿真框架（工具，可先当黑盒）
 
@@ -85,7 +85,7 @@
 - [ ] NodeDaemon（REST 18080）+ etcd（12379）
 - [ ] 官方 Python SDK 动态改链路参数
 
-对应：[opensn-integration.md](opensn-integration.md)、`third_party/opensn/`
+对应：[opensn-integration.md](../satellite-inference-main/docs/opensn-integration.md)、`third_party/opensn/`
 
 ### I. 实验方法与可观测性（研究素养）
 
@@ -93,7 +93,7 @@
 - [ ] 可复现：冻结配置、输入哈希、拓扑轨迹、逐事件日志
 - [ ] 对照实验：固定切分/请求/到达时刻，只改一个变量
 
-对应：[verify.py](../satlab/observability/verify.py)、[experiment.py](../satlab/orchestration/experiment.py)
+对应：[verify.py](../satellite-inference-main/satlab/observability/verify.py)、[experiment.py](../satellite-inference-main/satlab/orchestration/experiment.py)
 
 ### J. 工程素养
 
@@ -133,28 +133,28 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 在仓库根目录（Windows 侧）：
 
 ```powershell
-.\environment\satlab.ps1 plan     # 看 28 层怎么分给 7 颗星
-.\environment\satlab.ps1 demo     # up → 两次生成 → down
+.\local\satlab.ps1 plan     # 看 28 层怎么分给 7 颗星
+.\local\satlab.ps1 demo     # up → 两次生成 → down
 ```
 
 观察：第一次生成 TTFT 约 100 秒，第二次约 80 毫秒。**想明白这个差距**，就理解了冷启动与 CUDA 初始化。
 
 ### 第 2 步：按数据流读代码
 
-1. [cli.py](../satlab/cli.py) — 命令入口
-2. [config.py](../satlab/config.py) — 配置合并、层怎么分
-3. [experiment.py](../satlab/orchestration/experiment.py) — 冻结输入、跑负载、回放
-4. [deployment.py](../satlab/orchestration/deployment.py) — 起 OpenSN、起 worker
-5. [opensn_controller.py](../satlab/simulation/opensn_controller.py) — 建网、配 `tc`、装路由
-6. [worker.py](../satlab/inference/worker.py) — 每颗星的收发循环
-7. [scheduler.py](../satlab/inference/scheduler.py) — 排队、prefill、逐 token 生成
+1. [cli.py](../satellite-inference-main/satlab/cli.py) — 命令入口
+2. [config.py](../satellite-inference-main/satlab/config.py) — 配置合并、层怎么分
+3. [experiment.py](../satellite-inference-main/satlab/orchestration/experiment.py) — 冻结输入、跑负载、回放
+4. [deployment.py](../satellite-inference-main/satlab/orchestration/deployment.py) — 起 OpenSN、起 worker
+5. [opensn_controller.py](../satellite-inference-main/satlab/simulation/opensn_controller.py) — 建网、配 `tc`、装路由
+6. [worker.py](../satellite-inference-main/satlab/inference/worker.py) — 每颗星的收发循环
+7. [scheduler.py](../satellite-inference-main/satlab/inference/scheduler.py) — 排队、prefill、逐 token 生成
 
-配套文档：[architecture.md](architecture.md) → [configuration.md](configuration.md) → [partitioning.md](partitioning.md)。
+配套文档：[architecture.md](../satellite-inference-main/docs/architecture.md) → [configuration.md](../satellite-inference-main/docs/configuration.md) → [partitioning.md](../satellite-inference-main/docs/partitioning.md)。
 
 ### 第 3 步：三个小实验（各 5 分钟）
 
-1. **改卫星数**：`.\environment\satlab.ps1 plan --satellites 5`，看 `layers` 与 `edges` 怎么变。
-2. **改请求**：编辑 [requests.jsonl](../examples/local-rtx4060-qwen3-7sat/requests.jsonl)，让多个请求同时到达，重跑并对比 `queue_ms` 与 TTFT。
+1. **改卫星数**：`.\local\satlab.ps1 plan --satellites 5`，看 `layers` 与 `edges` 怎么变。
+2. **改请求**：编辑 [requests.jsonl](../satellite-inference-main/examples/local-rtx4060-qwen3-7sat/requests.jsonl)，让多个请求同时到达，重跑并对比 `queue_ms` 与 TTFT。
 3. **切链路**：`satctl up` 后 `satctl cut --link 4 5`，再 `generate`，对比延迟；`restore` 恢复。
 
 ### 第 4 步：读一次运行结果
@@ -191,7 +191,7 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 ## 5. 常见误区
 
 - **把冷启动当成稳态性能**：`run` 的 TTFT 含首次 CUDA 初始化，比较方案时应看预热后的数据。
-- **改完配置直接跑**：Windows 侧改的是仓库，WSL 跑的是副本，需先 `.\environment\satlab.ps1 sync`。
+- **改完配置直接跑**：Windows 侧改的是仓库，WSL 跑的是副本，需先 `.\local\satlab.ps1 sync`。
 - **跑完不清理**：`run` 结束部署仍在，用 `sudo ./satctl down` 释放显存。
 - **在 WSL 副本里改源码**：那份没有 Git，下次同步会被覆盖；改 Windows 仓库。
 
