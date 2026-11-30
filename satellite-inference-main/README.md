@@ -134,13 +134,13 @@ satlab/
   observability/          网络与推理事件、延迟指标
 deploy/                   OpenSN 构建、实例挂载与推理镜像
 third_party/opensn/       固定版本的 OpenSN 源码及官方 Python SDK
-docs/                     架构、配置、OpenSN 接入和切分研究文档
+docs/                     架构、配置、OpenSN 接入、切分研究与学习路径文档
 runtime/opensn/           OpenSN 宿主程序、依赖和服务状态
 runtime/runs/             按运行编号归档的输入、日志与结果
 runtime/legacy/layout-v1/ 迁移前的代码与六星记录
 ```
 
-开发新切分算法时，从 `satlab/planning/strategies/` 接入 `planner.py`，输出流水段顺序、层区间和卫星编号。新增模型架构时，在 `satlab/models/adapters/` 实现阶段执行，并在 `satlab/models/registry.py` 注册。OpenSN 接入集中在 `satlab/simulation/opensn_controller.py`。宿主机对应 OpenSN Node，卫星容器对应 Instance。控制器通过生命周期 API 建网和启停实例，通过官方 Python SDK 更新链路，通过内核状态核对更新结果。[系统架构与数据流](docs/architecture.md) · [OpenSN 集成边界](docs/opensn-integration.md) · [OpenSN 上游许可证](third_party/opensn/LICENSE)
+开发新切分算法时，从 `satlab/planning/strategies/` 接入 `planner.py`，输出流水段顺序、层区间和卫星编号。新增模型架构时，在 `satlab/models/adapters/` 实现阶段执行，并在 `satlab/models/registry.py` 注册。OpenSN 接入集中在 `satlab/simulation/opensn_controller.py`。宿主机对应 OpenSN Node，卫星容器对应 Instance。控制器通过生命周期 API 建网和启停实例，通过官方 Python SDK 更新链路，通过内核状态核对更新结果。[系统架构与数据流](docs/architecture.md) · [OpenSN 集成边界](docs/opensn-integration.md) · [从零学习路径](docs/learning-path.md) · [OpenSN 上游许可证](third_party/opensn/LICENSE)
 
 ## 故障排查
 
