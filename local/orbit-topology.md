@@ -12,12 +12,12 @@
 **轨道 → 位置 → 建链判定 → 拓扑快照 → 施加到网络**，五步就完了。
 
 1. **轨道**给每颗卫星一个初始轨道参数（高度、倾角、升交点赤经、相位）。默认用一套**合成圆轨道**：550 km 高、53° 倾角、两个轨道面，各星相位差 5°。
-2. 给定时刻 `t`，用**二体圆轨道公式**（或 TLE 的 SGP4）算出每颗星此刻的**三维位置**（地心惯性系，公里）。
-3. 对每对「候选边」上的两颗星，算**直线距离**，并判断这条视线是否**被地球挡住**；距离小于**建链门限**（普通 1650 km、切换边 1100 km）且可见 → 这条边此刻**通**，否则**断**。传播时延 = 距离 / 光速，带宽取配置值（默认 100 Mbps）。
+2. 给定时刻 `t`，用**二体圆轨道公式**（或 TLE（Two-Line Element，两行轨道根数）的 SGP4（Simplified General Perturbations，简化通用摄动模型））算出每颗星此刻的**三维位置**（地心惯性系，公里）。
+3. 对每对「候选边」上的两颗星，算**直线距离**，并判断这条视线是否**被地球挡住**；距离小于**建链门限**（普通 1650 km、切换边 1100 km）且可见 → 这条边此刻**通**，否则**断**。传播时延 = 距离 / 光速，带宽取配置值（默认 100 Mbps（Megabits per second，兆比特每秒））。
 4. 每 5 秒拍一帧，得到一串**拓扑快照**（120 秒共 25 帧）：每帧是「该时刻所有连通边 + 各自时延/带宽」。
 5. 这串快照被两处消费：
    - **规划侧**：按最短路算时间加权通信代价，决定模型怎么切、顺序怎么排；
-   - **运行时**：回放器按时间把每帧真实施加到网络（`tc netem` 加时延、`tbf` 限带宽、断链置 DOWN），并重算内核路由表。于是星间 TCP 传输变慢/绕路，最终改变 TTFT / TPOT。
+   - **运行时**：回放器按时间把每帧真实施加到网络（`tc netem` 加时延、`tbf` 限带宽、断链置 DOWN），并重算内核路由表。于是星间 TCP（Transmission Control Protocol，传输控制协议）传输变慢/绕路，最终改变 TTFT（Time To First Token，首 token 延迟）/ TPOT（Time Per Output Token，单 token 生成时延）。
 
 一句话：**轨道决定了每颗星在哪、两两之间能不能连、连上有多慢，进而决定了推理要绕多远、传多慢。**
 
@@ -44,7 +44,7 @@ def make_orbits(cfg, n):
     return elements
 ```
 
-每行是 `[高度km, 倾角°, 升交点赤经RAAN°, 相位°]`。规则：
+每行是 `[高度km, 倾角°, RAAN（Right Ascension of the Ascending Node，升交点赤经）°, 相位°]`。规则：
 
 - 卫星分成**两个轨道面**，第一面 `first = (n+1)//2` 颗、RAAN=0°，第二面 RAAN=12°；
 - 第一面按 0°,5°,10°… 顺序给相位，第二面**反向编号**（让两个面「背道而驰」）；
@@ -78,18 +78,18 @@ def position(elements, t):
     x, y = r*math.cos(u), r*math.sin(u)      # 轨道平面内坐标
     return (x*math.cos(raan) - y*math.cos(inc)*math.sin(raan),
             x*math.sin(raan) + y*math.cos(inc)*math.cos(raan),
-            y*math.sin(inc))                 # 按 RAAN、倾角旋转到地心惯性系 (ECI)
+            y*math.sin(inc))                 # 按 RAAN、倾角旋转到 ECI（Earth-Centered Inertial，地心惯性系）
 ```
 
 这是**简化二体圆轨道**：匀速圆周运动（角速度 `ω = √(μ/r³)`），再经一次坐标旋转把轨道平面转到三维空间。**没有摄动、没有真实历元**，`t=0` 就是实验起点——它是「为研究链路切换而设计的合成场景」，不是真实星历。
 
 #### 1.3 TLE / SGP4 `tle_positions`
 
-[orbits.py#L27-L53](../satellite-inference-main/satlab/simulation/orbits.py#L27-L53)：读 TLE 两行根数（可带名称行），用 `sgp4.api.Satrec.twoline2rv` 建轨道对象，从 `epoch_utc` 起传播到每个采样时刻，输出 TEME 公里坐标。TLE 按 S1..SN 顺序排列，数量必须等于 `satellite_count`。
+[orbits.py#L27-L53](../satellite-inference-main/satlab/simulation/orbits.py#L27-L53)：读 TLE 两行根数（可带名称行），用 `sgp4.api.Satrec.twoline2rv` 建轨道对象，从 `epoch_utc` 起传播到每个采样时刻，输出 TEME（True Equator Mean Equinox，真赤道平春分点坐标系）公里坐标。TLE 按 S1..SN 顺序排列，数量必须等于 `satellite_count`。
 
 #### 1.4 外部位置 / 链路轨迹 `trace.external`
 
-[`trace.py#L10-L39`](../satellite-inference-main/satlab/simulation/trace.py#L10-L39) 读外部 JSONL，两种形态：
+[`trace.py#L10-L39`](../satellite-inference-main/satlab/simulation/trace.py#L10-L39) 读外部 JSONL（JSON Lines，逐行 JSON 格式），两种形态：
 
 - **`positions`**：每行 `{"t_s": 0, "positions_km": [[x,y,z], ...]}`，N 个 XYZ 三元组按 S1..SN 排列，要求同一地心参考系；
 - **`link_trace`**：每行直接给该时刻完整链路集合 `{"t_s":0, "links":[{"nodes":[1,2],"one_way_ms":3.2,"rate_mbps_each_direction":80}]}`，**跳过轨道与建链判定**。
@@ -182,7 +182,7 @@ positions = ((t, [position(o,t) for o in cfg["orbit_elements"]]) for t in times)
 yield from from_positions(cfg, positions)
 ```
 
-相邻帧之间**采样保持**（上一帧状态维持到下一帧），`encode()`（L61-L62）用 `json.dumps(sort_keys=True, separators=(",",":"))` 输出**确定性的、可哈希的**一行 JSON——这是后续 `trace_sha256` 一致性校验的基础。
+相邻帧之间**采样保持**（上一帧状态维持到下一帧），`encode()`（L61-L62）用 `json.dumps(sort_keys=True, separators=(",",":"))` 输出**确定性的、可哈希的**一行 JSON（JavaScript Object Notation，JavaScript 对象表示法）——这是后续 `trace_sha256` 一致性校验的基础。
 
 `emit()`（L65-L67）是 `satctl orbit` 命令的输出：把快照逐行打印到 stdout。
 
@@ -208,7 +208,7 @@ yield from from_positions(cfg, positions)
 
 `apply()` 做三件事：
 
-1. **改链路** [`set_edge`](../satellite-inference-main/satlab/simulation/opensn_controller.py#L79-L107)：对每条边调 OpenSN 官方 SDK `put_link_parameter(connect, delay, bandwidth, loss)`，其中 `bandwidth = round(rate*1e6/8)`（字节/秒）。底层 Go 实现落到容器的 `tc`：
+1. **改链路** [`set_edge`](../satellite-inference-main/satlab/simulation/opensn_controller.py#L79-L107)：对每条边调 OpenSN 官方 SDK（Software Development Kit，软件开发工具包）`put_link_parameter(connect, delay, bandwidth, loss)`，其中 `bandwidth = round(rate*1e6/8)`（字节/秒）。底层 Go 实现落到容器的 `tc`：
    - `qdisc netem delay` → 时延；
    - `qdisc tbf rate` → 带宽；
    - `connect=0` → veth 置 DOWN（断链，但保留上次形状）。
@@ -229,7 +229,7 @@ yield from from_positions(cfg, positions)
 什么都不改，直接用七星示例即可。它用 `orbit_elements: auto` 生成上面的双轨道面。
 
 ```bash
-# WSL 内，工程根目录
+# WSL（Windows Subsystem for Linux，适用于 Linux 的 Windows 子系统）内，工程根目录
 cfg=examples/local-rtx4060-qwen3-7sat/experiment.yaml
 ./satctl orbit --config "$cfg" --duration 120 --step 5   # 直接看 25 帧拓扑快照
 ./satctl plan --config "$cfg"                             # 看轨道如何影响切分计划
@@ -261,7 +261,7 @@ topology: ring_chord
 
 ### 3. 真实轨道：TLE（SGP4）
 
-在场景里配置 `orbit_source`，指向按 S1..SN 排列的 TLE 文件，并给出 UTC 历元：
+在场景里配置 `orbit_source`，指向按 S1..SN 排列的 TLE 文件，并给出 UTC（Coordinated Universal Time，协调世界时）历元：
 
 ```json
 {
@@ -292,7 +292,7 @@ TLE 文件格式：每颗星两行根数（第一行以 `1 ` 开头、第二行�
 }
 ```
 
-文件每行：`{"t_s": 0, "positions_km": [[x,y,z], ..., N 个]}`。要求首行 `t_s=0`、严格递增、覆盖整个窗口、同一地心参考系。
+文件每行：`{"t_s": 0, "positions_km": [[x,y,z], ..., N 个]}`。要求首行 `t_s=0`、严格递增、覆盖整个窗口、同一地心参考系（如 GCRF，Geocentric Celestial Reference Frame，地心天球参考系）。
 
 ### 5. 外部链路轨迹（完全跳过轨道计算）
 
