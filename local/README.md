@@ -8,6 +8,7 @@
 | [satlab.ps1](satlab.ps1) | Windows 侧便捷入口（plan / run / demo / sync / status / down） |
 | [learning-path.md](learning-path.md) | 从零理解项目的学习清单与上手顺序 |
 | [repository-analysis.md](repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
+| [orbit-topology.md](orbit-topology.md) | 卫星轨道与拓扑的生成原理、完整分析与使用方法 |
 
 ## 不属于这里的
 
