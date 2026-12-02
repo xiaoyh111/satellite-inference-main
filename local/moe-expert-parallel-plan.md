@@ -1,23 +1,22 @@
-# 卫星网络 MoE 专家并行推理改造规划（v1）
+# 卫星网络 MoE 专家并行推理改造规划（v2）
 
 > 状态：**待确认**。本文只做规划与对比，尚未修改项目代码。
-> 目标：在现有卫星流水线推理平台上，把 **1 个 Transformer 层**的 MoE（Mixture of Experts，混合专家）FFN（Feed-Forward Network，前馈网络）专家拆到多颗卫星上，完成模型部署与推理实验。
-> 项目本体路径：`../satellite-inference-main/`；本文所有源码路径均相对于该目录。
+> 目标：在现有卫星流水线推理平台上，把 **1 个 Transformer 层**的 MoE（Mixture of Experts，混合专家）FFN（Feed-Forward Network，前馈网络）专家拆到多颗卫星；L14 的 attention+router 单独一颗星，3 个专家星的结果直接发给计算 L15 的卫星，由 L15 卫星完成合并。
+> 本文根据 2026-12-02 的 5 点反馈重写；v1 已保留在 Git 历史中。
 
 ---
 
-## 0. 结论摘要
+## 0. 相对 v1 的关键变化
 
-推荐采用“**真实 MoE 小模型 + 单层专家并行**”方案：
+| 你的反馈 | v1 的做法 | v2 的修改 |
+| --- | --- | --- |
+| 1. L14 的 attention+router 要单独一颗卫星 | S4 与 L13/L15/L16 共用，只把 L14 的 FFN 外置 | **S3 只承载 L14 attention+router**，不再承载任何完整层 |
+| 2. 3 个专家星的结果发给计算 L15 的卫星 | 专家结果回 A，A 合并后继续 | **S4–S6 的结果直接发给 S7（L15 卫星）**；A 另发 post-attention 残差 `h` 与路由权重给 S7；**S7 合并后再算 L15** |
+| 3. 按数据流重新编号 | S1–S7 流水线 + S8–S10 专家 | **S1–S9 按数据流编号**：S1–S2 前段、S3=A、S4–S6=专家、S7=J（L15 合并点）、S8–S9 后段 |
+| 4. 认真设计新轨道与拓扑 | 保留 7 星 ring_chord，加 3 条星型边 | **3 轨道面 × 3 槽位的 3×3 四邻居网格**；每颗星 4 个邻居；18 条边；局部星群 |
+| 5. 当前连接方式是否是“四邻居” | 未回答 | **当前不是**：当前是 ring + 一条弦（7 星 8 边，度数 2–3）；你描述的是 2D 网格。v2 采用四邻居网格，并解释为什么 9 星只能是局部星群、不是全球星座 |
 
-1. **保留现有 7 星流水线骨架**：S1–S7，每颗星 4 个解码层，共 28 层。
-2. **换用真实 MoE 模型**：`huihui-ai/Huihui-MoE-1B-A0.6B-SFT`。它是基于 Qwen3-0.6B 的 Qwen3Moe 模型，28 层，每层 3 个专家，top-1 路由，总参数约 1.12B，激活参数约 0.6B，BF16 权重约 2.25 GB，可放进本机 8 GB GPU。
-3. **只拆第 14 层**（1-based；代码中 0-based 为 13）：S4 负责该层的 self-attention 与 router；新增 S8–S10 三颗专家星，分别放该层的 3 个 FFN 专家。
-4. **其余 27 层保持本地 MoE**：每层的 3 个专家仍在该流水线阶段的进程内执行，不拆。
-5. **卫星数 7 → 10**；拓扑在原有 ring_chord 骨架上增加 S4–S8、S4–S9、S4–S10 三条专家星型边。
-6. **先做 7 星同模型“专家全本地”基线，再做 10 星 EP（Expert Parallelism，专家并行）实验**，用两者差值隔离专家并行本身的开销；现有 7 星稠密 Qwen3 结果继续作为“改造前”的参照。
-
-一句话：**模型从稠密 Qwen3-0.6B 换成真实 3 专家 MoE 小模型；流水线仍是 7 段，但第 14 层的 3 个 FFN 专家被放到 3 颗新卫星上，S4 只保留该层 attention 与 router，形成“流水线 + 单层专家并行”的混合结构。**
+一句话：**9 颗星排成 3×3 网格（3 个轨道面 × 3 个槽位），每颗星连同一行的另外两颗 + 同一列的另外两颗，共 4 个邻居。S3 只算 L14 attention+router；S4–S6 算 3 个专家；S4–S6 的结果和 S3 的残差都发给 S7；S7 合并后算 L15–L19；S8–S9 算 L20–L28。**
 
 ---
 
@@ -27,321 +26,297 @@
 
 | 维度 | 当前实现 |
 | --- | --- |
-| 研究目标 | 星间链路变化如何影响稠密 LLM（Large Language Model，大语言模型）流水线推理延迟 |
-| 模型 | Qwen3-0.6B，28 个解码层，稠密 FFN，BF16 |
-| 并行方式 | 纯流水线并行：按连续层切段 |
-| 计算卫星数 | 7 |
-| 每星层数 | 28 / 7 = 4 层（`partition.strategy: balanced`） |
-| 拓扑 | `ring_chord`：S1–S2–…–S7–S1，加 S2–S6 弦，共 8 条候选边 |
-| 阶段顺序 | `stage_order = [1,2,3,4,5,6,7]` |
+| 模型 | Qwen3-0.6B，28 层，稠密 FFN |
+| 并行方式 | 纯流水线并行 |
+| 卫星数 | 7 |
+| 每星层数 | 4 层（`balanced`） |
+| 拓扑 | `ring_chord`：S1–S2–…–S7–S1，加 S2–S6 弦，共 8 条边 |
+| 度数 | S2/S6 为 3，其余为 2；**不是四邻居** |
 | 阶段间传输 | 每颗星一个下游 TCP（Transmission Control Protocol，传输控制协议）连接，端口 43106 |
-| KV Cache（Key-Value Cache，键值缓存） | 按请求保存在执行对应层的卫星上 |
-| 入口/出口 | S1 收请求、调度、embedding；S7 做 norm + lm_head，token 直接回传 S1 |
-| 指标 | TTFT（Time To First Token，首 token 延迟）、TPOT（Time Per Output Token，单 token 生成时延）、queue、逐阶段 forward 事件 |
-| 规划 | `balanced / manual / evaluate / profiled / orbit_aware` |
-| 部署 | 每颗卫星一个 Docker 容器；OpenSN 建虚拟链路；Linux `tc` 的 `netem/tbf` 施加时延与带宽 |
+| KV Cache（Key-Value Cache，键值缓存） | 按请求保存在执行对应层的卫星 |
+| 指标 | 首 token 延迟（Time To First Token，TTFT）、单 token 生成时延（Time Per Output Token，TPOT）、逐阶段 forward 事件 |
 
-当前关键代码位置：
+### 1.2 当前拓扑到底长什么样
 
-- 配置解析与校验：`satlab/config.py`
-- 切分计划：`satlab/planning/plan.py`、`satlab/planning/planner.py`
-- 模型适配：`satlab/models/adapters/qwen3.py`、`satlab/models/registry.py`
-- 推理运行时：`satlab/inference/worker.py`、`scheduler.py`、`transport.py`
-- 部署与容器：`satlab/orchestration/deployment.py`、`deploy/opensn/instance_spec.py`
-- 拓扑与路由：`satlab/simulation/topology.py`、`routing_policy.py`、`opensn_controller.py`
-- 观测与校验：`satlab/observability/events.py`、`metrics.py`、`verify.py`
-- 示例：`examples/local-rtx4060-qwen3-7sat/`
-
-### 1.2 当前实现对新需求的硬约束
-
-这些是改造时必须先解除的假设：
-
-1. **只支持稠密 Qwen3**：`models/registry.py` 的 `ADAPTERS` 只有 `qwen3`；`adapters/qwen3.py` 只加载 `Qwen3DecoderLayer`，没有专家概念。
-2. **卫星数 = 流水线阶段数**：`config.resolve` 用 `satellite_count` 直接当阶段数，`layers` 长度必须等于卫星数；`deployment_plan` 用 `zip(order, layers)`。
-3. **每颗星至少 1 个完整解码层**：`QwenStage` 要求 `min(counts) >= 1`；专家星没有完整层，无法套用。
-4. **每个 worker 只有一个下游连接**：`worker.serve` 只打开 `outgoing`；`peer` 只处理 `step/token/release`。没有“一对多扇出、多对一汇聚”的路径。
-5. **规划器按“整层”计费**：`cost.py`、`orbit_aware.py` 把一层当作一个不可分单元；没有“attention+router”和“单个 expert”的代价模型。
-6. **校验只认完整层**：`verify.py` 用 `ready["layers"]` 与 `plan["stages"]` 对比，专家星没有 `layers`。
-
----
-
-## 2. 目标形态
-
-### 2.1 一张图
+`satlab/simulation/topology.py` 的 `ring_chord` 在 7 星时生成：
 
 ```text
-                         ┌──────────────────────────────┐
-                         │  S8  E0 (L14 expert 0)        │
-                         │  S9  E1 (L14 expert 1)        │
-                         │  S10 E2 (L14 expert 2)        │
-                         └──────────┬───────────────────┘
-                                    │ 星型专家链路
-S1 ──► S2 ──► S3 ──► S4 ──► S5 ──► S6 ──► S7 ──► token 回传 S1
- L1-4   L5-8   L9-12  L13-16  L17-20  L21-24  L25-28
-                     │
-                     ├─ L13 完整层（本地）
-                     ├─ L14 attention + router（本地）
-                     │    └─ 3 个 FFN 专家 → S8/S9/S10
-                     ├─ L15 完整层（本地）
-                     └─ L16 完整层（本地）
+S1 – S2 – S3 – S4 – S5 – S6 – S7
+ |                              |
+ +------------------------------+      外加 S2 – S6 一条弦
 ```
 
-### 2.2 卫星角色
+8 条边分别是：`1-2, 2-3, 3-4, 4-5, 5-6, 6-7, 1-7, 2-6`。
 
-| 卫星 | 角色 | 承载内容 | 说明 |
-| --- | --- | --- | --- |
-| S1 | 流水线阶段 1 | L1–L4 + embedding + 调度器 | 入口，不变 |
-| S2 | 流水线阶段 2 | L5–L8 | 不变 |
-| S3 | 流水线阶段 3 | L9–L12 | 不变 |
-| **S4** | **MoE 网关阶段** | L13、L15、L16 完整层；L14 attention + router | 只把 L14 的 FFN 外置 |
-| S5 | 流水线阶段 5 | L17–L20 | 不变 |
-| S6 | 流水线阶段 6 | L21–L24 | 不变 |
-| S7 | 流水线阶段 7 | L25–L28 + norm + lm_head | 不变 |
-| **S8** | **专家星** | L14 expert 0 的 FFN | 新增 |
-| **S9** | **专家星** | L14 expert 1 的 FFN | 新增 |
-| **S10** | **专家星** | L14 expert 2 的 FFN | 新增 |
-
-### 2.3 层分配
-
-| 阶段 | 卫星 | 层区间（1-based） | 本地执行 |
-| --- | --- | --- | --- |
-| 1 | S1 | L1–L4 | 4 个完整 MoE 层 |
-| 2 | S2 | L5–L8 | 4 个完整 MoE 层 |
-| 3 | S3 | L9–L12 | 4 个完整 MoE 层 |
-| 4 | S4 | L13–L16 | L13/L15/L16 完整；L14 只算 attention+router |
-| 5 | S5 | L17–L20 | 4 个完整 MoE 层 |
-| 6 | S6 | L21–L24 | 4 个完整 MoE 层 |
-| 7 | S7 | L25–L28 | 4 个完整 MoE 层 + norm/head |
-| 专家 | S8/S9/S10 | L14 | 各 1 个 FFN 专家 |
-
-> 注意：**“1+N 颗卫星”指的是被选中层 L14 的组件分布**：1 颗网关星 S4 + 3 颗专家星 S8–S10。S4 仍然承载同阶段的 L13、L15、L16，这是为了保持 7 段流水线和其他层分配不变，把改动压到最小。若要求 S4 只承载 L14，需要重新分配层并增加卫星，建议放到 v2。
+- 这是**一维逻辑环 + 一条弦**，不是二维网格。
+- 每颗星只连 2–3 颗，不是 4 颗。
+- 当前 7 星的轨道是 2 个轨道面：S1–S4 在 RAAN=0°，相位 0/5/10/15°；S5–S7 在 RAAN=12°，相位 10/5/0°。同轨相邻约 5°（约 604 km），跨面链路随时延/门限变化；S4–S5 在时间零点就是断开的。
+- 所以：**当前项目不是你说的“同轨前后 + 左右相邻”的四邻居架构。** 你说的是二维网格/环面；当前是逻辑环。
 
 ---
 
-## 3. 与当前项目的对比
+## 2. 新轨道与拓扑架构
 
-| 维度 | 当前项目（7 星稠密流水线） | 改造后（10 星 MoE 专家并行） |
-| --- | --- | --- |
-| 研究目标 | 星间链路对稠密 LLM 流水线推理的影响 | 星间链路对 MoE 专家并行推理的影响 |
-| 模型 | Qwen3-0.6B，28 层，稠密 FFN | Huihui-MoE-1B-A0.6B-SFT，Qwen3Moe，28 层，每层 3 专家，top-1；1.12B 总参 / 0.6B 激活 |
-| 并行方式 | 纯流水线并行 | 流水线并行 + 单层专家并行 |
-| 切分粒度 | 层 | 层 + 专家（仅 L14 的 3 个 FFN） |
-| 计算卫星数 | 7 | 10（7 个流水线阶段 + 3 个专家） |
-| 拓扑 | 7 节点 ring_chord，8 条边 | 保留 7 节点 ring_chord，另加 S4–S8/S9/S10 三条星型边，共 11 条 |
-| 选中层 | 无 | L14（0-based 13），位于 S4 |
-| S4 的计算 | L13–L16 四个完整层 | L13/L15/L16 完整层；L14 只算 attention+router |
-| L14 的 FFN | 在 S4 本地执行 | 拆成 3 个专家，分别在 S8/S9/S10 |
-| 数据流 | S1→…→S7→S1 | S1→S2→S3→S4→S5→S6→S7→S1；S4 在 L14 处扇出到 S8–S10，汇聚后继续 |
-| 传输 | 每阶段一个下游连接 | 每阶段一个下游连接；S4 额外维护 3 条专家连接；新增 `expert_step/expert_result` 帧 |
-| KV Cache | 每阶段保存本段所有层 KV | S4 保存 L14 attention KV；专家不保存 KV |
-| 模型加载 | 每阶段加载连续层 | 普通阶段加载 4 层 × 3 专家；S4 加载 3 完整层 + L14 attention/router；专家各加载 1 个 FFN |
-| 配置 | `satellite_count`、`layers`、`stage_order` | 新增 `moe` 段（`layer/gateway/experts`）；`satellite_count=10`；`layers` 长度=7；新增派生 `roles` |
-| 规划策略 | balanced/manual/evaluate/profiled/orbit_aware | v1 只支持 balanced/manual；高级策略暂不适用（代价模型按整层计） |
-| 运行时 | `QwenStage` 同步前向 | `Qwen3MoeStage` 异步前向；S4 等待专家结果；专家用 `Qwen3MoeExpertStage` |
-| 指标 | TTFT/TPOT/queue/逐阶段 forward | 增加专家负载、dispatch/combine 时延、专家收发字节 |
-| 校验 | 层分配、生成步数、链路 | 增加角色/专家分配、路由 token 数、专家事件 |
-| 部署规模 | 7 容器 | 10 容器；GPU 共享；显存风险更高 |
-| 结果解释 | 链路变化→流水线延迟 | 链路变化→专家通信/负载→流水线延迟；可分离 EP 开销 |
+### 2.1 先说结论：9 颗星做不了“全球四邻居”
 
-### 3.1 有什么变化（行为层面）
+如果要求每颗星都和同轨前后两颗、左右相邻轨道两颗相连，并且链路仍满足当前项目的 1650 km 建链门限，那么：
 
-1. **L14 的 FFN 不再与 attention 同址**：S4 算完 attention 后，把 router 选中的 token 发给对应专家星，等结果回来再做残差相加。
-2. **每个 MoE 层前向多一次网络往返**：decode 时每个 token 只选 1 个专家（top-1），所以是 1 次 RTT（Round-Trip Time，往返时延），不是 3 次；prefill 时多个 token 会分散到不同专家，S4 并行等待多个专家。
-3. **S4 成为同步点**：它的单步耗时 = attention + router + 最慢专家 RTT + combine；专家负载不均时会拖尾。
-4. **专家星只承载 FFN**：不保存 KV、不参与 token 回传；token 仍由 S7 直接回传 S1。
-5. **卫星数、容器数、冷启动时间增加**：7→10 个进程；首次 CUDA 初始化更慢，实验需预热。
-6. **模型输出理论上不变**：只要使用同一份 gate 权重、同一组专家权重、同样的 top-1 路由，分布式 L14 与本地 L14 的数学结果一致（BF16 误差内）。这是本方案最重要的可控点：可以先验证“数值等价”，再比较延迟。
-7. **模型本身变了**：从稠密 Qwen3-0.6B 换成 1.12B 的 MoE 小模型，所以“当前 7 星稠密”与“10 星 MoE EP”不是只差 EP 的对比；为此额外做 7 星同模型“专家全本地”基线 B，B 与 C 的差值才是纯 EP 开销。
+- 550 km 高度、1650 km 直线距离，对应地心角约 **13.7°**。
+- 同一轨道面要均匀放 K 颗星，相邻间隔 360°/K；要 ≤13.7°，需要 **K ≥ 27**。
+- 3 个轨道面就是 **81 颗星**；即使 2 个面也要 54 颗。8 GB GPU 上部署 81 个容器不现实。
+- 如果只有 9 颗星、3 个面、每面 3 颗，同轨间隔是 120°，约 13000 km，链路根本不可见/不满足门限。
 
-### 3.2 什么不变
+因此 v2 的选择是：**做一个 3×3 的局部星群（卫星簇），而不是全球均匀星座。** 3 个轨道面 × 3 个槽位，槽位间隔 4°、轨道面间隔 2°（或 6°，见 T2），整个星群跨度约 1000–1500 km。这样每颗星仍然有 4 个邻居，链路全部可见，同时保留多跳最短路径和星间时延。
 
-- OpenSN 的建网、容器生命周期、veth、`netem/tbf`、集中式路由、轨道传播与拓扑快照格式不变。
-- 帧协议的基本格式（8 字节头 + JSON 头 + 二进制载荷）不变；只增加新的 `kind`。
-- 调度器语义不变：S1 收请求、排队、prefill、逐 token decode、release。
-- TTFT/TPOT 的定义与 `metrics.json` 不变。
-- 现有 7 星稠密示例保持可用，作为回归与对照。
+> 这是本方案最重要的取舍：**四邻居 + 9 颗星 + 1650 km 门限** 三者不能同时用“全球均匀星座”满足，只能用一个局部四邻居星群。若你要求全球四邻居，我们需要把规模提高到几十颗星，或把链路门限/轨道高度改掉；这两种都会显著增加显存或改变物理假设。
 
----
+### 2.2 3×3 四邻居网格
 
-## 4. 模型选择
+3 个轨道面（P0/P1/P2）× 3 个槽位（S0/S1/S2）：
 
-### 4.1 为什么不用更大的官方 MoE
-
-本机 GPU 为 RTX 5060，8 GB 显存（见 `local/WSL-ENVIRONMENT.md`）。常见 MoE 模型的 BF16 权重大小：
-
-| 模型 | 总参数 | BF16 权重大致大小 | 8 GB 可行性 |
-| --- | --- | --- | --- |
-| Qwen3-30B-A3B | 30B | ~60 GB | 不可行 |
-| Qwen1.5-MoE-A2.7B | 14B | ~28 GB | 不可行 |
-| DeepSeek-V2-Lite | 16B | ~31 GB | 不可行 |
-| OLMoE-1B-7B | 7B | ~14 GB | 不可行 |
-| **Huihui-MoE-1B-A0.6B-SFT** | **1.12B** | **~2.25 GB** | **可行** |
-| Huihui-MoE-0.8B-2E | 0.88B | ~1.76 GB | 可行（备选） |
-
-要在 8 GB 上做“真实 MoE”，`Huihui-MoE-1B-A0.6B-SFT` 是当前最合适的选择。
-
-### 4.2 推荐模型
-
-- 模型：`huihui-ai/Huihui-MoE-1B-A0.6B-SFT`
-- 固定 revision：`f6acce0d2cd27fb49bfae9deacebaa80e7bf3aa0`
-- 架构：`Qwen3MoeForCausalLM`
-- 层数：28
-- 隐藏维度：1024
-- 每层专家数：3
-- 每 token 激活专家数：1（top-1）
-- 专家中间维度：3072
-- 总参数：1,124,618,240（约 1.12B）
-- 激活参数：约 0.6B
-- 权重：单个 `model.safetensors`，BF16，约 2.25 GB
-- 许可证：Apache-2.0
-- 来源说明：基于 Qwen3-0.6B，将 MLP 替换为 3 专家 MoE，并在代码/数学/医学数据上做过微调；router 权重直接来自该 checkpoint，不是我们随机初始化（其语义质量不作为本实验目标）。
-- 模型页：<https://huggingface.co/huihui-ai/Huihui-MoE-1B-A0.6B-SFT>
-
-它正好符合“真实 MoE + 每层多个 FFN 专家 + 8 GB 可跑”的要求。我们**只拆其中 1 层的 3 个专家**，其余 27 层仍本地执行 3 专家 MoE，符合“不需要拆分所有 MoE 模块”的要求。
-
-### 4.3 下载与校验
-
-在 WSL 工程根目录执行（沿用现有镜像与 `uv` 工具链）：
-
-```bash
-HF_ENDPOINT=https://hf-mirror.com HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 \
-uv tool run --python 3.12 --from huggingface-hub==1.33.0 hf download \
-  huihui-ai/Huihui-MoE-1B-A0.6B-SFT \
-  --revision f6acce0d2cd27fb49bfae9deacebaa80e7bf3aa0 \
-  --local-dir models/Huihui-MoE-1B-A0.6B-SFT
+```text
+             槽位0            槽位1            槽位2
+  P0        S1(pre)          S3(A)           S2(pre)
+            L1–6             L14 attn+router  L7–13
+              │                │                │
+  P1        S4(E0)           S7(J)           S6(E2)
+            L14 expert0      L15–19          L14 expert2
+              │                │                │
+  P2        S8(post)         S5(E1)           S9(post)
+            L20–24           L14 expert1      L25–28
 ```
 
-下载后新增 `checkpoint.sha256`，记录 `config.json`、`generation_config.json`、`merges.txt`、`model.safetensors`、`tokenizer.json`、`tokenizer_config.json`、`vocab.json`、`chat_template.jinja` 等文件的 SHA-256。外层 `.gitignore` 已忽略 `models/`；项目单独使用时内层 `.gitignore` 只覆盖 Qwen3-0.6B，因此还要在 `satellite-inference-main/.gitignore` 增加 `/models/Huihui-MoE-1B-A0.6B-SFT/`，避免权重入库。
+每一行（同一轨道面）是一个三角形：3 颗星两两相连，所以每颗星有 2 个同轨邻居。
+每一列（同一槽位、不同轨道面）也是一个三角形：3 颗星两两相连，所以每颗星有 2 个跨轨邻居。
+合计每颗星 **4 个邻居**，共 **18 条边**，图是 3×3 的“车图/rook graph”。
 
-### 4.4 备选方案
+为什么是 3 个轨道面，而不是 2 个？2 个面时，同一槽位只有 1 个跨面邻居，加上同轨前后 2 个，总共只有 3 个；要每颗星都有 4 个，至少需要 3 个面，并且这 3 个面两两相邻（三角形排列，不是排成一条线）。3 个节点的一行/列里，“前后/左右”正好是另外两个，所以每一行/列自然构成三角形；这也等价于一个 3×3 的环面网格。
 
-1. **Huihui-MoE-0.8B-2E**：0.88B，2 专家，top-1，约 1.76 GB，9 颗卫星。优点是更省显存；缺点是 router 随机初始化、只有 2 个专家，专家并行规模小。作为 10 星方案 OOM 时的回退。
-2. **在 Qwen3-0.6B 上做“合成 MoE”**：把某一层的 MLP 复制成 N 份专家，加随机/哈希 router，专家权重完全相同，输出严格等价。优点是无需下载新模型、可自由选 N（如 4，11 星）；缺点是不是真实 MoE，专家没有差异，router 没有语义。作为“真实模型加载失败”时的保底方案，不作为首选。
-3. **更大的官方 MoE + 4-bit 量化**：需要 bitsandbytes/量化适配、显存与算子改动，超出“现阶段简单实现”的范围，不建议。
+按卫星编号列出 18 条边：
 
-### 4.5 模型局限
+```text
+行（同轨）：
+  P0: 1-2, 2-3, 3-1
+  P1: 4-6, 6-7, 7-4
+  P2: 8-5, 5-9, 9-8
+列（同槽位、跨轨）：
+  slot0: 1-4, 4-8, 8-1
+  slot1: 3-7, 7-5, 5-3
+  slot2: 2-6, 6-9, 9-2
+```
 
-- 这是第三方在代码/数学/医学数据上微调的模型，通用对话质量不保证；本实验只关心系统延迟、路由负载与通信开销，不追求回答质量。
-- 固定提示词、贪心解码、相同权重下，B（全本地）与 C（EP）的 token 序列应尽量一致；若出现 bf16 非确定性导致的分叉，记录并分析，不强制文本完全一致。
-- top-1 意味着单个 decode token 只激活 1 个专家；专家并行度来自“不同 token/不同请求落到不同专家”，不是“一个 token 同时算 3 个专家”。后者是 FFN 张量并行，不是 MoE。
+排序后的候选边：
 
----
+```text
+1-2, 1-3, 1-4, 1-8,
+2-3, 2-6, 2-9,
+3-5, 3-7,
+4-6, 4-7, 4-8,
+5-7, 5-8, 5-9,
+6-7, 6-9,
+8-9
+```
 
-## 5. 卫星网络拓扑改造
+每颗星的 4 个邻居：
 
-### 5.1 轨道
-
-保留现有 7 星的轨道要素，新增 3 颗专家星，放在 S4 同一轨道面、相位略靠后，保证与 S4 稳定可见：
-
-| 卫星 | 高度 km | 倾角° | RAAN° | 相位° | 说明 |
+| 卫星 | 角色 | 邻居 1 | 邻居 2 | 邻居 3 | 邻居 4 |
 | --- | --- | --- | --- | --- | --- |
-| S1 | 550 | 53 | 0 | 0 | 原 7 星 |
-| S2 | 550 | 53 | 0 | 5 | 原 7 星 |
-| S3 | 550 | 53 | 0 | 10 | 原 7 星 |
-| S4 | 550 | 53 | 0 | 15 | 原 7 星，MoE 网关 |
-| S5 | 550 | 53 | 12 | 10 | 原 7 星 |
-| S6 | 550 | 53 | 12 | 5 | 原 7 星 |
-| S7 | 550 | 53 | 12 | 0 | 原 7 星 |
-| S8 | 550 | 53 | 0 | 16 | 新增专家 0 |
-| S9 | 550 | 53 | 0 | 17 | 新增专家 1 |
-| S10 | 550 | 53 | 0 | 18 | 新增专家 2 |
+| S1 | pre | S2（同轨） | S3（同轨） | S4（同槽） | S8（同槽） |
+| S2 | pre | S1（同轨） | S3（同轨） | S6（同槽） | S9（同槽） |
+| S3 | A | S1（同轨） | S2（同轨） | S7（同槽） | S5（同槽） |
+| S4 | E0 | S6（同轨） | S7（同轨） | S1（同槽） | S8（同槽） |
+| S5 | E1 | S8（同轨） | S9（同轨） | S3（同槽） | S7（同槽） |
+| S6 | E2 | S4（同轨） | S7（同轨） | S2（同槽） | S9（同槽） |
+| S7 | J | S4（同轨） | S6（同轨） | S3（同槽） | S5（同槽） |
+| S8 | post | S5（同轨） | S9（同轨） | S1（同槽） | S4（同槽） |
+| S9 | post | S8（同轨） | S5（同轨） | S2（同槽） | S6（同槽） |
 
-S4 与 S8/S9/S10 的直线距离约为 121/242/363 km，单向传播时延约 0.4/0.8/1.2 ms，均在 1650 km 建链门限内；由于同轨道面、相位差固定，120 秒窗口内链路稳定。这样做的目的是**把专家通信控制为短链路**，先验证 EP 机制；要研究专家链路劣化，可后续把专家放到另一轨道面或手动 `cut`。
+注意 S7(J) 的 4 个邻居正好是 **A(S3) + E0(S4) + E1(S5) + E2(S6)**：这是把 J 放在 3×3 中心、A 放北、三个专家放东/南/西的直接结果。因此 A→J、E0→J、E1→J、E2→J 都是 1 跳。
 
-### 5.2 候选边
+### 2.3 数据流编号与角色
 
-使用 `topology: custom`，显式给出 11 条边：
+| 编号 | 角色 | 层 | 轨道面/槽位 | 说明 |
+| --- | --- | --- | --- | --- |
+| **S1** | 前段流水线 | L1–L6 | P0/S0 | 入口 + embedding + 调度 |
+| **S2** | 前段流水线 | L7–L13 | P0/S2 | 把 L13 输出送给 S3 |
+| **S3** | **A：L14 attention+router** | L14 | P0/S1 | **只算 attention、norm、router；不承载其他层** |
+| **S4** | 专家 E0 | L14 FFN expert0 | P1/S0 | 只算一个专家 |
+| **S5** | 专家 E1 | L14 FFN expert1 | P2/S1 | 只算一个专家 |
+| **S6** | 专家 E2 | L14 FFN expert2 | P1/S2 | 只算一个专家 |
+| **S7** | **J：L15 合并点** | L15–L19 | P1/S1 | **收 S3 的 h + S4–S6 的结果，合并后算 L15** |
+| **S8** | 后段流水线 | L20–L24 | P2/S0 | 继续流水线 |
+| **S9** | 后段流水线 | L25–L28 | P2/S2 | norm + lm_head；token 回传 S1 |
 
-```yaml
-topology: custom
-edges:
-  # 原 7 星 ring_chord 骨架
-  - [1, 2, 2000]
-  - [2, 3, 2000]
-  - [3, 4, 2000]
-  - [4, 5, 2000]
-  - [5, 6, 2000]
-  - [6, 7, 2000]
-  - [1, 7, 4000]
-  - [2, 6, 2000]
-  # 新增专家星型边
-  - [4, 8, 2000]
-  - [4, 9, 2000]
-  - [4, 10, 2000]
-switch_link: [4, 5]
-```
+层数校验：S1 6 + S2 7 + S3 1 + S7 5 + S8 5 + S9 4 = 28。S3 的 1 层就是 L14，但它的 FFN 由 S4–S6 执行；S7 从 L15 开始。
 
-- `switch_link` 显式设为 `[4,5]`，与当前 7 星示例的切换边一致；否则 10 星时默认中间边会变成 `[5,6]`，破坏对照。
-- S4–S5 在时间零点仍然断开（原 7 星起始快照的行为），流水线会走 S4→S3→S2→S6→S5 的绕行；这与当前基线一致，便于比较。
-- 专家星只连 S4，不插进主环：专家流量不穿过主流水线，主链路的动态变化仍接近原 7 星基线。
+流水线顺序（`stage_order`）：`[1, 2, 3, 7, 8, 9]`。
+专家不在流水线顺序里，它们是 S3 和 S7 之间的分支：`S3 → {S4,S5,S6} → S7`。
 
-### 5.3 为什么用星型而不是把专家插进环
+### 2.4 轨道参数
 
-- **对照清晰**：主流水线 S1–S7 的边和轨道不变，只增加 S4 到专家的短链；EP 的差异主要来自专家通信，而不是主链路被改乱。
-- **实现简单**：S4 只需要 3 条额外的持久 TCP 连接；专家不需要知道主环的 next hop。
-- **可扩展**：后续可以加 S8–S9–S10 专家环作为备份路径，或把专家放到另一轨道面，都是配置层改动。
+#### 方案 T1：静态四邻居（首轮推荐）
+
+3 个轨道面同倾角、同高度，槽位间隔 4°，轨道面间隔 2°：
+
+| 编号 | 角色 | 高度 km | 倾角° | RAAN° | 相位° | 面/槽 |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | pre | 550 | 53 | 0 | 0 | P0/S0 |
+| S2 | pre | 550 | 53 | 0 | 8 | P0/S2 |
+| S3 | A | 550 | 53 | 0 | 4 | P0/S1 |
+| S4 | E0 | 550 | 53 | 2 | 0 | P1/S0 |
+| S5 | E1 | 550 | 53 | 4 | 4 | P2/S1 |
+| S6 | E2 | 550 | 53 | 2 | 8 | P1/S2 |
+| S7 | J | 550 | 53 | 2 | 4 | P1/S1 |
+| S8 | post | 550 | 53 | 4 | 0 | P2/S0 |
+| S9 | post | 550 | 53 | 4 | 8 | P2/S2 |
+
+- 18 条四邻居边的距离约 242–966 km，全部在 1650 km 内，120 秒内基本不变。
+- 这是**静态四邻居**：每颗星始终 4 个邻居；没有自然断链。
+- 适合首轮验证数据流、最短路径、数值等价；不引入链路变化这个额外变量。
+
+#### 方案 T2：动态四邻居（链路实验推荐）
+
+3 个轨道面用不同倾角，制造相对漂移；四邻居边在 t=0 仍全部可见，但有一条边在窗口内接近门限，可做切换实验：
+
+| 编号 | 角色 | 高度 km | 倾角° | RAAN° | 相位° | 面/槽 |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | pre | 550 | 53 | 0 | 0 | P0/S0 |
+| S2 | pre | 550 | 53 | 0 | 8 | P0/S2 |
+| S3 | A | 550 | 53 | 0 | 4 | P0/S1 |
+| S4 | E0 | 550 | 49 | 6 | 0 | P1/S0 |
+| S5 | E1 | 550 | 45 | 12 | 4 | P2/S1 |
+| S6 | E2 | 550 | 49 | 6 | 8 | P1/S2 |
+| S7 | J | 550 | 49 | 6 | 4 | P1/S1 |
+| S8 | post | 550 | 45 | 12 | 0 | P2/S0 |
+| S9 | post | 550 | 45 | 12 | 8 | P2/S2 |
+
+- t=0 时 18 条边全部可见，距离约 483–1542 km；四邻居完整。
+- 同轨边 483/966 km，0–1 和 1–2 跨轨边约 724–808 km，0–2 跨轨边约 1447–1617 km。
+- 把 **S3–S5（A–E1）** 设为 `switch_link`，`switch_acquire_km=1500`、`hysteresis_km=50`：t=0 距离 1496 km，链路通；约 78 秒后距离超过 1550 km，链路断；A→E1 的最短路从“直连 S3–S5”改为“S3–S7–S5”。
+- 这条边正好在 A→E1 的专家分发路径上；断链后 E1 仍然可以通过 J 收到 token，数据流不会失败，但路径变了。这正好用来观察“最短路重算”对专家并行的影响。
+- 代价：断链后 S3/S5 只有 3 个邻居；这是动态实验，不是静态四邻居。首轮建议先用 T1，再用 T2。
+
+### 2.5 T2 的 18 条边距离（t=0，km）
+
+| 边 | 距离 | 边 | 距离 |
+| --- | --- | --- | --- |
+| S1–S2 | 965.6 | S1–S3 | 483.1 |
+| S1–S4 | 724.4 | S1–S8 | 1446.9 |
+| S2–S3 | 483.1 | S2–S6 | 773.3 |
+| S2–S9 | 1541.8 | S3–S5 | 1496.0 |
+| S3–S7 | 749.8 | S4–S6 | 965.6 |
+| S4–S7 | 483.1 | S4–S8 | 724.4 |
+| S5–S7 | 748.4 | S5–S8 | 483.1 |
+| S5–S9 | 483.1 | S6–S7 | 483.1 |
+| S6–S9 | 770.9 | S8–S9 | 965.6 |
+
+全部 ≤1542 km，`acquire_km=1650` 时全部可见。
 
 ---
 
-## 6. 模型切分与执行
+## 3. 数据流：A 分发、专家直发 J、J 合并
 
-### 6.1 L14 的前向
+### 3.1 一次 L14 前向
 
-设 L14 的输入为 `x`，A = S4，E = S8/S9/S10：
+设 L14 输入为 `x`，A=S3，专家 E0/E1/E2=S4/S5/S6，J=S7：
 
 ```text
-1. A: h = x + Attention(LayerNorm1(x))
-2. A: z = LayerNorm2(h)
-3. A: logits = gate(z); probs = softmax(logits); (score, expert) = top1(probs)
-4. A: 按 expert 把 z 的 token 行分组，发给对应专家
-5. E: y = MLP_expert(z_rows)          # gate_proj/up_proj/down_proj
-6. A: out = scatter_add(score * y)    # top-1 时 score=1
-7. A: x = h + out
+1. S2 → S3：把 L13 的输出 x 发给 A
+2. A: h = x + Attention(LayerNorm1(x))
+3. A: z = LayerNorm2(h)
+4. A: logits = gate(z); probs = softmax(logits); top1 得到 (expert, score)
+5. A → E0/E1/E2：按 expert 分组，发送 z 的 token 行 + token 行号
+6. A → J：发送 h（post-attention 残差）+ token 行号 + 每个 token 的 expert/score
+7. E0/E1/E2 → J：各专家计算 y = MLP_expert(z_rows)，把 y 和行号直接发给 J
+8. J：等齐 h + 所有专家结果后，out = h + scatter_add(score × y)
+9. J：用 out 作为 L15 的输入，继续算 L15–L19
+10. J → S8：把 L19 输出发到后段流水线
 ```
 
-- **prefill**：`n` 等于 prompt token 数；router 对每个 token 选 1 个专家；S4 把 token 行按专家分组，并行发给 1–3 个专家，收齐后按原 token 顺序散射回去。
-- **decode**：`n=1`；该 token 选 1 个专家，S4 只等这 1 个专家；另外 2 个专家空闲。多个并发请求的 token 可能落到不同专家，从而形成并行。
-- **KV Cache**：L14 的 attention KV 留在 S4；专家是无状态的 FFN，不保存 KV。
-- **残差**：残差相加在 S4 完成；专家只返回 `MLP(z)`。
-- **数值等价**：使用 checkpoint 中同一份 `mlp.gate.weight` 和同一组专家权重，top-1 的 `score` 为 1；分布式路径与本地 `Qwen3MoeSparseMoeBlock` 的数学结果一致，只差 BF16 舍入与网络序列化。
+关键点：
 
-### 6.2 权重加载
+- **A 必须把 h 发给 J**。专家只返回 `MLP(z)`，没有残差；J 要完成 `h + Σ score·y` 才能还原 L14 的输出。A 不合并、不等待专家，只负责分发。
+- **专家结果直接到 J**，不经过 A；J 是 L14 的合并点，也是 L15 的计算点。
+- **J 需要路由元数据**：token 行号、每个 token 的 expert/score、每个 expert 的 token 数。A 在 `moe_residual` 帧里一起发。
+- **J 的合并是一个 barrier**：它要等 h 和所有非空专家的结果；哪个专家慢，J 就等哪个。
+- **KV Cache**：L14 的 attention KV 在 A；L15–L19 的 KV 在 J；专家无状态。
+- **数值等价**：使用 checkpoint 的同一份 gate 和专家权重，top-1 时 score=1；J 的 `h + Σ score·y` 与本地 `Qwen3MoeSparseMoeBlock` 的数学结果一致（BF16 误差内）。
 
-- **普通流水线阶段**：每层构造自定义 `Qwen3MoeLayer`，包含 `Qwen3MoeAttention`、两个 `Qwen3MoeRMSNorm`、`Qwen3MoeTopKRouter` 和 3 个 `Qwen3MoeMLP`。按 checkpoint 的 `model.layers.N.mlp.experts.E.*` 键逐个加载。
-- **网关阶段 S4**：L13/L15/L16 加载完整 `Qwen3MoeLayer`；L14 只加载 attention、两个 norm 和 router，不加载 3 个专家。
-- **专家阶段 S8–S10**：各加载 `model.layers.13.mlp.experts.E` 对应的 1 个 `Qwen3MoeMLP`。
-- **不依赖 `from_pretrained` 的整模型加载**：worker 环境是 Transformers 5.17，而 checkpoint 是 4.52.4 时代的 per-expert 权重布局；我们直接用现有 `Weights` 按 key 加载到自建模块，避开整模型权重布局转换问题。
-- **输出头**：模型 `tie_word_embeddings: true`，没有独立 `lm_head.weight`；沿用现有 `Weights.load` 的 fallback，用 `model.embed_tokens` 作为输出投影。
+### 3.2 最短路：在 18 条边的完整拓扑上计算
 
-### 6.3 传输帧
+应用层不指定下一跳；A/E/J 之间建立 TCP 连接，内核转发表由 `satellite/simulation/routing_policy.py` 的 Dijkstra 按当前 18 条边的最短传播时延安装。因此“最短路”是真实内核路径，不是应用层写死的。
 
-在现有 `transport.py` 的帧格式上增加两类 `kind`：
+T2 在 t=0 的关键路径：
+
+| 源 → 目的 | 最短路 | 跳数 | 约时延 |
+| --- | --- | --- | --- |
+| S3(A) → S7(J) 残差 | S3–S7 | 1 | 2.50 ms |
+| S4(E0) → S7(J) 结果 | S4–S7 | 1 | 1.61 ms |
+| S5(E1) → S7(J) 结果 | S5–S7 | 1 | 2.50 ms |
+| S6(E2) → S7(J) 结果 | S6–S7 | 1 | 1.61 ms |
+| S3(A) → S4(E0) 分发 | S3–S1–S4 或 S3–S7–S4 | 2 | 约 4.0 ms |
+| S3(A) → S5(E1) 分发 | S3–S5 | 1 | 4.99 ms |
+| S3(A) → S6(E2) 分发 | S3–S2–S6 或 S3–S7–S6 | 2 | 约 4.0 ms |
+| S7(J) → S8 后段 | S7–S4–S8 或 S7–S5–S8 | 2 | 约 4.1 ms |
+| S8 → S9 | S8–S9 | 1 | 3.22 ms |
+
+这张表说明了一个重要现象：**四邻居拓扑不是全连接**。A 到 E0/E2 的物理直线距离只有 580/1119 km，但因为它们不在同一行/列，最短路必须绕 2 跳（约 4 ms）；A 到 E1 虽然是 1 跳，但链路长 1496 km（约 5 ms）。因此 L14 的合并等待时间由“分发到最慢专家 + 专家计算 + 结果回 J”决定，E1 往往是最慢分支。
+
+T2 的 S3–S5 断链后，A→E1 变成 S3–S7–S5（2 跳，约 5.0 ms），路径改变但时延接近；这可以用来观察“路由重算”而不是单纯时延增加。这里是 **S7 的内核转发**，不是 S7 应用层转发；S7 的 worker 仍然只处理自己的 L15–L19。
+
+### 3.3 传输帧
+
+在现有 `transport.py` 的 8 字节头 + JSON 头 + 二进制载荷上增加：
 
 | kind | 方向 | 头字段 | 载荷 |
 | --- | --- | --- | --- |
-| `expert_step` | S4 → S8/S9/S10 | `id, pos, expert, indices, layer` | 被选中 token 的 `z` 行，BF16，`m × hidden` |
-| `expert_result` | 专家 → S4 | `id, pos, expert, indices` | 专家输出 `y` 行，BF16，`m × hidden` |
-| `release` | S4 → 专家 | `id` | 空；专家无状态，仅记录/忽略 |
+| `moe_dispatch` | A → E | `id, pos, expert, indices` | `z` 的 token 行，BF16，`m×hidden` |
+| `moe_residual` | A → J | `id, pos, n, indices, experts, scores, counts` | `h`，BF16，`n×hidden` |
+| `moe_result` | E → J | `id, pos, expert, indices` | `y`，BF16，`m×hidden` |
+| `moe_ack` | J → A | `id, pos` | 空 |
+| `release` | A → E/J；J → S8 | `id` | 空 |
 
-- `indices` 是 token 在本次 step 内的行号；S4 用它把结果散射回原顺序。
-- `score` 不发给专家，由 S4 在 combine 时乘；top-1 时为 1，top-k 时保留通用性。
-- 每颗专家星与 S4 保持 1 条持久连接；S4 用 `asyncio.gather` 并行发送/等待多个专家。
-- 单步失败（专家连接断开、帧校验失败）按现有策略 fail-fast：S4 记录 `peer_failure` 并退出，避免 KV 已前进却重放。
+- `scores` 只在 A→J 的残差帧里；专家不需要知道权重，只算纯 MLP。
+- `counts` 告诉 J 每个专家应该来多少 token；为 0 的专家不会收到 dispatch，也不会有 result。
+- A 发完 dispatch/residual 后等 J 的 `moe_ack`，再处理下一个 step。这样 J 的合并状态一次只有一个，release 顺序也确定。
+- J 合并完成后先回 ack，再算 L15；A 可以在 J 算 L15 时准备下一步，但不会无限跑远。
 
-### 6.4 启动与就绪
+### 3.4 启动、release 与失败
 
-- 专家星：只起监听，不主动连下游；写 `/tmp/satellite.ready`。
-- 网关 S4：起监听 → 连下游 S5 → 连 S8/S9/S10 → 就绪。
-- 普通阶段：保持现有“监听 → 连下游 → 就绪”。
-- 10 个容器的模型加载与 CUDA 初始化更慢：`deployment.start_workers` 的就绪超时从 360 秒提高到 600 秒；`worker.serve` 内部建立下游/专家连接的重试 deadline 从 240 秒提高到 600 秒。
+- J 先起监听，连下游 S8；专家起监听，连 J；A 起监听，连 J 和三个专家；S2 连 A；S8 连 S9；S9 连 S1。所有连接都带重试。
+- A 处理 `release`：清 L14 KV，给三个专家发 release，给 J 发 release；J 清 L15–L19 KV 后把 release 转发给 S8。
+- J 如果在等专家结果时收到 release，必须先把当前 step 的合并做完或标记丢弃，不能把半成品传给 L15；v2 用 A 等 ack 的串行化避免这个竞态。
+- 任一专家连接断开、帧校验失败、token 行号不匹配：按现有策略 fail-fast，记录 `peer_failure` 并退出，避免 KV 已前进却重放。
+- J 的合并等待和 A 的 ack 等待都设置超时（例如 120 秒）；超时按 `peer_failure` 处理，避免某个专家或 J 失效时永久阻塞。
 
 ---
 
-## 7. 配置变化
+## 4. 与当前项目的对比
 
-### 7.1 新示例
+| 维度 | 当前项目 | v2 |
+| --- | --- | --- |
+| 模型 | Qwen3-0.6B 稠密 | Huihui-MoE-1B-A0.6B-SFT，Qwen3Moe，28 层，每层 3 专家，top-1 |
+| 并行方式 | 纯流水线 | 流水线 + 单层专家并行 |
+| 卫星数 | 7 | 9 |
+| 编号 | S1–S7 流水线 | **S1–S9 按数据流**：S1–S2 前段、S3=A、S4–S6 专家、S7=J、S8–S9 后段 |
+| A 卫星 | 无 | **S3 只承载 L14 attention+router** |
+| J 卫星 | 无 | **S7 收 h + 专家结果，合并后算 L15–L19** |
+| 专家结果去向 | 无 | **S4–S6 → S7 直发**，不经过 A |
+| 切分粒度 | 层 | 层 + 专家；L14 的 attention/router 与 3 个 FFN 分离 |
+| 拓扑 | ring_chord，8 边，度数 2–3 | **3×3 四邻居网格，18 边，度数 4** |
+| 轨道 | 2 面，5° 同轨间隔，跨面变化 | **3 面 × 3 槽位；T1 静态 4°/2°；T2 动态 4°/6°/12°** |
+| 数据流 | S1→…→S7→S1 | S1→S2→S3(A)→{S4,S5,S6}→S7(J)→S8→S9→S1；A 另发 h 给 J |
+| KV Cache | 每阶段本段层 | A 存 L14；J 存 L15–L19；专家无状态 |
+| 传输 | 每阶段一个下游连接 | A→J、A→E0/E1/E2、E0/E1/E2→J、J→S8；新增 5 类帧 |
+| 指标 | TTFT/TPOT/逐阶段 forward | 加 A 的 router/dispatch、J 的 combine/等待、专家负载、路径 |
+| 校验 | 层分配、生成步数、链路 | 加角色、A/J 事件、专家 token 数、最短路/链路一致性 |
+| 规划 | balanced/manual/evaluate/profiled/orbit_aware | v2 用 **manual** 固定 `[6,7,1,5,5,4]`；高级策略暂不适用于专家粒度 |
 
-新增 `examples/local-rtx4060-moe-10sat-ep/`，核心配置：
+---
+
+## 5. 配置变化
+
+### 5.1 主配置
 
 ```yaml
 # model.yaml
@@ -351,38 +326,42 @@ layers: auto
 ```
 
 ```yaml
-# constellation.yaml
-satellite_count: 10
+# constellation.yaml（T1 静态四邻居）
+satellite_count: 9
 orbit_elements:
-  - [550, 53, 0, 0]    # S1
-  - [550, 53, 0, 5]    # S2
-  - [550, 53, 0, 10]   # S3
-  - [550, 53, 0, 15]   # S4
-  - [550, 53, 12, 10]  # S5
-  - [550, 53, 12, 5]   # S6
-  - [550, 53, 12, 0]   # S7
-  - [550, 53, 0, 16]   # S8
-  - [550, 53, 0, 17]   # S9
-  - [550, 53, 0, 18]   # S10
+  - [550, 53, 0, 0]    # S1 P0/S0
+  - [550, 53, 0, 8]    # S2 P0/S2
+  - [550, 53, 0, 4]    # S3 P0/S1 (A)
+  - [550, 53, 2, 0]    # S4 P1/S0 (E0)
+  - [550, 53, 4, 4]    # S5 P2/S1 (E1)
+  - [550, 53, 2, 8]    # S6 P1/S2 (E2)
+  - [550, 53, 2, 4]    # S7 P1/S1 (J)
+  - [550, 53, 4, 0]    # S8 P2/S0
+  - [550, 53, 4, 8]    # S9 P2/S2
 topology: custom
 edges:
   - [1, 2, 2000]
+  - [1, 3, 2000]
+  - [1, 4, 2000]
+  - [1, 8, 2000]
   - [2, 3, 2000]
-  - [3, 4, 2000]
-  - [4, 5, 2000]
-  - [5, 6, 2000]
-  - [6, 7, 2000]
-  - [1, 7, 4000]
   - [2, 6, 2000]
+  - [2, 9, 2000]
+  - [3, 5, 2000]
+  - [3, 7, 2000]
+  - [4, 6, 2000]
+  - [4, 7, 2000]
   - [4, 8, 2000]
-  - [4, 9, 2000]
-  - [4, 10, 2000]
-switch_link: [4, 5]
-moe:
-  layer: 14
-  gateway: 4
-  experts: [8, 9, 10]
+  - [5, 7, 2000]
+  - [5, 8, 2000]
+  - [5, 9, 2000]
+  - [6, 7, 2000]
+  - [6, 9, 2000]
+  - [8, 9, 2000]
+switch_link: [3, 5]
 ```
+
+T1 的 S3–S5 只有 483 km，低于默认 `switch_acquire_km=1100`，所以 120 秒窗口内不会断开；这个字段与 T2 共用，T2 才把它设为 1500。
 
 ```yaml
 # experiment.yaml
@@ -395,247 +374,225 @@ components:
   node_profiles: node_profiles.yaml
   workload: workload.yaml
 partition:
-  strategy: balanced
+  strategy: manual
   window_s: 120
   step_s: 5
   new_tokens: 16
   outage_penalty_ms: 500
+stage_order: [1, 2, 3, 7, 8, 9]
+layers: [6, 7, 1, 5, 5, 4]
+moe:
+  layer: 14
+  gateway: 3
+  experts: [4, 5, 6]
+  join: 7
 ```
 
-配套文件：
+### 5.2 配置语义与校验
 
-- `host.yaml`：与 7 星示例相同，`gpu_pool: ["0"]`、`gpu_mode: shared`、`reuse_wsl_runtime: true`。
-- `network.yaml`：与 7 星示例相同，`link_mbps: 100`、`acquire_km: 1650`、`switch_acquire_km: 1100`、`hysteresis_km: 50`。
-- `node_profiles.yaml`：默认 `usable_mib: 700`；S4（网关）给 650，S8–S10（专家）给 200；这些仍是合成规划值，不是实测。
-- `workload.yaml`：沿用 3 条请求、`max_active: 2`、`max_pending: 32`、`max_new_tokens: 20`；请求文件里的 `max_new_tokens` 分别覆盖为 16/12/12。
-- `requests.jsonl`：与 7 星示例相同，便于 A/B/C 对照。
-
-### 7.2 配置语义
-
-- `satellite_count = 10`：容器总数。
-- `layers`：**流水线阶段数** 7 的层数列表（balanced 后 `[4,4,4,4,4,4,4]`），长度不再是 10。
-- `stage_order`：7 个流水线卫星的排列，默认 `[1,2,3,4,5,6,7]`；专家星不在其中。
-- `moe.layer`：1-based 层号，默认 14。
-- `moe.gateway`：承载该层 attention+router 的流水线卫星，默认 4；可由层区间自动推导，配置中显式写出便于阅读。
-- `moe.experts`：3 个专家星，顺序对应 expert 0/1/2。
-- 派生字段：
-  - `stage_count = 10 - 3 = 7`
-  - `roles = {"1":"pipeline",...,"4":"moe","8":"expert",...}`
-  - `moe.top_k = 1`（来自模型 `num_experts_per_tok`）
-  - `moe.num_experts = 3`
+- `satellite_count=9`：9 个容器。
+- `stage_order` 长度 6：流水线阶段 S1,S2,S3(A),S7(J),S8,S9；专家 S4–S6 不在其中。
+- `layers` 长度 6，和 `stage_order` 对齐；A 的层数是 1（L14），但只算 attention/router。
+- `moe.gateway=3`：A 星。
+- `moe.experts=[4,5,6]`：3 个专家星。
+- `moe.join=7`：J 星，必须是 `stage_order` 中 gateway 的下一个阶段。
 - 校验：
   - `len(experts) == model.num_experts`；
-  - `satellite_count - len(experts) == len(layers) == len(stage_order)`；
-  - `stage_order` 是流水线卫星的排列，且以 S1 开头；
-  - `moe.layer` 落在 gateway 阶段的层区间内；
-  - 专家星不出现在 `stage_order`；
-  - `satellite_count <= 254`；
+  - `satellites - len(experts) == len(layers) == len(stage_order) == 6`；
+  - `stage_order` 是流水线卫星的排列，以 S1 开头；
+  - gateway 的层区间恰好 1 层，且等于 `moe.layer`；
+  - join 是 gateway 的下一个流水线阶段，`join.begin = gateway.end`；
+  - experts 不在 `stage_order`；
   - `stage_count <= 模型层数`；
-  - 使用 `moe` 时，`partition.strategy` 只允许 `balanced` 或 `manual`；`profiled/evaluate/orbit_aware` 给出明确错误（v1 代价模型按整层计，不适用于专家粒度）。
+  - 使用 `moe` 时只允许 `manual` 或 `balanced`；v2 用 manual，因为 A 必须恰好 1 层。
+- 没有 `moe` 时，行为退回当前逻辑；旧的 7 星稠密示例保持可用。
 
-### 7.3 向后兼容
+### 5.3 T2 动态配置
 
-- 没有 `moe` 字段时，`stage_count = satellite_count`，`roles` 全为 `pipeline`，行为与当前一致。
-- 现有 `examples/local-rtx4060-qwen3-7sat/` 不改配置、不改结果格式，继续可 `plan`/`run`/`verify`。
-- 旧 run 目录的 `partition-plan.json` 没有 `moe/expert_stages` 时，`verify` 按旧逻辑处理。
+复制 `constellation.yaml` 为 `constellation-dynamic.yaml`，把 9 行轨道换成 T2 表（倾角 53/49/45，RAAN 0/6/12），并加：
+
+```yaml
+switch_link: [3, 5]
+switch_acquire_km: 1500
+hysteresis_km: 50
+```
+
+`network.yaml` 的 `acquire_km: 1650` 不变。T2 的 18 条边在 t=0 仍全部可见；约 78 秒后 S3–S5 按 `switch_acquire_km` 断开。
 
 ---
 
-## 8. 代码改动清单
+## 6. 代码改动清单
 
 | 文件 | 改动 | 风险/说明 |
 | --- | --- | --- |
-| `satlab/models/adapters/qwen3_moe.py` | **新增**：`Qwen3MoeLayer`、`LocalMoEBlock`、`Qwen3MoeStage`、`Qwen3MoeExpertStage` | 核心改动；需数值等价测试 |
-| `satlab/models/registry.py` | 注册 `qwen3_moe`；`load_stage` 按 role 选择 dense/MoE/专家类 | 保持 dense 分支不变 |
-| `satlab/models/adapters/base.py` | 协议更新为 async `step`，增加 `expert_step` | 仅类型契约，无运行时强制 |
-| `satlab/models/checkpoint.py` | 可选：按 expert 拆分权重预算，供规划用 | v1 balanced/manual 不用，可后置 |
+| `satlab/models/adapters/qwen3_moe.py` | **新增**：`Qwen3MoeStage`（普通）、`Qwen3MoeRouterStage`（A）、`Qwen3MoeJoinStage`（J）、`Qwen3MoeExpertStage`（E） | 核心；需数值等价测试 |
+| `satlab/models/registry.py` | 注册 `qwen3_moe`；按 role 选择类 | 保持 dense 分支 |
 | `satlab/inference/stage.py` | `build_stage(role, rank, node, cfg, root)` | 调用方只有 worker |
-| `satlab/inference/worker.py` | 角色识别；专家监听/回包；S4 专家连接、扇出/汇聚、release 扇出；就绪日志 | 主要运行时改动 |
-| `satlab/inference/transport.py` | 可复用现有 `frame/send_frame`；如需可加 `expert` 帧辅助 | 协议不破坏旧格式 |
-| `satlab/inference/scheduler.py` | 基本不改；若 gateway 是 S1，仍走同一 scheduler | 低风险 |
-| `satlab/config.py` | 允许 `moe`；计算 `stage_count`、`roles`；校验 layer/gateway/experts；限制策略 | 高风险，需覆盖旧配置 |
-| `satlab/planning/plan.py` | `deployment_plan` 用 `stage_count`；`order_for` 支持流水线节点集合；输出 `expert_stages/roles/moe` | 影响 `partition-plan.json` |
-| `satlab/planning/planner.py` | 用 `len(layers)` 作为阶段数；MoE 配置拒绝高级策略 | 保持 dense 行为 |
-| `deploy/opensn/instance_spec.py` | GPU 选择器数量按 `satellites` 校验，不再按 `layers` | 必改，否则 10 设备对 7 层报错 |
-| `satlab/orchestration/deployment.py` | 启动/状态覆盖 10 星；就绪超时提高；状态输出 roles/expert | 低风险 |
-| `satlab/orchestration/experiment.py` | `freeze` 自动带上新 plan 字段；其余不变 | 低风险 |
-| `satlab/observability/events.py` | `collect` 区分 pipeline/expert；专家事件不要求每个请求都有 forward | 中风险 |
-| `satlab/observability/verify.py` | 校验 expert 分配、`moe_route` 与 `expert_forward` 的 token 数、旧 run 兼容 | 中风险 |
-| `examples/local-rtx4060-moe-10sat-ep/` | **新增**：10 星 EP 配置、README、请求文件、checkpoint.sha256 | 交付主入口 |
-| `examples/local-rtx4060-moe-7sat-local/` | **新增**：同模型 7 星“专家全本地”基线 | 对照实验 |
-| `satellite-inference-main/.gitignore` | 增加 `/models/Huihui-MoE-1B-A0.6B-SFT/` | 防止 2.26 GB 权重入库 |
-| `docs/moe-expert-parallelism.md` | **新增**：设计、配置、运行、指标、限制 | 文档 |
+| `satlab/inference/worker.py` | 4 种角色；A 分发/等 ack；专家直发 J；J 多连接合并；release 扇出 | 主要运行时改动；注意死锁/竞态 |
+| `satlab/inference/transport.py` | 复用 `frame/send_frame`；新增帧 kind | 不破坏旧格式 |
+| `satlab/inference/scheduler.py` | 基本不改（S1 仍是入口） | 低风险 |
+| `satlab/config.py` | 新增 `moe.join`；计算 `stage_count`/`roles`；校验 A 恰好 1 层、J 紧随 A | 高风险，需覆盖旧配置 |
+| `satlab/planning/plan.py` | `deployment_plan` 用 `stage_count`；输出 `gateway/join/expert_stages/roles` | 影响 plan 结构 |
+| `satlab/planning/planner.py` | 用 `len(layers)`；MoE 只允许 manual/balanced | 保持 dense 行为 |
+| `deploy/opensn/instance_spec.py` | GPU 选择器数量按 `satellites`，不再按 `layers` | 必改 |
+| `satlab/orchestration/deployment.py` | 9 星启动/状态；就绪超时 600s；worker 连接 deadline 600s | 低风险 |
+| `satlab/orchestration/experiment.py` | `freeze` 自动带新 plan 字段 | 低风险 |
+| `satlab/observability/events.py` | 区分 pipeline/gateway/join/expert；专家事件不要求 forward | 中风险 |
+| `satlab/observability/verify.py` | 校验 A 的 `moe_route`、J 的 `moe_combine`、专家 token 数、旧 run 兼容 | 中风险 |
+| `examples/local-rtx4060-moe-9sat-ep/` | **新增**：T1 主配置、T2 动态配置、README、请求、checkpoint.sha256 | 交付主入口 |
+| `examples/local-rtx4060-moe-7sat-local/` | **新增**：7 星同模型全本地基线 B0 | 对照 |
+| `satellite-inference-main/.gitignore` | 增加新模型目录 | 防止 2.26 GB 权重入库 |
+| `docs/moe-expert-parallelism.md` | 新增：3×3 拓扑、A/J 数据流、配置、实验 | 文档 |
 | `README.md`、`docs/configuration.md`、`docs/partitioning.md` | 更新卫星数/层数语义、MoE 示例、策略限制 | 文档 |
-| `local/satlab.ps1` | 增加 MoE 示例的 plan/run/demo 入口，或把配置路径参数化 | 本机便捷脚本 |
-| `tests/` 或 `local/` 脚本 | 单层数值等价、router 分组、帧编解码测试 | 建议新增 |
+| `local/satlab.ps1` | 增加 9 星 MoE 的 plan/run/demo 入口 | 本机脚本 |
+| `tests/` 或 `local/` 脚本 | 单层数值等价、4 邻居度数、最短路径、帧编解码 | 建议新增 |
 
-**明确不改**：`satlab/simulation/orbits.py` 的轨道公式、`topology.py` 的建链判定、`routing_policy.py` 的最短路、`opensn_controller.py` 的 OpenSN 生命周期、`metrics.py` 的 TTFT/TPOT 定义、`deploy/worker/Dockerfile` 与 WSL 安装脚本。
+**明确不改**：`orbits.py` 的轨道公式、`topology.py` 的建链判定（只用 custom 边）、`routing_policy.py` 的 Dijkstra、`opensn_controller.py` 的生命周期、`metrics.py` 的 TTFT/TPOT 定义。
 
 ---
 
-## 9. 观测与校验
+## 7. 观测与校验
 
-### 9.1 新增事件
+### 7.1 新增事件
 
-- S4 每个 MoE step 一条 `moe_route`：
-  - `id, pos, n, top_k, counts`（各专家分到的 token 数）、`router_ms, dispatch_ms, combine_ms, bytes_out, bytes_in`
-- 专家每个被调用的 step 一条 `expert_forward`：
+- A（S3）每个 step 一条 `moe_route`：
+  - `id, pos, n, counts`（各专家 token 数）、`router_ms, dispatch_ms, ack_wait_ms, bytes_out`
+- J（S7）每个 step 一条 `moe_combine`：
+  - `id, pos, n, expected_counts, arrived_at`（各专家结果到达时间）、`combine_ms, wait_ms, bytes_in`
+- 专家（S4–S6）每个被调用 step 一条 `expert_forward`：
   - `id, pos, expert, tokens, compute_ms, recv_bytes, send_bytes`
-- S4 的 `forward` 事件继续记录整步耗时；专家不写 `forward`，避免与流水线阶段计数混淆。
+- J 继续写 `forward`（L15–L19 的计算），A 没有 `forward`（它不算完整层）。
 
-### 9.2 校验不变量
+### 7.2 校验不变量
 
-1. 每个流水线阶段的 `ready.layers` 与 `partition-plan.json` 的 `stages` 一致；专家星的 `ready.layer/expert/gateway` 与 `expert_stages` 一致。
-2. 每个请求在每个流水线阶段的 `forward` 次数 = 该请求生成的 token 数（与当前 `verify` 一致）。
-3. 对每个 `moe_route`：`sum(counts.values()) == n * top_k`（top-1 时等于 `n`）。
-4. 对每个 `(id, pos, expert)`：`expert_forward.tokens` 等于 `moe_route.counts[expert]`；没有 token 的专家允许没有事件。
-5. 旧 run（无 `moe` 字段）跳过 3/4，只做原有校验。
+1. 流水线阶段 S1/S2/S8/S9 的 `ready.layers` 与 `partition-plan.json` 一致；A 的 `ready.layers=[13]`，J 的 `ready.layers=[14..18]`；专家 `ready.layer/expert/gateway/join` 与 `expert_stages` 一致。
+2. 每个请求：
+   - S1/S2/S8/S9 的 `forward` 次数 = token 数；
+   - A 的 `moe_route` 次数 = token 数；
+   - J 的 `moe_combine` 次数 = token 数，J 的 `forward` 次数 = token 数；
+   - 专家 `expert_forward.tokens` 之和 = A 的 `counts` 之和 = `n`（top-1）。
+3. 对每个 `(id,pos,expert)`：`expert_forward.tokens` 等于 A 的 `moe_route.counts[expert]`；没有 token 的专家允许没有事件。
+4. 链路更新与 `topology-trace.jsonl` 一致；T2 的 S3–S5 切换在事件中有记录。
+5. 旧 run（无 `moe` 字段）跳过 2/3，只做原有校验。
 
-### 9.3 指标
+### 7.3 路径核对
 
-- 原有：`queue_ms, ttft_ms, tpot_ms, token_ns, metrics.json`。
-- 新增（从事件聚合，不改 `metrics.json` 主结构）：
-  - 每专家 token 数/占比、prefill/decode 分布；
-  - `router_ms`、`dispatch_ms`、`combine_ms` 的均值/最大值；
-  - 专家 `compute_ms`、收发字节；
-  - S4 单步耗时与最慢专家的关系。
-- `satctl status` 增加 roles、专家映射；`evidence.json` 增加 experts 段。
-
-### 9.4 预期事件量
-
-以当前 3 个请求、实际生成 31 个 token 为例：
-
-- 流水线 `forward`：7 阶段 × 31 = 217 条（与当前一致）。
-- S4 `moe_route`：31 条（每个 pipeline step 一次）。
-- 专家 `expert_forward`：通常接近 31 条，但 prefill 一步可能同时命中 3 个专家，因此上限约为 `31 + 2 × prefill 步数`（3 个请求最多约 37 条）；decode 每步只命中 1 个专家。
-- 专家 token 总数：等于 31 个 step 的 `n` 之和（prefill 的 prompt token 数 + decode 的 1×步数）。
-
-实际 token 数可能因 EOS 提前结束而不同；`verify` 用实际值。
+- 应用层只记录源/目的（S3→S4、S4→S7 等）；实际路径由 `routing_policy` 安装。
+- 可在运行后对关键节点执行 `ip route get <dst>`，或解析 `network-events.jsonl` 的 `routes` 事件，核对 A→E0 是 2 跳、E0→J 是 1 跳、A→J 是 1 跳。
+- T2 断链后核对 A→E1 从 1 跳变为 2 跳。
 
 ---
 
-## 10. 实验方案
+## 8. 实验方案
 
-### 10.1 实验矩阵
+### 8.1 实验矩阵
 
-| 编号 | 模型 | 卫星数 | 模式 | 目的 |
+| 编号 | 模型 | 卫星 | 模式 | 目的 |
 | --- | --- | --- | --- | --- |
-| A | Qwen3-0.6B（稠密） | 7 | 纯流水线 | 当前项目基线 |
-| **B** | **Huihui-MoE-1B-A0.6B-SFT** | **7** | **每层 3 专家全本地** | **同模型、无 EP 的对照** |
-| **C** | **Huihui-MoE-1B-A0.6B-SFT** | **10** | **L14 的 3 专家在 S8–S10** | **目标方案** |
-| C1 | 同 C | 10 | 手动断开 S4–S8 | 专家链路故障/劣化 |
-| C2 | 同 C | 10 | 手动断开 S4–S5 | 主流水线链路故障对照 |
+| A | Qwen3-0.6B 稠密 | 7 | 纯流水线 | 当前项目基线 |
+| B0 | Huihui-MoE | 7 | 每层 3 专家全本地 | 同模型、无 EP 的粗对照 |
+| B1（可选） | Huihui-MoE | 9 | 同样 9 星拓扑，L14 专家在 A 本地 | 严格 EP 归因 |
+| **C1** | **Huihui-MoE** | **9** | **T1 静态四邻居，L14 EP** | **首轮目标** |
+| C2 | Huihui-MoE | 9 | T2 动态四邻居，S3–S5 切换 | 链路切换实验 |
+| C3 | Huihui-MoE | 9 | 手动 cut S3–S5 / S3–S7 | 故障/重路由 |
 
-B 与 C 的差值用于回答“专家并行本身增加多少 TTFT/TPOT”；A 与 C 的差值用于回答“换模型 + 专家并行的整体变化”。
+- B0 与 C1 的模型相同，但卫星数/拓扑不同；若要严格隔离 EP，做 B1：同样 9 星、同样层分配，唯一区别是 L14 的 3 个专家在 A 本地执行。B1 的 S4–S6 可以空载。
+- 首轮先做 A/B0/C1；C2/C3 是第二轮。
 
-### 10.2 实施步骤
+### 8.2 实施步骤
 
 1. **离线检查**
-   - `./satctl plan --config examples/local-rtx4060-moe-10sat-ep/experiment.yaml`
-   - 确认 `satellites=10`、`stage_count=7`、`layers=[4,4,4,4,4,4,4]`、`stage_order=[1..7]`、`roles`、`moe.layer=14`、`moe.experts=[8,9,10]`。
-   - `./satctl orbit --config ... --duration 120 --step 5` 确认 25 帧、11 条候选边、专家链路可见、S4–S5 起始断开。
-2. **数值等价测试**
-   - 在 GPU 上对 L14 做两次前向：
-     - 本地：`Attention + LocalMoEBlock(gate + 3 experts)`；
-     - 分布式：S4 的 attention/router + 3 个专家模块 + combine。
-   - 输入同一组随机 hidden states、同一 cache 位置；比较输出，BF16 容差内一致。
-   - 再比较 B 与 C 的完整 token 序列；若分叉，记录首个分叉位置与 logits 差异。
+   - `./satctl plan --config examples/local-rtx4060-moe-9sat-ep/experiment.yaml`
+   - 确认 `satellites=9`、`stage_count=6`、`stage_order=[1,2,3,7,8,9]`、`layers=[6,7,1,5,5,4]`、`moe.gateway=3`、`moe.experts=[4,5,6]`、`moe.join=7`。
+   - `./satctl orbit ...` 确认 18 条边、9 个节点、T1 全部可见；T2 的 S3–S5 距离 1496 km、约 78 秒后断。
+2. **数值等价**
+   - 对 L14 做本地路径（attention+router+3 experts+combine）与分布式路径（A + 3 experts + J combine）对比；BF16 容差内一致。
+   - 对 B0 与 C1 的完整 token 序列对比；若分叉，记录首个分叉位置。
 3. **部署**
-   - `sudo ./satctl up --config examples/local-rtx4060-moe-10sat-ep/experiment.yaml`
-   - `sudo ./satctl status`：10 个容器、10 个 worker、11 条链路；S4 有 3 条专家连接。
-   - `nvidia-smi` 记录 10 个 worker 的显存占用；若 OOM，走第 11 节回退。
+   - `sudo ./satctl up ...`；`status` 应显示 9 容器、9 worker、18 链路；A 有 3 条专家连接；J 有 4 条入连接（A + 3 专家）。
+   - `nvidia-smi` 记录显存；若 OOM，走第 9 节回退。
 4. **功能与预热**
-   - 第一次 `generate` 为冷启动；第二次为预热后。
-   - 使用固定 3 条请求（与 B 相同）；记录 TTFT/TPOT、回答、token 数。
+   - 冷启动一次，预热一次；用固定 3 条请求记录 TTFT/TPOT。
 5. **端到端 run**
-   - `sudo ./satctl run --config ...`
-   - `./satctl verify runtime/runs/<run-id>`
-   - 记录 `metrics.json`、`responses.jsonl`、`inference-events.jsonl`、`network-events.jsonl`。
+   - `sudo ./satctl run ...`；`verify`；记录 metrics/events。
 6. **链路实验**
-   - `sudo ./satctl cut --link 4 8` 后 `generate`，观察选中 expert 0 的请求失败/超时；`restore`。
-   - `sudo ./satctl cut --link 4 5` 后 `generate`，观察主流水线绕行；`restore`。
-   - 这些是故障模式实验，放在主测量之后，避免影响主结果。
+   - T1 下 `cut --link 3 5`，观察 A→E1 从 1 跳变 2 跳；`restore`。
+   - T2 下等待自然切换，或用 `cut` 做确定性版本。
+   - `cut --link 3 7` 断 A→J，观察 J 是否还能通过 S3–S1–S4–S7 等绕行拿到 h；如果绕行成功，说明四邻居的容错；如果失败，记录。
 7. **回归**
-   - 重新对现有 7 星稠密示例执行 `plan`，并至少跑一次 `run`/`verify`，确认旧路径未被破坏。
+   - 旧 7 星稠密示例 `plan`/`verify` 不回归。
 
-### 10.3 验收标准
+### 8.3 验收标准
 
-- `plan` 输出符合 10 星/7 阶段/3 专家/roles 的预期。
-- 10 个 worker 全部 ready，无 OOM，无 `peer_failure`。
-- L14 数值等价测试通过（BF16 容差内）。
-- B 与 C 在同一组提示、贪心解码下 token 序列一致或差异可解释。
-- `verify` 通过：层分配、forward 次数、路由 token 数、专家事件、25 帧链路全部一致。
-- `metrics.json` 有 3 个请求的 TTFT/TPOT；事件中有专家负载与 dispatch/combine 时延。
-- 现有 7 星稠密示例 `plan`/`verify` 不回归。
+- 9 个 worker 全部 ready，无 OOM，无 `peer_failure`。
+- L14 数值等价通过。
+- J 的 `moe_combine` 次数 = 每请求 token 数；专家 token 数之和 = A 的 counts 之和。
+- `verify` 通过；T1 的 18 条边全部与轨迹一致；T2 的 S3–S5 切换有记录。
+- `metrics.json` 有 TTFT/TPOT；事件中有 A 的 dispatch、J 的 wait/combine、专家负载。
+- 旧 7 星示例不回归。
 
-### 10.4 结果解读（假设，不是承诺）
+### 8.4 预期现象（假设）
 
-- **H1**：decode 每步多一次到选中专家的 RTT + 序列化/反序列化；TPOT 相对 B 上升，上升量约等于专家链路 RTT + 框架开销。
-- **H2**：prefill 的 token 多、专家并行度高，EP 开销被摊薄；TTFT 的相对增幅可能小于 TPOT。
-- **H3**：top-1 路由下专家负载可能不均；某个专家过热会拉高 S4 的尾延迟。用 `moe_route.counts` 验证。
-- **H4**：断开专家链路会导致命中该专家的请求失败或超时；断开主链路会触发绕行，影响所有请求。两者可用于说明“专家链路可靠性”和“主链路可靠性”的不同。
-- **H5**：10 个容器的冷启动显著慢于 7 个；`run` 的 TTFT 包含冷启动，必须同时报告预热后的 `generate` 数据。
+- **H1**：A→J 残差是 1 跳，E0/E1/E2→J 结果都是 1 跳；J 的等待主要来自“A→最慢专家的分发 + 专家 MLP”，而不是结果回传。
+- **H2**：A→E0/E2 受四邻居约束要绕 2 跳（约 4 ms），A→E1 虽然 1 跳但链路长（约 5 ms）；E1 往往是最慢分支。
+- **H3**：T2 的 S3–S5 断开后，A→E1 改走 S3–S7–S5，路径变化但时延接近；这能说明“最短路重算”而不只是链路变慢。
+- **H4**：9 个容器的冷启动比 7 个更慢；`run` 的 TTFT 包含冷启动，必须同时报告预热后的 `generate`。
+- **H5**：top-1 下单个 decode token 只激活 1 个专家；专家并行度来自不同 token/请求落到不同专家，不是“一个 token 同时算 3 个专家”。
 
 ---
 
-## 11. 风险与回退
+## 9. 风险与回退
 
 | 风险 | 触发 | 影响 | 应对 |
 | --- | --- | --- | --- |
-| **显存不足（Out Of Memory，OOM）** | 10 个容器 + 总权重 2.25 GB（各进程只加载自己那份）+ 每进程 CUDA 上下文；GPU 仅 8 GB，桌面已占约 1.6 GB | worker 启动失败/推理 OOM | 先做空载加载测试；回退顺序：`max_active=1`、`max_context=256`、`max_new_tokens=12` → 把部署环境里的 `PYTORCH_ALLOC_CONF`（当前 `expandable_segments:False`）改为 `True` → 换 2 专家 0.88B 模型（9 星）→ 合并两个流水线阶段（9 星） |
-| 模型/Transformers 兼容性 | checkpoint 是 4.52.4 布局，worker 是 5.17 | 整模型 `from_pretrained` 可能不匹配 | 不用整模型加载；按 per-expert key 加载到自建模块；先做单层加载测试 |
-| 冷启动过长 | 10 个进程首次 CUDA 初始化 | `run` 的 TTFT 被冷启动主导 | 预热后再测；`run` 与 `generate` 分开报告；就绪超时 600 秒 |
-| 专家负载不均 | top-1 router 集中到某个专家 | S4 尾延迟高，EP 收益低 | 记录 `counts`；换提示/并发；后续可加负载均衡或换模型 |
-| 专家链路故障 | S4–S8/S9/S10 断链 | 命中该专家的请求失败/超时 | 主实验用短链稳定；故障实验单独做；后续可加专家环备份 |
-| 校验复杂 | 专家事件与路由事件不一致 | `verify` 误报/漏报 | 先实现 3 个不变量（层分配、forward 次数、route 汇总），专家逐 token 校验后置 |
-| 规划器不适用 | 高级策略按整层计费 | 分层结果偏差 | v1 只用 balanced/manual；高级策略明确报错；v2 再做专家粒度代价模型 |
-| 输出质量 | 第三方 SFT 模型 | 回答可能不理想 | 固定提示、同模型 B/C 对比；只报告系统指标，不评价模型能力 |
-| 下载/磁盘 | 2.26 GB 模型 | 下载失败/磁盘不足 | 本机 WSL 磁盘充足；固定 revision；失败则用 2 专家模型或合成 MoE |
-| 代码回归 | 改动 config/worker/verify | 旧 7 星示例坏掉 | 每步提交；最后跑旧示例 `plan`/`run`/`verify` |
+| **显存不足（Out Of Memory，OOM）** | 9 容器 + 总权重 2.25 GB + 每进程 CUDA 上下文；GPU 8 GB，桌面已占约 1.6 GB | worker 启动失败/推理 OOM | 先空载加载测试；回退：`max_active=1`、`max_context=256`、`max_new_tokens=12` → 改 `PYTORCH_ALLOC_CONF` 为 `expandable_segments:True` → 换 2 专家 0.88B 模型（需重排 8/9 星拓扑） |
+| **J 合并状态/ack 复杂** | A 等 ack、J 多连接、release 竞态 | 死锁/半成品/校验失败 | 先用单请求 + 单步测试；J 一次只保留一个 pending step；A 等 ack 后再发下一步；release 后置 |
+| **四邻居全局不可行** | 9 星、1650 km、全球均匀星座 | 同轨间隔 120°，链路不可见 | 用 3×3 局部星群；T1/T2；若必须全球，需 81 星或改门限 |
+| **局部星群动力学弱** | 相对几何几乎不变 | 没有自然断链 | T1 做静态对照；T2 用不同倾角 + S3–S5 阈值切换；或手动 cut |
+| **T2 近门限边** | 0–2 跨轨边 1447–1617 km | 可能抖动/断链 | 只指定 S3–S5 为 switch_link；其余用 1650 门限；T1 更稳 |
+| **模型兼容性** | checkpoint 4.52.4 布局，worker 5.17 | 整模型加载不匹配 | 按 per-expert key 加载到自建模块；先做单层测试 |
+| **冷启动** | 9 个进程首次 CUDA 初始化 | `run` TTFT 被冷启动主导 | 预热；`run` 与 `generate` 分开报告；超时 600s |
+| **专家负载不均** | top-1 router 集中 | J 等待某个专家 | 记录 counts；换提示/并发；后续加均衡 |
+| **规划器不适用** | 高级策略按整层计费 | 分层偏差 | v2 只用 manual；高级策略报错 |
+| **输出质量** | 第三方 SFT 模型 | 回答不理想 | 固定提示、B/C 对比；只报告系统指标 |
 
-### 11.1 回退方案 A：2 专家模型（9 星）
+### 9.1 回退方案
 
-- 模型换成 `huihui-ai/Huihui-MoE-0.8B-2E`（0.88B，2 专家，top-1，约 1.76 GB）。
-- `satellite_count: 9`，`moe.experts: [8,9]`，`layers` 仍是 7 段。
-- 拓扑只加 S4–S8、S4–S9 两条星型边。
-- 代码不变，只改配置；router 随机初始化，负载可能更不均。
-
-### 11.2 回退方案 B：合成 MoE（不推荐，但保底）
-
-- 继续用 Qwen3-0.6B，把 L14 的 MLP 复制成 N 份专家，加一个固定种子的线性 router；专家权重完全相同，top-k 权重归一化后输出严格等于原 MLP。
-- N 可取 4（11 星）或 3（10 星）；不需要下载新模型，显存最省。
-- 缺点：不是真实 MoE，专家没有差异，router 没有语义；只能验证系统机制。
+1. **T1 静态四邻居**：如果 T2 的近门限边抖动，先用 T1；18 条边 242–966 km，稳定。
+2. **2 专家 0.88B 模型**：如果 1.12B 模型 + 9 容器 OOM，换 `Huihui-MoE-0.8B-2E`，并相应改成 2 个专家星；拓扑可以是 3×3 去掉一个角或 2×4 局部网格，需要单独排。
+3. **B1 同拓扑本地**：如果 B0/C1 的差异被卫星数/拓扑混淆，做 B1：同样 9 星，L14 专家在 A 本地，S4–S6 空载。
+4. **合成 MoE**：如果真实模型加载失败，用 Qwen3-0.6B + 复制专家 + 固定 router 的合成方案；不是真实 MoE，只验证系统机制。
 
 ---
 
-## 12. 实施顺序与提交计划
+## 10. 实施顺序与提交计划
 
 | 步骤 | 内容 | 提交信息（示例） |
 | --- | --- | --- |
-| 0 | 本文规划 | `docs: 新增卫星网络 MoE 专家并行改造规划` |
-| 1 | 下载模型、生成 sha256、离线 `plan/orbit` 验证 | `chore: 引入 Huihui 3 专家 MoE 模型与 10 星示例配置` |
-| 2 | 配置/角色/阶段数改造（`config.py`、`plan.py`、`planner.py`） | `feat: 支持流水线阶段与专家星分离的配置模型` |
-| 3 | Qwen3Moe 适配器 + 单层数值等价测试 | `feat: 新增 Qwen3Moe 单层专家并行适配器` |
-| 4 | worker/transport 的专家扇出与汇聚 | `feat: 支持网关星到专家星的专家请求与结果传输` |
-| 5 | 部署/观测/verify 扩展 | `feat: 扩展部署状态与运行校验到专家角色` |
-| 6 | 10 星 EP 示例、7 星本地基线、文档 | `docs: 新增 10 星 MoE 专家并行示例与对照说明` |
-| 7 | 实跑、指标、结果记录 | `experiment: 记录 10 星 MoE 专家并行首轮运行结果` |
-| 8 | 旧 7 星回归与修复 | `fix: 保持稠密 7 星流水线兼容` |
+| 0 | 本文 v2 规划 | `docs: 修订 MoE 专家并行规划为 9 星四邻居架构` |
+| 1 | 下载模型、sha256、T1/T2 配置、离线 plan/orbit | `chore: 引入 3 专家 MoE 模型与 9 星四邻居示例` |
+| 2 | 配置/角色/阶段数改造 | `feat: 支持 A/J/专家角色与 9 星配置` |
+| 3 | Qwen3Moe 四个 stage 类 + 数值等价 | `feat: 新增 Qwen3Moe 路由/专家/合并 stage` |
+| 4 | A 分发、专家直发 J、J 合并与 ack | `feat: 实现 L14 专家并行数据流` |
+| 5 | 部署/观测/verify 扩展 | `feat: 扩展部署状态与校验到 A/J/专家角色` |
+| 6 | 示例、文档、B0 基线 | `docs: 新增 9 星 MoE 专家并行示例与对照` |
+| 7 | 实跑 C1/C2、指标、结果 | `experiment: 记录 9 星 MoE 专家并行首轮结果` |
+| 8 | 旧 7 星回归 | `fix: 保持稠密 7 星流水线兼容` |
 
-预计工作量：配置/规划 0.5–1 天，MoE 适配器 1–1.5 天，worker/传输 1–1.5 天，观测/校验 0.5–1 天，示例/文档/实验 1–2 天；合计约 4–6 个工作日，主要不确定性在 8 GB 显存与 10 容器启动。
+预计工作量：配置/规划 1 天，MoE 四个 stage 1.5–2 天，worker 多连接/ack 2 天，观测/校验 1 天，示例/文档/实验 2 天；合计约 6–8 个工作日。主要不确定性是 9 容器显存与 J 的合并状态机。
 
 ---
 
-## 13. 需要你确认的决策
+## 11. 需要你确认的决策
 
-以下默认值按“最小改动、真实 MoE、可对照”选取；如无异议，回复“按计划执行”即可。若要调整，请指出编号：
+以下默认值按你 5 点反馈选取；如无异议，回复“按 v2 执行”即可。若要调整，请指出编号：
 
-1. **模型**：使用真实的 `Huihui-MoE-1B-A0.6B-SFT`（3 专家，1.12B，约 2.25 GB），而不是在 Qwen3-0.6B 上做合成 MoE。
-2. **专家数 N=3，总卫星 10**：S1–S7 流水线 + S8–S10 专家；被选层 L14 由 S4 + 3 个专家星承载。若你希望 N=4（11 星），需要换 4 专家模型或采用合成 MoE。
-3. **选中层 L14（0-based 13），网关 S4**：位于 28 层中间，S4 仍承载 L13/L15/L16。
-4. **拓扑用星型**：保留原 7 星 ring_chord，加 S4–S8/S9/S10 三条边；不加专家环。
-5. **增加 7 星同模型“专家全本地”基线 B**：用于隔离 EP 开销；现有 7 星稠密基线 A 继续保留。
-6. **允许下载 2.26 GB 模型**到 WSL `models/Huihui-MoE-1B-A0.6B-SFT`，并固定 revision。
-7. **实验提示词**：先沿用当前 3 条中文请求；若该 SFT 模型输出不稳定，改用模型擅长的数学/代码英文提示，但 A/B/C 三组保持一致。
+1. **9 星 3×3 四邻居局部星群**：S1/S2 前段，S3=A，S4–S6=专家，S7=J，S8/S9 后段；层 `[6,7,1,5,5,4]`。
+2. **A=S3 只承载 L14 attention+router**；J=S7 承载 L15–L19 并合并；专家结果直发 J，A 另发 h+路由元数据。
+3. **拓扑 T1 还是 T2**：T1 静态四邻居（首轮推荐）；T2 用不同倾角 + S3–S5 阈值切换做链路实验。两者都保留，先用哪个？
+4. **基线**：保留 7 星 B0 粗对照；是否再加 9 星同拓扑 B1（L14 专家在 A 本地）做严格 EP 归因？
+5. **动态实验**：T2 自然切换，还是用 `cut --link 3 5` 手动断链做确定性实验？建议先手动 cut，再跑自然切换。
+6. **模型下载**：允许下载约 2.26 GB 的 Huihui-MoE-1B-A0.6B-SFT 到 WSL，并固定 revision。
+7. **提示词/负载**：沿用当前 3 条中文请求；C2/C3 另加一条在 75 秒到达、生成 128 token 的长请求，以覆盖切换时刻。
 
 确认后我再开始改代码；在确认之前不会改动 `satellite-inference-main/` 下的任何源码。
