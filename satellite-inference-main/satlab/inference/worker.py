@@ -72,9 +72,9 @@ class Worker:
 
     async def release_gateway(self, h):
         self.stage.cache.pop(h["id"], None)
-        sends = [send_frame(writer, dict(kind="release", id=h["id"]))
+        sends = [send_frame(writer, dict(kind="release", id=h["id"]), b"")
                  for writer in self.expert_writers.values()]
-        sends.append(send_frame(self.join_writer, dict(kind="release", id=h["id"])))
+        sends.append(send_frame(self.join_writer, dict(kind="release", id=h["id"]), b""))
         await asyncio.gather(*sends)
         self.log("release", id=h["id"])
 
@@ -82,8 +82,8 @@ class Worker:
         start = now()
         hidden, z, scores, indices = await self.stage.step(h["id"], h["pos"], h["n"], data)
         groups, sends, send_bytes = [], [], 0
-        for expert in self.cfg["moe"]["experts"]:
-            mask = indices == expert
+        for expert_index, expert in enumerate(self.cfg["moe"]["experts"]):
+            mask = indices == expert_index
             if not bool(mask.any()):
                 continue
             tokens, slots = torch.where(mask)
@@ -181,7 +181,7 @@ class Worker:
             output[0, rows] += y * weights[:, None]
         x = pending["hidden"] + output
         combine_ms = (now()-combine_start)/1e6
-        await send_frame(wr, dict(kind="moe_ack", id=key[0], pos=key[1]))
+        await send_frame(wr, dict(kind="moe_ack", id=key[0], pos=key[1]), b"")
         self.log("moe_combine", id=key[0], pos=key[1], n=n,
                  expected_counts={str(expert): count for expert, count in expected.items()},
                  arrived_at={str(expert): stamp for expert, stamp in pending["arrived"].items()},
@@ -198,7 +198,7 @@ class Worker:
         if self.rank == self.count:
             await self.send(dict(kind="token", id=h["id"], token=result))
         else:
-            await self.send(h, result)
+            await self.send(dict(kind="step", id=h["id"], pos=h["pos"], n=n), result)
 
     async def release_join(self, h):
         rid = h["id"]
@@ -283,8 +283,11 @@ class Worker:
             path = self.state/"submit.sock"
             path.unlink(missing_ok=True)
             self.control = await asyncio.start_unix_server(self.scheduler.submit, str(path))
+        layer = getattr(self.stage, "layer", None)
+        if layer is not None:
+            layer += 1  # ready events use the 1-based layer number from the plan
         self.log("ready", rank=self.rank, role=self.role,
-                 layers=list(self.stage.indices), layer=getattr(self.stage, "layer", None),
+                 layers=list(self.stage.indices), layer=layer,
                  expert=getattr(self.stage, "expert", None),
                  gateway=self.cfg.get("moe", {}).get("gateway"),
                  join=self.cfg.get("moe", {}).get("join"),

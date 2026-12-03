@@ -127,7 +127,8 @@ def verify(directory: Path):
         check(actual == link_state(snapshot), "applied links differ from trace")
         frames += 1
     check(frames > 0, "empty trace")
-    return {"run": directory.name, "satellites": len(assigned), "experts": len(expert_stages),
+    return {"run": directory.name, "satellites": len(assigned) + len(expert_stages),
+            "experts": len(expert_stages),
             "requests": len(responses), "tokens": token_count,
             "forward_events": sum(forward_steps.values()),
             "moe_routes": sum(route_steps.values()),
