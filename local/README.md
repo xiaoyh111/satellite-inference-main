@@ -9,6 +9,7 @@
 | [learning-path.md](learning-path.md) | 从零理解项目的学习清单与上手顺序 |
 | [repository-analysis.md](repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
 | [orbit-topology.md](orbit-topology.md) | 卫星轨道与拓扑的生成原理、完整分析与使用方法 |
+| [opensn-analysis.md](opensn-analysis.md) | 第三方仿真框架 OpenSN 的原理、作用与使用方法 |
 
 ## 不属于这里的
 
