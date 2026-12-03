@@ -80,6 +80,19 @@ T2 的 `switch_acquire_km=780`、`hysteresis_km=5`，S3–S7 从约 750 km 漂�
 - 专家 `expert_forward.tokens` 之和 = 路由 counts 之和，等于 `prompt_tokens + generated_tokens - 1`（top-1；prefill 一次加每个 decode step 一次）；
 - 链路更新与 `topology-trace.jsonl` 一致。
 
+## 本机实测（RTX 5060 8 GB，WSL）
+
+| 运行 | 请求/Token | mean TTFT | mean TPOT | 校验 |
+| --- | --- | --- | --- | --- |
+| T1-12 `20261203T045147Z-9s-8f4a676e` | 3 / 34 | 100361.9 ms（冷启动） | 199.2 ms | 9 星、3 专家、170 forward、34 route/combine、40 expert、25 快照 |
+| T2-12 `20261203T045516Z-9s-7421cf6c` | 4 / 162 | 83758.2 ms（冷启动） | 213.1 ms | 9 星、4 请求、810 forward、162 route/combine、170 expert、25 快照 |
+
+T1-12 预热后单请求：TTFT **188.6 ms**，TPOT **110.2 ms**（同一部署第二次 `generate`；第一次冷启动 TTFT 112073.6 ms、TPOT 436.8 ms）。9 容器加载完成时 GPU 约 6.5 GB。
+
+T2-12 的 95 秒长请求（128 token）TTFT 23.4 s、TPOT 108.0 ms；路由快照 0 有 12 条边且 S3–S7 通，快照 24 只有 11 条边且 S3–S7 断。断链后 A→J 改走 3 跳，长请求的 `ack_wait_ms` 末 4 步约 14–20 ms、`moe_combine.wait_ms` 约 1–7 ms；没有出现 worker 失败。专家负载：T1 为 15/11/14，T2 长请求下为 85/51/34，存在明显不均衡，符合 top-1 router 的预期。
+
+`run` 的 mean TTFT 包含 9 个进程的冷启动，不能当作稳态性能；稳态请用同一部署的第二次 `generate`。
+
 ## 限制
 
 - top-1：单个 decode token 只激活 1 个专家；专家并行度来自不同 token/请求。

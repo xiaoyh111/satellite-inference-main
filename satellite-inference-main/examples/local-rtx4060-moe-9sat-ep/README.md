@@ -28,6 +28,7 @@ uv tool run --python 3.12 --from huggingface-hub==1.33.0 hf download \
   huihui-ai/Huihui-MoE-1B-A0.6B-SFT \
   --revision f6acce0d2cd27fb49bfae9deacebaa80e7bf3aa0 \
   --local-dir models/Huihui-MoE-1B-A0.6B-SFT
+sha256sum -c examples/local-rtx4060-moe-9sat-ep/checkpoint.sha256
 ```
 
 ## 运行
@@ -48,3 +49,9 @@ sudo ./satctl run --config examples/local-rtx4060-moe-9sat-ep/experiment-dynamic
 ```
 
 T2 的 S3–S7 在约 100 秒后断开；A→J 从 1 跳变 3 跳，A→E1 从 2 跳变 4 跳。可先用 `sudo ./satctl cut --link 3 7` 做确定性版本。
+
+## 本机结果
+
+- T1-12 `20261203T045147Z-9s-8f4a676e`：3 请求、34 token，`mean_ttft_ms=100361.9`（冷启动）、`mean_request_tpot_ms=199.2`；预热后 TTFT 188.6 ms、TPOT 110.2 ms。
+- T2-12 `20261203T045516Z-9s-7421cf6c`：4 请求、162 token（含 128-token 长请求），`mean_ttft_ms=83758.2`（冷启动）、`mean_request_tpot_ms=213.1`；长请求 TTFT 23.4 s、TPOT 108.0 ms。
+- 两次 `verify` 均通过；T2 的路由快照从 12 条边变为 11 条，S3–S7 断开。
