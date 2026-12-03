@@ -23,16 +23,16 @@
 ```
 E:\Git\projects\satellite-inference-main\
 ├── satellite-inference-main\   # 项目本体：源码 + 配置 + 文档 + OpenSN 第三方源码
-├── local\                      # 本机资料：学习笔记、环境说明、辅助脚本（与本文件同层）
+├── local\                      # 本机文档：学习笔记、环境说明（与本文件同层）
 ├── .gitignore / .gitattributes # 外层仓库的忽略规则与行尾约定
 └── .git\                       # 唯一的一个 Git 仓库（在顶层）
 ```
 
 - **`satellite-inference-main/`** 是与上游（`github.com/Hongjw393/satellite-inference`）保持一致的**项目本体**，实验运行的对象就是它。
-- **`local/`** 是**只属于本机、不属于上游**的资料目录：本分析文档、`learning-path.md`（学习清单）、`WSL-ENVIRONMENT.md`（环境说明）、`satlab.ps1`（Windows 侧便捷入口）。它不参与项目构建。
+- **`local/`** 是**只属于本机、不属于上游**的文档目录：本分析文档、`learning-path.md`（学习清单）、`WSL-ENVIRONMENT.md`（环境说明）。测试、分析工具和 Windows 便捷脚本已移到 `satellite-inference-main/tests/`、`tools/` 和 `scripts/`。
 - 外层 `.gitattributes` 统一了行尾（源码 `LF`、`.ps1` 用 `CRLF`），`.gitignore` 排除了 `runtime/`、`models/`、`__pycache__/` 等运行时产物。项目本体内部还有一份更细的 `.gitignore`（同样排除 `runtime/` 与模型权重）。
 
-> 理解这一分层很重要：**改项目本身 → 改 `satellite-inference-main/`；记笔记/写辅助脚本 → 放 `local/`。** 模型权重、Python 环境、运行记录只存在于 WSL 内，不进仓库。
+> 理解这一分层很重要：**改项目本身 → 改 `satellite-inference-main/`；记文档/笔记 → 放 `local/`；测试、工具和可执行脚本 → 放 `satellite-inference-main/tests/`、`tools/`、`scripts/`。** 模型权重、Python 环境、运行记录只存在于 WSL 内，不进仓库。
 
 ### 项目本体的目录地图
 
@@ -306,7 +306,7 @@ satctl run --config <experiment.yaml>
 
 本机环境已装好、全流程已跑通（见 [WSL-ENVIRONMENT.md](WSL-ENVIRONMENT.md)）。建议按这个顺序把「概念地图」落成「肌肉记忆」：
 
-1. **跑一遍建立体感**：`.\local\satlab.ps1 plan`（看 28 层怎么分给 7 星）→ `.\local\satlab.ps1 demo`（up → 两次 generate → down，对比冷/热 TTFT）。
+1. **跑一遍建立体感**：`.\satellite-inference-main\scripts\satlab.ps1 plan`（看 28 层怎么分给 7 星）→ `.\satellite-inference-main\scripts\satlab.ps1 demo`（up → 两次 generate → down，对比冷/热 TTFT）。
 2. **按数据流读代码**（与本文第 5 节一一对应）：
    `cli.py` → `config.py` → `experiment.py` → `deployment.py` → `opensn_controller.py` → `worker.py` → `scheduler.py` → `qwen3.py`。
 3. **三个小实验**：改卫星数（`plan --satellites 5`）、改请求并发、`cut/restore` 断链对比延迟。

@@ -133,8 +133,8 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 在仓库根目录（Windows 侧）：
 
 ```powershell
-.\local\satlab.ps1 plan     # 看 28 层怎么分给 7 颗星
-.\local\satlab.ps1 demo     # up → 两次生成 → down
+.\satellite-inference-main\scripts\satlab.ps1 plan     # 看 28 层怎么分给 7 颗星
+.\satellite-inference-main\scripts\satlab.ps1 demo     # up → 两次生成 → down
 ```
 
 观察：第一次生成 TTFT 约 100 秒，第二次约 80 毫秒。**想明白这个差距**，就理解了冷启动与 CUDA 初始化。
@@ -153,7 +153,7 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 
 ### 第 3 步：三个小实验（各 5 分钟）
 
-1. **改卫星数**：`.\local\satlab.ps1 plan --satellites 5`，看 `layers` 与 `edges` 怎么变。
+1. **改卫星数**：`.\satellite-inference-main\scripts\satlab.ps1 plan --satellites 5`，看 `layers` 与 `edges` 怎么变。
 2. **改请求**：编辑 [requests.jsonl](../satellite-inference-main/examples/local-rtx4060-qwen3-7sat/requests.jsonl)，让多个请求同时到达，重跑并对比 `queue_ms` 与 TTFT。
 3. **切链路**：`satctl up` 后 `satctl cut --link 4 5`，再 `generate`，对比延迟；`restore` 恢复。
 
@@ -191,7 +191,7 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 ## 5. 常见误区
 
 - **把冷启动当成稳态性能**：`run` 的 TTFT 含首次 CUDA 初始化，比较方案时应看预热后的数据。
-- **改完配置直接跑**：Windows 侧改的是仓库，WSL 跑的是副本，需先 `.\local\satlab.ps1 sync`。
+- **改完配置直接跑**：Windows 侧改的是仓库，WSL 跑的是副本，需先 `.\satellite-inference-main\scripts\satlab.ps1 sync`。
 - **跑完不清理**：`run` 结束部署仍在，用 `sudo ./satctl down` 释放显存。
 - **在 WSL 副本里改源码**：那份没有 Git，下次同步会被覆盖；改 Windows 仓库。
 

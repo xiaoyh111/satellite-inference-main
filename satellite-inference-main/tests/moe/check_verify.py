@@ -1,7 +1,10 @@
 import json
+import sys
 import tempfile
 from pathlib import Path
 
+PROJECT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT))
 from satlab.observability.verify import verify
 
 

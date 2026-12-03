@@ -1,12 +1,18 @@
 import asyncio
+import sys
+from pathlib import Path
+
 import torch
+
+PROJECT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT))
 from satlab.models.adapters.qwen3_moe import (
     Qwen3MoeRouterStage,
     Qwen3MoeExpertStage,
     Qwen3MoeJoinStage,
 )
 
-ROOT = "/home/satlab/satellite-inference/models/Huihui-MoE-1B-A0.6B-SFT"
+ROOT = PROJECT / "models/Huihui-MoE-1B-A0.6B-SFT"
 CFG = {
     "layers": [6, 7, 1, 5, 5, 4],
     "dtype": "bfloat16",

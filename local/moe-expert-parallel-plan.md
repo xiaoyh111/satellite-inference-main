@@ -430,7 +430,7 @@ hysteresis_km: 5
 | `satellite-inference-main/.gitignore` | 增加新模型目录 | 防止 2.26 GB 权重入库 |
 | `docs/moe-expert-parallelism.md` | 新增：12 边网格、A/J 数据流、配置、实验 | 文档 |
 | `README.md`、`docs/configuration.md`、`docs/partitioning.md` | 更新卫星数/层数语义、MoE 示例、策略限制 | 文档 |
-| `local/satlab.ps1` | 增加 9 星 MoE 的 plan/run/demo 入口 | 本机脚本 |
+| `satellite-inference-main/scripts/satlab.ps1` | 增加 9 星 MoE 的 plan/run/demo 入口 | 项目脚本 |
 | `tests/` 或 `local/` 脚本 | 单层数值等价、12 边度数、最短路径、帧编解码 | 建议新增 |
 
 **明确不改**：`orbits.py` 的轨道公式、`topology.py` 的建链判定（只用 custom 边）、`routing_policy.py` 的 Dijkstra、`opensn_controller.py` 的生命周期、`metrics.py` 的 TTFT/TPOT 定义。

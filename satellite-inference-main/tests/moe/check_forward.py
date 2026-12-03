@@ -1,9 +1,15 @@
+import sys
+from pathlib import Path
+
 import torch
 from transformers import AutoConfig
 from transformers.models.qwen3_moe.modeling_qwen3_moe import Qwen3MoeRotaryEmbedding
+
+PROJECT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT))
 from satlab.models.adapters.qwen3_moe import Qwen3MoeLayer
 
-c = AutoConfig.from_pretrained("/home/satlab/satellite-inference/models/Huihui-MoE-1B-A0.6B-SFT", local_files_only=True)
+c = AutoConfig.from_pretrained(str(PROJECT / "models/Huihui-MoE-1B-A0.6B-SFT"), local_files_only=True)
 c._attn_implementation = "eager"
 layer = Qwen3MoeLayer(c, 13).to("cuda", dtype=torch.bfloat16).eval()
 x = torch.randn(1, 8, c.hidden_size, device="cuda", dtype=torch.bfloat16)

@@ -12,11 +12,12 @@ from transformers.models.qwen3_moe.modeling_qwen3_moe import (
     Qwen3MoeTopKRouter,
 )
 
-sys.path.insert(0, "/home/satlab/satellite-inference")
+PROJECT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT))
 from satlab.models.adapters.qwen3_moe import Qwen3MoeLayer
 from satlab.models.loader import Weights
 
-ROOT = Path("/home/satlab/satellite-inference/models/Huihui-MoE-1B-A0.6B-SFT")
+ROOT = PROJECT / "models/Huihui-MoE-1B-A0.6B-SFT"
 LAYER = 13
 DTYPE = torch.bfloat16
 
