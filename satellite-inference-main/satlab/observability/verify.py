@@ -105,15 +105,16 @@ def verify(directory: Path):
     check(forward_steps == expected_forward, "stage execution counts differ")
     check(route_steps == expected_route, "MoE router execution counts differ")
     check(combine_steps == expected_combine, "MoE combine counts differ")
-    for rid, count in token_by_request.items():
-        # The MoE layer runs on the prefill (prompt_tokens) and on every
-        # subsequent decode step (count-1). Each step routes n*top_k rows.
-        expected_moe_tokens = (prompt_by_request[rid] + count - 1) * (moe or {}).get("top_k", 1)
-        check(sum(value for (request, _), value in expert_tokens.items() if request == rid) == expected_moe_tokens,
-              f"expert token total differs for {rid}")
-        for expert in expert_stages:
-            check(expert_tokens[rid, expert] == route_expert[rid, expert],
-                  f"expert token count differs for {rid}/S{expert}")
+    if expert_stages:
+        for rid, count in token_by_request.items():
+            # The MoE layer runs on the prefill (prompt_tokens) and on every
+            # subsequent decode step (count-1). Each step routes n*top_k rows.
+            expected_moe_tokens = (prompt_by_request[rid] + count - 1) * (moe or {}).get("top_k", 1)
+            check(sum(value for (request, _), value in expert_tokens.items() if request == rid) == expected_moe_tokens,
+                  f"expert token total differs for {rid}")
+            for expert in expert_stages:
+                check(expert_tokens[rid, expert] == route_expert[rid, expert],
+                      f"expert token count differs for {rid}/S{expert}")
 
     def installed_routes():
         for event in records("network-events.jsonl"):
