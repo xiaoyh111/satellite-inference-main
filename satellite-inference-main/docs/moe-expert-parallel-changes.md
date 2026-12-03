@@ -346,6 +346,7 @@ satellite-inference-main/tests/moe/check_verify.py
 satellite-inference-main/tests/moe/check_forward.py
 satellite-inference-main/tests/moe/check_layer_equivalence.py
 satellite-inference-main/tests/moe/check_stage_loading.py
+satellite-inference-main/tests/moe/check_end_to_end_tokens.py
 satellite-inference-main/tools/analyze_moe_run.py
 ```
 
@@ -397,11 +398,14 @@ satellite-inference-main/scripts/satlab.ps1
 | `tests/moe/check_forward.py` | 随机权重单层前向 |
 | `tests/moe/check_layer_equivalence.py` | 真实权重 L14 数值等价 |
 | `tests/moe/check_stage_loading.py` | 真实加载 A/专家/J |
+| `tests/moe/check_end_to_end_tokens.py` | 分布式 run 与单进程全模型的逐 token 对照 |
 | `tools/analyze_moe_run.py` | 运行结果分析 |
 | `scripts/satlab.ps1` | Windows/WSL 便捷入口，从 `local/` 移入 |
 | `.gitignore` | 修正 `models/` 误忽略 `satlab/models` 源码 |
 
 ## 5. 实验与验证
+
+> 最新一轮重跑数据见 [MoE 专家并行测试记录](moe-expert-parallel-test-record.md)；本节保留改造完成时的首轮数据。
 
 ### 5.1 L14 数值等价
 
@@ -418,6 +422,8 @@ max abs diff: 0.0
 mean abs diff: 0.0
 OK: local layer and A+experts+J split agree
 ```
+
+另外用 `tests/moe/check_end_to_end_tokens.py` 做端到端 token 对照：用同一 checkpoint 在单进程加载完整 28 层，贪心解码，再与分布式 run 的 `responses.jsonl` 逐 token 比较。最新重跑结果 T1-12 为 3/3、T2-12 为 4/4 完全一致（含 128-token 长请求）。参考模型使用同一套自定义 MoE 适配器，因此验证的是“分布式 EP 与本地执行一致”，不是独立 Hugging Face 实现或文本质量。
 
 ### 5.2 T1-12
 
@@ -546,6 +552,7 @@ PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_plan.py
 PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_verify.py
 PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_layer_equivalence.py
 PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_stage_loading.py
+PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py runtime/runs/<run-id>
 ```
 
 结果分析：

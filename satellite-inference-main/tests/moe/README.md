@@ -19,7 +19,12 @@ PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_layer_equivalence.
 
 # 需要 GPU/权重：真实加载 A/专家/J 三个 stage 并跑一次
 PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_stage_loading.py
+
+# 需要 GPU/权重：把一次 run 的 token 序列与单进程全 28 层参考模型逐 token 比较
+PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py runtime/runs/<run-id>
 ```
+
+`check_end_to_end_tokens.py` 使用同一 checkpoint 和同一套自定义 MoE 适配器，在单进程里跑完整 28 层，验证分布式 EP 路径没有改变贪心生成的 token 序列；它不是独立的 Hugging Face `generate` 对照，也不评估文本质量。
 
 运行结果分析：
 

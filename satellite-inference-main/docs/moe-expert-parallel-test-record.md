@@ -1,6 +1,6 @@
 # MoE 专家并行测试记录
 
-本记录覆盖 MoE（Mixture of Experts，混合专家）专家并行在 2026-12-03 16:25–16:31（Asia/Shanghai）重新执行的一轮测试。测试时代码提交为 `5884c25`。
+本记录覆盖 MoE（Mixture of Experts，混合专家）专家并行在 2026-12-03 重新执行的一轮测试：T1/T2 于 16:25–16:31（Asia/Shanghai）完成，端到端 token 对照于同日晚间补跑。测试时代码提交为 `5884c25`。
 
 ## 1. 环境
 
@@ -160,7 +160,39 @@ run_dir="runtime/runs/$(cat runtime/active-run)"
 - `moe_combine.wait_ms` 均值/最大：63.9 / 8543.4 ms；
 - `moe_combine.combine_ms` 均值/最大：21.2 / 3378.1 ms。
 
-## 5. 旧稠密回归
+## 5. 端到端 token 对照
+
+单层数值等价只覆盖 L14。为了验证“整条分布式推理是否和本地推理一致”，新增并执行：
+
+```bash
+PYTHONPATH=. runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py runtime/runs/<run-id>
+```
+
+参考模型：
+
+- 用同一个 `Huihui-MoE-1B-A0.6B-SFT` checkpoint；
+- 在单进程里加载完整 28 层（`Qwen3MoeStage(1, {"layers": [28]})`）；
+- 使用与分布式调度相同的 chat template、EOS 集合和贪心解码；
+- 对分布式 `responses.jsonl` 里的每个 prompt，逐 token 比较。
+
+结果：
+
+| 运行 | 请求数 | token 对照 |
+| --- | --- | --- |
+| T1-12 `20261203T082544Z-9s-64c0d457` | 3 | 3/3 完全一致 |
+| T2-12 `20261203T082901Z-9s-81691f86` | 4 | 4/4 完全一致（含 128-token 长请求） |
+
+例如 T1 的“中国的首都是哪里？”两边都是：
+
+```text
+[105538, 59975, 100132, 68990, 1773, 151645]
+```
+
+T2 的 128-token 长请求也逐 token 一致。
+
+这个对照说明：分布式 A + 3 专家 + J 的 EP 路径没有改变贪心生成的 token 序列。需要说明的是，参考模型使用的是同一份 checkpoint 和同一套自定义 MoE 适配器，不是独立的 Hugging Face `generate` 实现；它验证的是“分布式执行与本地执行一致”，不是第三方 SFT 模型的事实正确性或文本质量。人工质量评估不在本轮范围内。
+
+## 6. 旧稠密回归
 
 命令：
 
@@ -179,15 +211,16 @@ run_dir="runtime/runs/$(cat runtime/active-run)"
 
 旧七星稠密运行仍能通过当前 `verify`，说明 MoE 改造没有破坏原路径。
 
-## 6. 结论
+## 7. 结论
 
 - 单层数值等价：通过，`max abs diff = 0.0`。
+- 端到端 token 对照：T1 3/3、T2 4/4 完全一致（参考为同 checkpoint 的单进程全 28 层贪心解码）。
 - T1-12：通过，9 星、34 token、34 次 route/combine。
 - T2-12：通过，9 星、162 token、162 次 route/combine；S3–S7 在快照之间从 12 边变 11 边。
 - 旧七星稠密：通过。
 - 本轮 T1/T2 的 mean TTFT 仍包含 9 个进程的冷启动，不能当作稳态性能；本轮没有重新执行预热对照。
 
-## 7. 相关文档
+## 8. 相关文档
 
 - [MoE 专家并行设计](moe-expert-parallel-design.md)
 - [MoE 专家并行改造说明](moe-expert-parallel-changes.md)
