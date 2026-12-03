@@ -557,6 +557,7 @@ PYTHONPATH=. runtime/worker/python/bin/python tools/analyze_moe_run.py runtime/r
 ## 9. 相关文档
 
 - [MoE 专家并行设计](moe-expert-parallel-design.md)
+- [MoE 专家并行测试记录](moe-expert-parallel-test-record.md)
 - [九星示例 README](../examples/local-rtx4060-moe-9sat-ep/README.md)
 - [手动校验脚本说明](../tests/moe/README.md)
 - [MoE 规划演进记录](../../local/moe-expert-parallel-plan.md)
