@@ -11,7 +11,7 @@
 | network.yaml | 拓扑门限、传播时间、各方向带宽。当前路由模式为 `centralized`。 |
 | workload.yaml | 选择请求 JSONL、最大活跃与等待数、最大上下文和输出长度。每行写 `arrival_ms`、`prompt`，可覆盖 `max_new_tokens`。 |
 
-宿主配置允许通过 `container_limits.nano_cpu` 和 `container_limits.memory_byte` 调整 OpenSN 容器的 CPU 及主存资源，沿用 OpenSN 的字符串单位。模型权重使用 HF 缓存快照时，部署器挂载对应缓存仓库，使快照内的权重符号链接也能在容器中解析。
+宿主配置允许通过 `container_limits.nano_cpu` 和 `container_limits.memory_byte` 调整 OpenSN 容器的 CPU 及主存资源，沿用 OpenSN 的字符串单位。模型权重使用 HF 缓存快照时，部署器挂载对应缓存仓库，使快照内的权重符号链接也能在容器中解析。容器级 CPU、主存、GPU、存储与网络的完整分配流程见 [卫星资源分配分析](satellite-resource-allocation.md)。
 
 普通共享选 `gpu_mode: shared`。MPS 使用外部配置好的服务，设置 `gpu_mode: mps`、`mps_percent`，并向宿主部署命令传入 `CUDA_MPS_PIPE_DIRECTORY`。原生 Linux 的 A100 可使用已分配的 MIG UUID、`gpu_mode: mig` 和 `reuse_wsl_runtime: false`。GPU 选择器和规划器的逻辑显存预算分别配置，普通共享模式不提供显存硬隔离。
 

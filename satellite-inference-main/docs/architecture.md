@@ -1,6 +1,6 @@
 # 系统架构
 
-`satctl → config → orchestration.experiment` 是主入口。规划侧将 `resources` 展开的物理 GPU、卫星配置和节点性能分开传给 `planning`。部署侧再用 `node → GPU` 和 `stage → node` 两份结果统一生成容器参数。模型适配器在 worker 进程内按 HF 架构加载，只读取本段所需权重。
+`satctl → config → orchestration.experiment` 是主入口。规划侧将 `resources` 展开的物理 GPU、卫星配置和节点性能分开传给 `planning`。部署侧再用 `node → GPU` 和 `stage → node` 两份结果统一生成容器参数。模型适配器在 worker 进程内按 HF 架构加载，只读取本段所需权重。容器级 CPU、主存、GPU、存储与网络的分配细节见 [卫星资源分配分析](satellite-resource-allocation.md)。
 
 `simulation.orbits → topology → trace` 产生带时间戳的全量有效边快照。规划器按窗口计算通信代价，部署时冻结相同快照，回放器读取归档并提交给 OpenSN。每次动态更新记录 SDK 提交、本机内核观测和路由表安装时间。集中式路由可设置切换保持时间。
 

@@ -66,7 +66,7 @@ bash deploy/opensn/install.sh
 
 ## 配置实验
 
-一个实验由 `experiment.yaml` 引用各组件文件。`extends` 继承公共配置，相对路径从声明它的文件所在目录解析。需要新场景时，可在 `examples/` 下复制七星目录并修改对应组件，或填写通用模板。[配置模板](configs/templates/) · [配置字段与轨道输入格式](docs/configuration.md)
+一个实验由 `experiment.yaml` 引用各组件文件。`extends` 继承公共配置，相对路径从声明它的文件所在目录解析。需要新场景时，可在 `examples/` 下复制七星目录并修改对应组件，或填写通用模板。[配置模板](configs/templates/) · [配置字段与轨道输入格式](docs/configuration.md) · [卫星资源分配分析](docs/satellite-resource-allocation.md)
 
 | 要改变的实验条件 | 文件 | 关键字段与行为 |
 | --- | --- | --- |
