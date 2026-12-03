@@ -70,12 +70,25 @@ bash deploy/opensn/install.sh
 
 | 要改变的实验条件 | 文件 | 关键字段与行为 |
 | --- | --- | --- |
-| 卫星数量及轨道 | `constellation.yaml` | `satellite_count`、`orbit_elements` 或 `orbit_source`。可使用合成圆轨道、TLE、采样位置或链路轨迹。每星至少承载一个解码层。 |
+| 卫星数量及轨道 | `constellation.yaml` | `satellite_count`、`orbit_elements` 或 `orbit_source`。可使用合成圆轨道、TLE、采样位置或链路轨迹。普通流水线每星至少承载一个解码层；MoE 专家星只承载一个 FFN。 |
 | GPU 与容器 | `host.yaml` | `gpu_pool` 轮询分配设备，`gpus` 按卫星编号指定设备。示例用 `gpu_mode: shared`。MPS 需已有服务，原生 Linux 的 MIG 模式需预先分配的 MIG 实例 UUID。 |
-| 模型与精度 | `model.yaml` | `model_path` 或本地已缓存的 `model_id`、`dtype`、`layers`。当前适配器支持稠密、全注意力 Qwen3。 |
+| 模型与精度 | `model.yaml` | `model_path` 或本地已缓存的 `model_id`、`dtype`、`layers`。当前适配器支持稠密 Qwen3 与 Qwen3Moe 全注意力模型。 |
 | 节点能力与切分 | `node_profiles.yaml`、`experiment.yaml` | 节点显存预算及 prefill、decode 耗时供规划器使用。`partition.strategy` 选择均衡、手工或轨道感知切分。示例的性能参数与轨道均为合成数据。 |
 | 链路与路由 | `network.yaml` | 初始链路时延、带宽、建链距离与断链回差。集中式路由根据有效链路和传播时延更新各容器的内核转发表。 |
 | 并发与请求 | `workload.yaml`、`requests.jsonl` | `max_active` 控制活跃请求数，`max_pending` 控制等待容量。每行请求指定 `arrival_ms`、`prompt`，可覆盖 `max_new_tokens`。 |
+
+### 单层 MoE 专家并行（九星示例）
+
+`examples/local-rtx4060-moe-9sat-ep/` 使用 Qwen3Moe 小模型，只拆第 14 层：S3 只算 attention 与 router，S4–S6 是 3 个 FFN 专家，S7 合并后算 L15–L19；9 颗星组成 12 条物理相邻边的 3×3 网格。T1-12 为静态拓扑，T2-12 在约 100 秒断开 S3–S7。
+
+```bash
+./satctl plan --config examples/local-rtx4060-moe-9sat-ep/experiment.yaml
+sudo ./satctl run --config examples/local-rtx4060-moe-9sat-ep/experiment.yaml
+run_dir="runtime/runs/$(cat runtime/active-run)"
+./satctl verify "$run_dir"
+```
+
+T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [单层 MoE 专家并行](docs/moe-expert-parallelism.md)。
 
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 

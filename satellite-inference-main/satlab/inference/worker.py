@@ -19,13 +19,20 @@ class Worker:
         self.state = state
         self.node = node
         self.cfg = json.loads((state / "scenario.json").read_text())
+        self.role = self.cfg.get("roles", {}).get(str(node), "pipeline")
         self.count = len(self.cfg["layers"])
-        self.order = self.cfg.get("stage_order", list(range(1, self.count+1)))
-        self.rank = self.order.index(node)+1
-        self.stage = build_stage(self.rank, self.cfg, Path(self.cfg['container_model_path']))
+        self.order = self.cfg.get("stage_order", self.cfg.get("pipeline_nodes", list(range(1, self.count+1))))
+        self.rank = self.order.index(node)+1 if self.role != "expert" else None
+        self.stage = build_stage(self.role, self.rank or 0, node, self.cfg,
+                                 Path(self.cfg['container_model_path']))
         self.scheduler = (Scheduler(self.cfg, self.stage, self.process, self.send, self.log)
-                          if self.rank == 1 else None)
+                          if self.role == "pipeline" and self.rank == 1 else None)
         self.outgoing = None
+        self.join_reader = None
+        self.join_writer = None
+        self.expert_writers = {}
+        self.pending = {}
+        self.results = {}
         self.ready = asyncio.Event()
 
     def log(self, event, **fields):
@@ -35,33 +42,214 @@ class Worker:
         await self.ready.wait()
         await send_frame(self.outgoing, header, payload)
 
+    async def connect_pair(self, host):
+        deadline = time.monotonic()+600
+        while True:
+            try:
+                reader, writer = await asyncio.open_connection(host, PORT, local_addr=(ip(self.node), 0))
+                writer.get_extra_info("socket").setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                return reader, writer
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                await asyncio.sleep(.3)
+
+    async def connect(self, host):
+        _, writer = await self.connect_pair(host)
+        return writer
+
     async def process(self, h, data):
         start = now()
-        result = self.stage.step(h["id"], h["pos"], h["n"], data)
+        result = await self.stage.step(h["id"], h["pos"], h["n"], data)
         self.log("forward", id=h["id"], pos=h["pos"], n=h["n"], start_ns=start,
-            recv_bytes=len(data) if isinstance(data, bytes) else 0,
-            send_bytes=len(result) if isinstance(result,bytes) else 0, active_kv=len(self.stage.cache))
+                 recv_bytes=len(data) if isinstance(data, bytes) else 0,
+                 send_bytes=len(result) if isinstance(result, bytes) else 0,
+                 active_kv=len(self.stage.cache))
         if self.rank == self.count:
-            await self.send(dict(kind="token",id=h["id"],token=result))
+            await self.send(dict(kind="token", id=h["id"], token=result))
         else:
             await self.send(h, result)
 
+    async def release_gateway(self, h):
+        self.stage.cache.pop(h["id"], None)
+        sends = [send_frame(writer, dict(kind="release", id=h["id"]))
+                 for writer in self.expert_writers.values()]
+        sends.append(send_frame(self.join_writer, dict(kind="release", id=h["id"])))
+        await asyncio.gather(*sends)
+        self.log("release", id=h["id"])
+
+    async def process_gateway(self, h, data):
+        start = now()
+        hidden, z, scores, indices = await self.stage.step(h["id"], h["pos"], h["n"], data)
+        groups, sends, send_bytes = [], [], 0
+        for expert in self.cfg["moe"]["experts"]:
+            mask = indices == expert
+            if not bool(mask.any()):
+                continue
+            tokens, slots = torch.where(mask)
+            rows = tokens.tolist()
+            weights = scores[tokens, slots].float().tolist()
+            groups.append(dict(expert=expert, indices=rows, weights=weights))
+            payload = z[0, tokens].contiguous().view(torch.uint8).cpu().numpy().tobytes()
+            send_bytes += len(payload)
+            sends.append(send_frame(self.expert_writers[expert],
+                                    dict(kind="moe_dispatch", id=h["id"], pos=h["pos"],
+                                         expert=expert, indices=rows), payload))
+        payload = hidden.contiguous().view(torch.uint8).cpu().numpy().tobytes()
+        send_bytes += len(payload)
+        sends.append(send_frame(self.join_writer,
+                                dict(kind="moe_residual", id=h["id"], pos=h["pos"],
+                                     n=h["n"], groups=groups), payload))
+        dispatch_start = now()
+        await asyncio.gather(*sends)
+        ack, _ = await asyncio.wait_for(frame(self.join_reader), 120)
+        if (ack.get("kind") != "moe_ack" or ack.get("id") != h["id"]
+                or ack.get("pos") != h["pos"]):
+            raise ValueError(f"invalid MoE ack: {ack}")
+        self.log("moe_route", id=h["id"], pos=h["pos"], n=h["n"], start_ns=start,
+                 counts={str(group["expert"]): len(group["indices"]) for group in groups},
+                 dispatch_ms=(dispatch_start-start)/1e6,
+                 ack_wait_ms=(now()-dispatch_start)/1e6, send_bytes=send_bytes,
+                 active_kv=len(self.stage.cache))
+
+    async def process_expert(self, h, data, _writer):
+        start = now()
+        count = len(h["indices"])
+        y = self.stage.expert_step(data, count, self.stage.config.hidden_size)
+        await send_frame(self.join_writer,
+                         dict(kind="moe_result", id=h["id"], pos=h["pos"],
+                              expert=h["expert"], indices=h["indices"]), y)
+        self.log("expert_forward", id=h["id"], pos=h["pos"], expert=h["expert"],
+                 tokens=count, start_ns=start, compute_ms=(now()-start)/1e6,
+                 recv_bytes=len(data), send_bytes=len(y))
+
+    def _maybe_ready(self, pending):
+        if all(expert in pending["results"] and
+               len(pending["results"][expert][0]) == count
+               for expert, count in pending["expected"].items()):
+            pending["event"].set()
+
+    def accept_result(self, h, data):
+        key, expert = (h["id"], h["pos"]), h["expert"]
+        indices = h["indices"]
+        y = torch.frombuffer(bytearray(data), dtype=self.stage.dtype)
+        y = y.reshape(len(indices), self.stage.config.hidden_size).to("cuda")
+        pending = self.pending.get(key)
+        if pending is None:
+            if expert in self.results.setdefault(key, {}):
+                raise ValueError("duplicate expert result")
+            self.results[key][expert] = (indices, y)
+            return
+        expected = pending["expected"].get(expert)
+        if expected is None or expected != len(indices):
+            raise ValueError("unexpected expert result")
+        if expert in pending["results"]:
+            raise ValueError("duplicate expert result")
+        pending["results"][expert] = (indices, y)
+        pending["arrived"][expert] = now()
+        self._maybe_ready(pending)
+
+    async def accept_residual(self, h, data, wr):
+        key = (h["id"], h["pos"])
+        if key in self.pending:
+            raise ValueError("duplicate MoE residual")
+        n = h["n"]
+        hidden = torch.frombuffer(bytearray(data), dtype=self.stage.dtype).reshape(
+            1, n, self.stage.config.hidden_size).to("cuda")
+        groups = {int(group["expert"]): group for group in h["groups"]}
+        expected = {expert: len(group["indices"]) for expert, group in groups.items()}
+        pending = dict(id=h["id"], pos=h["pos"], n=n, hidden=hidden, groups=groups,
+                       expected=expected, results={}, arrived={}, start=now(),
+                       bytes_in=len(data), event=asyncio.Event())
+        self.pending[key] = pending
+        for expert, (indices, y) in self.results.pop(key, {}).items():
+            expected_count = pending["expected"].get(expert)
+            if expected_count is None or expected_count != len(indices):
+                raise ValueError("unexpected buffered expert result")
+            pending["results"][expert] = (indices, y)
+            pending["arrived"][expert] = now()
+        self._maybe_ready(pending)
+        await asyncio.wait_for(pending["event"].wait(), 120)
+        combine_start = now()
+        output = torch.zeros_like(pending["hidden"])
+        for expert, (indices, y) in pending["results"].items():
+            group = pending["groups"][expert]
+            if list(indices) != group["indices"]:
+                raise ValueError("expert indices differ from routing")
+            weights = torch.tensor(group["weights"], dtype=y.dtype, device="cuda")
+            rows = torch.tensor(indices, dtype=torch.long, device="cuda")
+            output[0, rows] += y * weights[:, None]
+        x = pending["hidden"] + output
+        combine_ms = (now()-combine_start)/1e6
+        await send_frame(wr, dict(kind="moe_ack", id=key[0], pos=key[1]))
+        self.log("moe_combine", id=key[0], pos=key[1], n=n,
+                 expected_counts={str(expert): count for expert, count in expected.items()},
+                 arrived_at={str(expert): stamp for expert, stamp in pending["arrived"].items()},
+                 wait_ms=(combine_start-pending["start"])/1e6, combine_ms=combine_ms,
+                 bytes_in=pending["bytes_in"] + sum(
+                     value[1].numel()*value[1].element_size()
+                     for value in pending["results"].values()))
+        join_start = now()
+        result = await self.stage.join_step(h["id"], h["pos"], n, x)
+        self.log("forward", id=h["id"], pos=h["pos"], n=n, start_ns=join_start,
+                 recv_bytes=0, send_bytes=len(result) if isinstance(result, bytes) else 0,
+                 active_kv=len(self.stage.cache))
+        self.pending.pop(key, None)
+        if self.rank == self.count:
+            await self.send(dict(kind="token", id=h["id"], token=result))
+        else:
+            await self.send(h, result)
+
+    async def release_join(self, h):
+        rid = h["id"]
+        self.stage.cache.pop(rid, None)
+        for key in [key for key in self.pending if key[0] == rid]:
+            self.pending.pop(key, None)
+        for key in [key for key in self.results if key[0] == rid]:
+            self.results.pop(key, None)
+        await self.send(h)
+        self.log("release", id=rid)
+
+    async def peer_join(self, rd, wr):
+        while True:
+            h, data = await frame(rd)
+            if h["kind"] == "moe_result":
+                self.accept_result(h, data)
+            elif h["kind"] == "moe_residual":
+                await self.accept_residual(h, data, wr)
+            elif h["kind"] == "release":
+                await self.release_join(h)
+            else:
+                raise ValueError(h["kind"])
+
     async def peer(self, rd, wr):
         try:
+            if self.role == "join":
+                await self.peer_join(rd, wr)
+                return
             while True:
                 h, data = await frame(rd)
                 if h["kind"] == "release":
-                    self.stage.cache.pop(h["id"],None)
-                    if self.rank < self.count:
-                        await self.send(h)
+                    if self.role == "expert":
+                        self.log("release", id=h["id"])
+                    elif self.role == "gateway":
+                        await self.release_gateway(h)
+                    else:
+                        self.stage.cache.pop(h["id"], None)
+                        if self.rank < self.count:
+                            await self.send(h)
+                elif self.role == "gateway" and h["kind"] == "step":
+                    await self.process_gateway(h, data)
+                elif self.role == "expert" and h["kind"] == "moe_dispatch":
+                    await self.process_expert(h, data, wr)
+                elif self.role == "pipeline" and h["kind"] == "step":
+                    await self.process(h, data)
                 elif self.rank == 1 and h["kind"] == "token":
                     await self.scheduler.reply_token(h)
-                elif self.rank != 1 and h["kind"] == "step":
-                    await self.process(h,data)
                 else:
                     raise ValueError(h["kind"])
         except Exception as exc:
-            self.log("peer_failure",error=repr(exc))
+            self.log("peer_failure", error=repr(exc))
             # A broken stream may have advanced KV. Fail the worker instead of replaying.
             import traceback
             traceback.print_exc()
@@ -70,24 +258,38 @@ class Worker:
             wr.close()
 
     async def serve(self):
-        listener = await asyncio.start_server(self.peer,ip(self.node),PORT)
-        nxt = self.order[self.rank % self.count]
-        deadline = time.monotonic()+240
-        while True:
-            try:
-                _, self.outgoing = await asyncio.open_connection(ip(nxt),PORT,local_addr=(ip(self.node),0))
-                self.outgoing.get_extra_info("socket").setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
-                break
-            except OSError:
-                if time.monotonic()>deadline: raise
-                await asyncio.sleep(.3)
+        listener = await asyncio.start_server(self.peer, ip(self.node), PORT)
+        if self.role == "pipeline":
+            nxt = self.order[self.rank % self.count]
+            self.outgoing = await self.connect(ip(nxt))
+            peer = ip(nxt)
+        elif self.role == "gateway":
+            nxt = self.cfg["moe"]["join"]
+            self.join_reader, self.join_writer = await self.connect_pair(ip(nxt))
+            self.outgoing = self.join_writer
+            for expert in self.cfg["moe"]["experts"]:
+                self.expert_writers[expert] = await self.connect(ip(expert))
+            peer = ip(nxt)
+        elif self.role == "expert":
+            nxt = self.cfg["moe"]["join"]
+            self.join_reader, self.join_writer = await self.connect_pair(ip(nxt))
+            peer = ip(nxt)
+        else:
+            nxt = self.order[self.rank % self.count]
+            self.outgoing = await self.connect(ip(nxt))
+            peer = ip(nxt)
         self.ready.set()
-        if self.rank == 1:
+        if self.role == "pipeline" and self.rank == 1:
             path = self.state/"submit.sock"
             path.unlink(missing_ok=True)
-            self.control = await asyncio.start_unix_server(self.scheduler.submit,str(path))
-        self.log("ready", rank=self.rank, layers=list(self.stage.indices), gpu=torch.cuda.get_device_name(), peer=ip(nxt),
-            torch=torch.__version__, weight_bytes=torch.cuda.memory_allocated())
+            self.control = await asyncio.start_unix_server(self.scheduler.submit, str(path))
+        self.log("ready", rank=self.rank, role=self.role,
+                 layers=list(self.stage.indices), layer=getattr(self.stage, "layer", None),
+                 expert=getattr(self.stage, "expert", None),
+                 gateway=self.cfg.get("moe", {}).get("gateway"),
+                 join=self.cfg.get("moe", {}).get("join"),
+                 gpu=torch.cuda.get_device_name(), peer=peer,
+                 torch=torch.__version__, weight_bytes=torch.cuda.memory_allocated())
         Path("/tmp/satellite.ready").write_text(str(os.getpid()))
         async with listener:
             await listener.serve_forever()

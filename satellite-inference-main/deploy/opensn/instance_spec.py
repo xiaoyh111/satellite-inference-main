@@ -42,8 +42,8 @@ def configure(cfg, state):
                   else f"{model}:/model:ro")
     binds = [f"{APP}:/app/satlab:ro", f"{state}:/state", model_bind]
     devices = cfg["gpus"]
-    if len(devices) != len(cfg["layers"]):
-        raise ValueError("One GPU selector per stage required")
+    if len(devices) != cfg["satellites"]:
+        raise ValueError("One GPU selector per satellite required")
     wsl = cfg["reuse_wsl_runtime"]
     if wsl:
         venv = Path(cfg["venv"]).resolve()

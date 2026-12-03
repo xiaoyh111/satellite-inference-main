@@ -26,16 +26,45 @@ def collect(controller, results):
         raise ValueError(f"Results belong to {response.get('run')}; active deployment is {STATE.name}")
     rows=response["results"]
     ids={r["request_id"] for r in rows}
-    report={"config":CFG,"stages":{},"forward_events":[]}
+    report={"config":CFG,"stages":{},"experts":{},"forward_events":[],
+            "moe_routes":[],"moe_combines":[],"expert_events":[]}
     for n in NODES:
         events=[json.loads(line) for line in ((STATE/"logs" if (STATE/"logs").is_dir() else STATE)/f"S{n}.jsonl").read_text().splitlines()]
         ready=next(event for event in reversed(events) if event["event"]=="ready")
+        role=ready.get("role","pipeline")
+        if role == "expert":
+            seen=[event for event in events if event["event"]=="expert_forward" and event.get("id") in ids]
+            report["experts"][f"S{n}"]=dict(ready=ready, tokens={rid:sum(e["tokens"] for e in seen if e["id"]==rid) for rid in ids},
+                                             calls=len(seen), peak_tokens=max((e["tokens"] for e in seen),default=0))
+            report["expert_events"].extend({**event, "node": n, "rank": ready.get("rank")} for event in seen)
+            continue
+        if role == "gateway":
+            seen=[event for event in events if event["event"]=="moe_route" and event.get("id") in ids]
+            if ids!={e["id"] for e in seen}:
+                raise ValueError(f"Missing moe_route events in S{n} for this deployment")
+            report["stages"][f"S{n}"]=dict(ready=ready, role=role,
+                                            steps={rid:sum(e["id"]==rid for e in seen) for rid in ids},
+                                            peak_resident_requests=max((e.get("active_kv",0) for e in seen),default=0))
+            report["moe_routes"].extend({**event, "node": n, "rank": ready.get("rank")} for event in seen)
+            continue
+        if role == "join":
+            combines=[event for event in events if event["event"]=="moe_combine" and event.get("id") in ids]
+            forwards=[event for event in events if event["event"]=="forward" and event.get("id") in ids]
+            if ids!={e["id"] for e in combines} or ids!={e["id"] for e in forwards}:
+                raise ValueError(f"Missing join events in S{n} for this deployment")
+            report["stages"][f"S{n}"]=dict(ready=ready, role=role,
+                                            steps={rid:sum(e["id"]==rid for e in combines) for rid in ids},
+                                            peak_resident_requests=max((e.get("active_kv",0) for e in forwards),default=0))
+            report["moe_combines"].extend({**event, "node": n, "rank": ready.get("rank")} for event in combines)
+            report["forward_events"].extend({**event, "node": n, "rank": ready.get("rank")} for event in forwards)
+            continue
         seen=[event for event in events if event["event"]=="forward" and event.get("id") in ids]
         if ids!={e["id"] for e in seen}:
-            raise ValueError(f"Missing request events in S{n} for this deployment")
-        report["stages"][f"S{n}"]=dict(ready=ready,steps={rid:sum(e["id"]==rid for e in seen) for rid in ids},
-                                        peak_resident_requests=max((e["active_kv"] for e in seen),default=0))
-        report["forward_events"].extend({**event, "node": n, "rank": ready["rank"]} for event in seen)
+            raise ValueError(f"Missing forward events in S{n} for this deployment")
+        report["stages"][f"S{n}"]=dict(ready=ready, role=role,
+                                        steps={rid:sum(e["id"]==rid for e in seen) for rid in ids},
+                                        peak_resident_requests=max((e.get("active_kv",0) for e in seen),default=0))
+        report["forward_events"].extend({**event, "node": n, "rank": ready.get("rank")} for event in seen)
     report["forward_events"].sort(key=lambda e:e["start_ns"])
     report["network"]=status(controller)
     report["gpu_snapshot"]=subprocess.check_output([("/usr/lib/wsl/lib/nvidia-smi" if Path("/usr/lib/wsl/lib/nvidia-smi").is_file() else "nvidia-smi"),"--query-gpu=name,driver_version,memory.total,memory.used","--format=csv"],text=True).strip()

@@ -4,5 +4,6 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Downloaded reference checkpoint (weights, tokenizer and local Hub metadata).
+# Downloaded reference checkpoints (weights, tokenizer and local Hub metadata).
 /models/Qwen3-0.6B/
+/models/Huihui-MoE-1B-A0.6B-SFT/

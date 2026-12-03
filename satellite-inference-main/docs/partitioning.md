@@ -1,5 +1,7 @@
 # 用轨道和节点性能研究模型切分
 
+> 单层 MoE 专家并行使用 `partition.strategy: manual` 固定分层；`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [单层 MoE 专家并行](moe-expert-parallelism.md)。
+
 ## 内置参数的来源
 
 `examples/local-rtx4060-qwen3-7sat/constellation.yaml` 配置 `orbit_elements: "auto"`。`satlab/simulation/orbits.py` 中的 `make_orbits` 人为构造两个轨道面，高度 550 km，倾角 53°，升交点赤经分别为 0° 和 12°。第一面按 5° 间隔给定初始相位，第二面反向编号。六星时 S1–S3 的相位为 0°、5°、10°，S4–S6 为 10°、5°、0°。时间零点是实验起点。该预设没有卫星目录编号、观测历元或测轨数据。

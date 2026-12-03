@@ -16,7 +16,7 @@ def initial_layers(layers, depth, count):
 def choose(cfg, meta, opt, fixed_layers):
     valid={"objective","strategy","profiles_file","window_s","step_s","new_tokens","candidate_orders","outage_penalty_ms"}
     if set(opt)-valid: raise ValueError(f"Unknown partition fields: {sorted(set(opt)-valid)}")
-    n=cfg["satellites"]
+    n=len(cfg["layers"])
     strategy=opt["strategy"]
     if strategy not in ("orbit_aware","profiled","evaluate"):
         raise ValueError("Choose partition strategy profiled or evaluate")
@@ -54,7 +54,7 @@ def choose(cfg, meta, opt, fixed_layers):
         orders=[base,[1,*reversed(base[1:])],greedy]
     unique=[]
     for order in orders:
-        order_for(order,n)
+        order_for(order, list(range(1, n+1)))
         if order not in unique: unique.append(order)
     best=None
     for order in unique:

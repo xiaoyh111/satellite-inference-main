@@ -1,0 +1,4 @@
+requests_file: requests-switch.jsonl
+max_active: 2
+max_pending: 32
+max_new_tokens: 20

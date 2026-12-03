@@ -44,6 +44,8 @@ cd satellite-inference
 git rev-parse HEAD
 HF_ENDPOINT=https://hf-mirror.com HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 uv tool run --python 3.12 --from huggingface-hub==1.33.0 hf download Qwen/Qwen3-0.6B --revision c1899de289a04d12100db370d81485cdf75e47ca --local-dir models/Qwen3-0.6B
 sha256sum -c examples/local-rtx4060-qwen3-7sat/checkpoint.sha256
+# MoE 九星示例另需（约 2.26 GB）：
+HF_ENDPOINT=https://hf-mirror.com HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 uv tool run --python 3.12 --from huggingface-hub==1.33.0 hf download huihui-ai/Huihui-MoE-1B-A0.6B-SFT --revision f6acce0d2cd27fb49bfae9deacebaa80e7bf3aa0 --local-dir models/Huihui-MoE-1B-A0.6B-SFT
 
 bash deploy/wsl/setup.sh
 bash deploy/opensn/install.sh

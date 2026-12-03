@@ -21,6 +21,8 @@ $env:WSL_UTF8 = '1'
 $Distro     = 'Ubuntu-26.04'
 $ProjectDir = '/home/satlab/satellite-inference'
 $Config     = 'examples/local-rtx4060-qwen3-7sat/experiment.yaml'
+$MoeConfig  = 'examples/local-rtx4060-moe-9sat-ep/experiment.yaml'
+$MoeDynamic = 'examples/local-rtx4060-moe-9sat-ep/experiment-dynamic.yaml'
 
 function ConvertTo-WslPath {
     param([string]$Path)
@@ -94,6 +96,33 @@ sudo ./satctl generate 'Introduce the moon in one sentence.' --tokens 24
 echo '--- generate #2 (warm) ---'
 sudo ./satctl generate 'List three prime numbers.' --tokens 24
 sudo ./satctl down
+"@
+    }
+    'moe-plan' {
+        Invoke-Satlab "cd $ProjectDir && ./satctl plan --config $MoeConfig"
+    }
+    'moe-run' {
+        Invoke-Satlab @"
+set -e
+cd $ProjectDir
+sudo ./satctl run --config $MoeConfig
+run_dir="runtime/runs/`$(cat runtime/active-run)"
+./satctl verify "`$run_dir"
+echo '--- metrics.json ---'
+cat "`$run_dir/metrics.json"
+echo '--- responses.jsonl ---'
+cat "`$run_dir/responses.jsonl"
+"@
+    }
+    'moe-dynamic' {
+        Invoke-Satlab @"
+set -e
+cd $ProjectDir
+sudo ./satctl run --config $MoeDynamic
+run_dir="runtime/runs/`$(cat runtime/active-run)"
+./satctl verify "`$run_dir"
+echo '--- metrics.json ---'
+cat "`$run_dir/metrics.json"
 "@
     }
     'status' { Invoke-Satlab "cd $ProjectDir && sudo ./satctl status" }

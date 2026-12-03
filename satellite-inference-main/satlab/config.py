@@ -66,7 +66,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","switch_link","acquire_km","switch_acquire_km","hysteresis_km","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","switch_link","acquire_km","switch_acquire_km","hysteresis_km","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -100,8 +100,42 @@ def resolve(raw, directory, *, plan=True):
     meta = json.loads((Path(cfg["model_path"])/"config.json").read_text())
     adapter_type(meta)
     total = integer(meta["num_hidden_layers"],"model depth")
-    if n>total:
-        raise ValueError(f"{total} decoder layers can populate at most {total} compute stages")
+    moe = cfg.get("moe")
+    if moe is not None:
+        if not isinstance(moe, dict) or set(moe) - {"layer","gateway","experts","join"}:
+            raise ValueError("moe requires layer, gateway, experts and join")
+        if meta.get("model_type") != "qwen3_moe":
+            raise ValueError("moe requires a qwen3_moe checkpoint")
+        layer = integer(moe["layer"], "moe.layer")
+        gateway = integer(moe["gateway"], "moe.gateway")
+        join = integer(moe["join"], "moe.join")
+        experts = moe["experts"]
+        if (not isinstance(experts, list) or not experts or any(type(item) is not int for item in experts)
+                or len(set(experts)) != len(experts) or min(experts) < 1 or max(experts) > n):
+            raise ValueError("moe.experts must be a nonempty list of distinct satellite IDs")
+        if len(experts) != integer(meta.get("num_experts", 0), "model experts"):
+            raise ValueError("moe.experts must match the checkpoint's expert count")
+        if layer > total:
+            raise ValueError("moe.layer exceeds model depth")
+        if 1 in experts or gateway in experts or join in experts or gateway == join:
+            raise ValueError("moe gateway/join must be pipeline satellites distinct from experts")
+        pipeline_nodes = [item for item in range(1, n+1) if item not in experts]
+        if gateway not in pipeline_nodes or join not in pipeline_nodes:
+            raise ValueError("moe gateway/join must be pipeline satellites")
+        stage_count = n - len(experts)
+        if stage_count < 2 or stage_count > total:
+            raise ValueError(f"{stage_count} pipeline stages cannot cover {total} decoder layers")
+        top_k = integer(meta.get("num_experts_per_tok", 1), "model top-k")
+        if not 1 <= top_k <= len(experts):
+            raise ValueError("model top-k exceeds expert count")
+    else:
+        layer = gateway = join = None
+        experts = []
+        pipeline_nodes = list(range(1, n+1))
+        stage_count = n
+        top_k = 1
+        if stage_count > total:
+            raise ValueError(f"{total} decoder layers can populate at most {total} compute stages")
     layers = cfg.get("layers","auto")
     strategy = cfg.get("partition", {}).get("strategy", "balanced" if layers == "auto" else "manual")
     if strategy not in ("balanced","manual","evaluate","profiled","orbit_aware"):
@@ -110,8 +144,27 @@ def resolve(raw, directory, *, plan=True):
         raise ValueError("Balanced strategy requires layers: auto")
     if strategy == "manual" and layers == "auto":
         raise ValueError("Manual strategy requires explicit layer counts")
+    if moe is not None and strategy not in ("manual","balanced"):
+        raise ValueError("MoE partition supports manual or balanced only")
     from satlab.planning.planner import initial_layers
-    layers = initial_layers(layers, total, n)
+    layers = initial_layers(layers, total, stage_count)
+    from satlab.planning.plan import order_for
+    stage_order = list(cfg.get("stage_order", pipeline_nodes))
+    order_for(stage_order, pipeline_nodes)
+    if moe is not None:
+        rank = stage_order.index(gateway) + 1
+        if layers[rank-1] != 1 or sum(layers[:rank-1]) != layer-1:
+            raise ValueError("moe.gateway must own exactly moe.layer")
+        if rank >= stage_count or stage_order[rank] != join:
+            raise ValueError("moe.join must immediately follow the gateway stage")
+        moe = dict(layer=layer, gateway=gateway, experts=list(experts), join=join,
+                   num_experts=len(experts), top_k=top_k)
+    roles = {str(item): "pipeline" for item in pipeline_nodes}
+    if moe is not None:
+        roles[str(gateway)] = "gateway"
+        roles[str(join)] = "join"
+        for item in experts:
+            roles[str(item)] = "expert"
     devices = selectors(cfg, n)
     edges = make_edges(cfg,n)
     pairs = {(a,b) for a,b,_ in edges}
@@ -138,7 +191,13 @@ def resolve(raw, directory, *, plan=True):
         elements=None
     for key in ("gpu_pool","topology","delay_us","return_delay_us"):
         cfg.pop(key,None)
-    cfg.update(satellites=n, layers=layers, gpus=devices, edges=edges, orbit_elements=elements, switch_link=list(cut))
+    cfg.update(satellites=n, stage_count=stage_count, layers=layers, stage_order=stage_order,
+               pipeline_nodes=pipeline_nodes, roles=roles, gpus=devices, edges=edges,
+               orbit_elements=elements, switch_link=list(cut))
+    if moe is not None:
+        cfg["moe"] = moe
+    else:
+        cfg.pop("moe", None)
     for key,default,minimum in [("max_active",2,1),("max_pending",32,0),("max_context",512,2)]:
         cfg[key]=integer(cfg.get(key,default),key,minimum)
     for key,default in [("link_mbps",100),("acquire_km",1650),("switch_acquire_km",1100),("hysteresis_km",50)]:
@@ -152,9 +211,6 @@ def resolve(raw, directory, *, plan=True):
         raise ValueError("Choose image, python and reuse_wsl_runtime")
     if source is not None:
         cfg.pop("orbit_elements")
-    if "stage_order" in cfg:
-        from satlab.planning.plan import order_for
-        order_for(cfg["stage_order"],n)
     opt=cfg.get("partition")
     if opt is not None:
         opt = dict(opt)

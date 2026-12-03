@@ -184,7 +184,7 @@ S1 – S2 – S3 – S4 – S5 – S6 – S7
 - 12 条边在 t=0 约 483–773 km；t=120 约 483–812 km；全部 <1650 km，全部可见。
 - 把 **S3–S7（A→J）** 设为 `switch_link`：
   - `switch_acquire_km=780`、`hysteresis_km=5`。
-  - t=0 距离 749.8 km，链路通；约 99 秒后距离超过 785 km，链路断。
+  - t=0 距离 749.8 km，链路通；约 100 秒后距离超过 785 km，链路断。
   - 断链后 A→J 最短路改为 S3–S1–S4–S7（约 1690 km，5.64 ms）或 S3–S2–S6–S7（约 1740 km，5.80 ms）。
   - A→E1 也经过 S3–S7，断链后改为 S3–S1–S4–S7–S5（约 2438 km，8.13 ms），从 5.00 ms 变 8.13 ms。
   - J 仍然能通过绕行拿到残差；数据流不失败，但 J 的合并等待增加约 3.1 ms。
@@ -207,7 +207,7 @@ S1 – S2 – S3 – S4 – S5 – S6 – S7
 | S2–S6 | 241.6 | 773.3 | 811.8 |
 | S6–S9 | 241.6 | 770.9 | 808.3 |
 
-T1 全部 ≤483 km；T2 全部 ≤812 km。T2 的 S3–S7 在约 99 秒超过 785 km，触发切换。
+T1 全部 ≤483 km；T2 全部 ≤812 km。T2 的 S3–S7 在约 100 秒超过 785 km，触发切换。
 
 ---
 
@@ -369,7 +369,7 @@ switch_acquire_km: 780
 hysteresis_km: 5
 ```
 
-`network.yaml` 的 `acquire_km: 1650` 不变。T2 的 12 条边在 t=0 全部可见；约 99 秒后 S3–S7 断开。
+`network.yaml` 的 `acquire_km: 1650` 不变。T2 的 12 条边在 t=0 全部可见；约 100 秒后 S3–S7 断开。
 
 ### 6.4 校验
 
@@ -480,7 +480,7 @@ hysteresis_km: 5
 | B0 | Huihui-MoE | 7 | 每层 3 专家全本地 | 同模型、无 EP 的粗对照 |
 | B1（可选） | Huihui-MoE | 9 | 同样 9 星拓扑，L14 专家在 A 本地 | 严格 EP 归因 |
 | **C1** | **Huihui-MoE** | **9** | **T1-12 静态** | **首轮目标** |
-| C2 | Huihui-MoE | 9 | T2-12 动态，S3–S7 约 99 秒断开 | 残差路径切换实验 |
+| C2 | Huihui-MoE | 9 | T2-12 动态，S3–S7 约 100 秒断开 | 残差路径切换实验 |
 | C3 | Huihui-MoE | 9 | 手动 cut S3–S7 | 确定性故障/重路由 |
 
 ### 10.2 实施步骤
@@ -488,7 +488,7 @@ hysteresis_km: 5
 1. **离线检查**
    - `./satctl plan --config examples/local-rtx4060-moe-9sat-ep/experiment.yaml`
    - 确认 `satellites=9`、`stage_count=6`、`stage_order=[1,2,3,7,8,9]`、`layers=[6,7,1,5,5,4]`、`moe.gateway=3`、`moe.experts=[4,5,6]`、`moe.join=7`。
-   - `./satctl orbit ...` 确认 9 个节点、12 条边；T1 全部 242–483 km；T2 全部 483–812 km，S3–S7 约 99 秒断开。
+   - `./satctl orbit ...` 确认 9 个节点、12 条边；T1 全部 242–483 km；T2 全部 483–812 km，S3–S7 约 100 秒断开。
 2. **数值等价**
    - 对 L14 做本地路径（attention+router+3 experts+combine）与分布式路径（A + 3 experts + J combine）对比；BF16 容差内一致。
    - 对 B0 与 C1 的完整 token 序列对比；若分叉，记录首个分叉位置。
@@ -501,7 +501,7 @@ hysteresis_km: 5
    - `sudo ./satctl run ...`；`verify`；记录 metrics/events。
 6. **链路实验**
    - C1 下 `cut --link 3 7`，观察 A→J 从 1 跳变 3 跳、A→E1 从 2 跳变 4 跳；`restore`。
-   - C2 下等待约 99 秒自然切换；用一条 95 秒到达、生成 128 token 的长请求覆盖切换时刻。
+   - C2 下等待约 100 秒自然切换；用一条 95 秒到达、生成 128 token 的长请求覆盖切换时刻。
    - 记录 A→J 的 `ack_wait_ms`、J 的 `moe_combine.wait_ms`。
 7. **回归**
    - 旧 7 星稠密示例 `plan`/`verify` 不回归。
@@ -532,7 +532,7 @@ hysteresis_km: 5
 | **显存不足（Out Of Memory，OOM）** | 9 容器 + 总权重 2.25 GB + 每进程 CUDA 上下文；GPU 8 GB，桌面已占约 1.6 GB | worker 启动失败/推理 OOM | 先空载加载测试；回退：`max_active=1`、`max_context=256`、`max_new_tokens=12` → 改 `PYTORCH_ALLOC_CONF` 为 `expandable_segments:True` → 换 2 专家 0.88B 模型（需重排拓扑） |
 | **J 合并状态/ack 复杂** | A 等 ack、J 多连接、release 竞态 | 死锁/半成品/校验失败 | 先用单请求 + 单步测试；J 一次只保留一个 pending step；A 等 ack 后再发下一步；release 后置 |
 | **边界节点只有 2–3 邻居** | 12 边真网格 | 不是所有星 4 邻居 | 这是物理相邻的代价；J（合并点）是 4 邻居；若要全 4，只能加环面长边，已明确不采用 |
-| **T2 的 S3–S7 切换** | 约 99 秒距离超过 785 km | A→J 从 1 跳变 3 跳 | 这是目标实验；用长请求覆盖；也可手动 cut 做确定性版本 |
+| **T2 的 S3–S7 切换** | 约 100 秒距离超过 785 km | A→J 从 1 跳变 3 跳 | 这是目标实验；用长请求覆盖；也可手动 cut 做确定性版本 |
 | **局部星群动力学弱** | 相对几何变化小 | 只有 S3–S7 一条边切换 | T1 做静态对照；T2 做 S3–S7 切换；未来可加更多轨道面/更长窗口 |
 | **模型兼容性** | checkpoint 4.52.4 布局，worker 5.17 | 整模型加载不匹配 | 按 per-expert key 加载到自建模块；先做单层测试 |
 | **冷启动** | 9 个进程首次 CUDA 初始化 | `run` TTFT 被冷启动主导 | 预热；`run` 与 `generate` 分开报告；超时 600s |
@@ -573,8 +573,8 @@ hysteresis_km: 5
 
 1. **首轮先跑 T1-12 还是直接 T2-12？** 建议 T1-12（静态）先验证数据流与数值等价，再跑 T2-12（动态）。
 2. **基线**：保留 7 星 B0 同模型全本地；是否再加 9 星同拓扑 B1（L14 专家在 A 本地）做严格 EP 归因？
-3. **动态实验**：T2-12 自然切换（约 99 秒）还是用 `cut --link 3 7` 手动断链？建议先手动 cut，再跑自然切换。
+3. **动态实验**：T2-12 自然切换（约 100 秒）还是用 `cut --link 3 7` 手动断链？建议先手动 cut，再跑自然切换。
 4. **是否允许下载**约 2.26 GB 的 `Huihui-MoE-1B-A0.6B-SFT` 到 WSL？
-5. **C2 是否加一条 95 秒到达、生成 128 token 的长请求**，以覆盖约 99 秒的切换时刻？
+5. **C2 是否加一条 95 秒到达、生成 128 token 的长请求**，以覆盖约 100 秒的切换时刻？
 
 确认后我再开始改代码；在确认之前不会改动 `satellite-inference-main/` 下的任何源码。

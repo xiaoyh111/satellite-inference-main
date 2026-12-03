@@ -1,0 +1,21 @@
+extends: ../../configs/base.yaml
+components:
+  host: host.yaml
+  model: model.yaml
+  constellation: constellation.yaml
+  network: network.yaml
+  node_profiles: node_profiles.yaml
+  workload: workload.yaml
+partition:
+  strategy: manual
+  window_s: 120
+  step_s: 5
+  new_tokens: 16
+  outage_penalty_ms: 500
+stage_order: [1, 2, 3, 7, 8, 9]
+layers: [6, 7, 1, 5, 5, 4]
+moe:
+  layer: 14
+  gateway: 3
+  experts: [4, 5, 6]
+  join: 7

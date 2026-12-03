@@ -56,7 +56,7 @@ def start_workers(controller):
             if p.exists() and not run("docker","exec",names[n],"pgrep","-f",worker_pattern(n),check=False):
                 raise RuntimeError(f"S{n} exited: "+p.read_text(errors="replace")[-2200:])
         return (STATE/"submit.sock").is_socket() and all(run("docker","exec",name,"cat","/tmp/satellite.ready",check=False) for name in names.values())
-    wait(ready,f"Workers loading or connecting; inspect {STATE}/S*.log",360)
+    wait(ready,f"Workers loading or connecting; inspect {STATE}/S*.log",600)
     print(json.dumps(names))
 
 def submit(state, prompts, tokens):
@@ -78,7 +78,9 @@ def submit(state, prompts, tokens):
 def status(controller):
     CFG, STATE, NODES = controller.cfg, controller.state, controller.nodes
     names, links = controller.inventory()
-    result=dict(run=STATE.name, satellites=len(NODES), layers=CFG["layers"], stage_order=CFG.get("stage_order",NODES), nodes={},links={})
+    result=dict(run=STATE.name, satellites=len(NODES), layers=CFG["layers"],
+                stage_order=CFG.get("stage_order",NODES), roles=CFG.get("roles"),
+                moe=CFG.get("moe"), nodes={},links={})
     for n,name in names.items():
         result["nodes"][n]=dict(container=name,pid=run("docker","inspect","-f","{{.State.Pid}}",name),
             worker=run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False))

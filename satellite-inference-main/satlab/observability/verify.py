@@ -25,21 +25,58 @@ def verify(directory: Path):
     prompts = Counter(row["prompt"] for row in records("workload.jsonl"))
     check(prompts and prompts == Counter(row["prompt"] for row in responses), "request workload mismatch")
     check(metrics["requests"] == len(responses), "metrics request count differs")
-    steps = Counter()
+
+    moe = plan.get("moe")
+    expert_stages = {row["node"]: row for row in plan.get("expert_stages", [])}
+    assigned = {stage["node"]: stage for stage in plan["stages"]}
+    expected_layers = {node: list(range(stage["begin"], stage["end"]))
+                       for node, stage in assigned.items()}
+    stage_roles = {node: stage.get("role", "pipeline") for node, stage in assigned.items()}
+
+    forward_steps, route_steps, combine_steps = Counter(), Counter(), Counter()
+    route_expert, expert_tokens = Counter(), Counter()
+    expert_calls = 0
     ready = {}
     for event in records("inference-events.jsonl"):
-        if event["event"] == "ready":
-            ready[event["node"]] = event["layers"]
-        elif event["event"] == "forward":
-            steps[event["id"], event["node"]] += 1
-        elif event["event"] == "peer_failure":
+        kind = event["event"]
+        if kind == "ready":
+            ready[event["node"]] = event
+        elif kind == "forward":
+            forward_steps[event["id"], event["node"]] += 1
+        elif kind == "moe_route":
+            route_steps[event["id"], event["node"]] += 1
+            expected = event.get("n", 0) * (moe or {}).get("top_k", 1)
+            check(sum(int(value) for value in event["counts"].values()) == expected,
+                  "routed token count differs from step width")
+            for expert, count in event["counts"].items():
+                route_expert[event["id"], int(expert)] += int(count)
+        elif kind == "moe_combine":
+            combine_steps[event["id"], event["node"]] += 1
+        elif kind == "expert_forward":
+            expert_calls += 1
+            expert_tokens[event["id"], event["expert"]] += event["tokens"]
+        elif kind == "peer_failure":
             raise ValueError(f"{directory.name}: pipeline peer failed")
-    assigned = {s["node"]: list(range(s["begin"], s["end"])) for s in plan["stages"]}
-    check(ready == assigned, "loaded layers differ from the partition plan")
 
-    expected = Counter()
+    for node, layers in expected_layers.items():
+        check(node in ready, f"missing ready event for S{node}")
+        check(ready[node].get("layers") == layers, f"loaded layers differ for S{node}")
+        check(ready[node].get("role", "pipeline") == stage_roles[node],
+              f"role differs for S{node}")
+    for node, row in expert_stages.items():
+        check(node in ready, f"missing ready event for expert S{node}")
+        event = ready[node]
+        check(event.get("role") == "expert", f"S{node} is not marked as expert")
+        check(event.get("layer") == row["layer"], f"expert layer differs for S{node}")
+        check(event.get("expert") == row["expert"], f"expert index differs for S{node}")
+        check(event.get("gateway") == row["gateway"], f"expert gateway differs for S{node}")
+        check(event.get("join") == row["join"], f"expert join differs for S{node}")
+
+    expected_forward, expected_route, expected_combine = Counter(), Counter(), Counter()
     request_ids = set()
     token_count = 0
+    token_by_request = {}
+    prompt_by_request = {}
     for row in responses:
         rid = row["request_id"]
         check(rid not in request_ids, "duplicate response")
@@ -54,10 +91,29 @@ def verify(directory: Path):
             check(isclose(row["tpot_ms"], (times[-1]-times[0])/(count-1)/1e6), "TPOT differs")
         else:
             check(row["tpot_ms"] is None, "single-token TPOT should be null")
-        for node in assigned:
-            expected[rid, node] = count
+        for node, role in stage_roles.items():
+            if role == "gateway":
+                expected_route[rid, node] = count
+            else:
+                expected_forward[rid, node] = count
+                if role == "join":
+                    expected_combine[rid, node] = count
+        token_by_request[rid] = count
+        prompt_by_request[rid] = row["prompt_tokens"]
         token_count += count
-    check(steps == expected, "stage execution counts differ")
+
+    check(forward_steps == expected_forward, "stage execution counts differ")
+    check(route_steps == expected_route, "MoE router execution counts differ")
+    check(combine_steps == expected_combine, "MoE combine counts differ")
+    for rid, count in token_by_request.items():
+        # The MoE layer runs on the prefill (prompt_tokens) and on every
+        # subsequent decode step (count-1). Each step routes n*top_k rows.
+        expected_moe_tokens = (prompt_by_request[rid] + count - 1) * (moe or {}).get("top_k", 1)
+        check(sum(value for (request, _), value in expert_tokens.items() if request == rid) == expected_moe_tokens,
+              f"expert token total differs for {rid}")
+        for expert in expert_stages:
+            check(expert_tokens[rid, expert] == route_expert[rid, expert],
+                  f"expert token count differs for {rid}/S{expert}")
 
     def installed_routes():
         for event in records("network-events.jsonl"):
@@ -71,5 +127,10 @@ def verify(directory: Path):
         check(actual == link_state(snapshot), "applied links differ from trace")
         frames += 1
     check(frames > 0, "empty trace")
-    return {"run": directory.name, "satellites": len(assigned), "requests": len(responses),
-            "tokens": token_count, "forward_events": sum(steps.values()), "route_snapshots": frames}
+    return {"run": directory.name, "satellites": len(assigned), "experts": len(expert_stages),
+            "requests": len(responses), "tokens": token_count,
+            "forward_events": sum(forward_steps.values()),
+            "moe_routes": sum(route_steps.values()),
+            "moe_combines": sum(combine_steps.values()),
+            "expert_forward_events": expert_calls,
+            "route_snapshots": frames}

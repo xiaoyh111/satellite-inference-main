@@ -1,0 +1,4 @@
+{"arrival_ms": 0, "prompt": "用一句话介绍月球。", "max_new_tokens": 16}
+{"arrival_ms": 0, "prompt": "写出三个质数。", "max_new_tokens": 12}
+{"arrival_ms": 100, "prompt": "中国的首都是哪里？", "max_new_tokens": 12}
+{"arrival_ms": 95000, "prompt": "请用五句话介绍太阳系。", "max_new_tokens": 128}

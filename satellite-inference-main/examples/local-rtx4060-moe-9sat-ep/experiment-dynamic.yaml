@@ -1,0 +1,6 @@
+extends: experiment.yaml
+components:
+  constellation: constellation-dynamic.yaml
+  workload: workload-switch.yaml
+switch_acquire_km: 780
+hysteresis_km: 5
