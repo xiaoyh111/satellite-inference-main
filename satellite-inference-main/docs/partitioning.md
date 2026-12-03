@@ -1,6 +1,6 @@
 # 用轨道和节点性能研究模型切分
 
-> 单层 MoE 专家并行使用 `partition.strategy: manual` 固定分层；`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [单层 MoE 专家并行](moe-expert-parallelism.md)。
+> 单层 MoE 专家并行使用 `partition.strategy: manual` 固定分层；`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [MoE 专家并行设计](moe-expert-parallel-design.md)。
 
 ## 内置参数的来源
 

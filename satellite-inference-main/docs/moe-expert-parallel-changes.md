@@ -1,4 +1,4 @@
-# 卫星网络 MoE 专家并行改造说明
+# MoE 专家并行改造说明
 
 本文档说明从原七星星座稠密流水线，到九星单层 MoE（Mixture of Experts，混合专家）专家并行（Expert Parallelism，EP）的完整改动。基线提交为 `ef02f5a`，当前实现提交为 `d21be89`。
 
@@ -332,7 +332,7 @@ satellite-inference-main/examples/local-rtx4060-moe-9sat-ep/
 
 文档：
 
-- `docs/moe-expert-parallelism.md`：方案、拓扑、运行、限制；
+- `docs/moe-expert-parallel-design.md`：设计、拓扑、运行、限制；
 - `README.md`：增加 MoE 九星入口；
 - `docs/configuration.md`：增加 `moe` 配置说明；
 - `docs/partitioning.md`：说明 MoE 只适用 `manual/balanced`；
@@ -382,7 +382,7 @@ satellite-inference-main/scripts/satlab.ps1
 | 文件 | 变更 |
 | --- | --- |
 | `examples/local-rtx4060-moe-9sat-ep/*` | 新增 T1-12/T2-12 示例、请求、拓扑、校验和 |
-| `docs/moe-expert-parallelism.md` | 新增方案/运行/实测文档 |
+| `docs/moe-expert-parallel-design.md` | 新增设计/运行/实测文档 |
 | `docs/configuration.md` | 增加 `moe` 字段说明 |
 | `docs/partitioning.md` | 说明专家粒度不适用高级规划 |
 | `docs/reproduction.md` | 增加 Huihui-MoE 下载 |
@@ -556,7 +556,7 @@ PYTHONPATH=. runtime/worker/python/bin/python tools/analyze_moe_run.py runtime/r
 
 ## 9. 相关文档
 
-- [单层 MoE 专家并行方案](moe-expert-parallelism.md)
+- [MoE 专家并行设计](moe-expert-parallel-design.md)
 - [九星示例 README](../examples/local-rtx4060-moe-9sat-ep/README.md)
 - [手动校验脚本说明](../tests/moe/README.md)
 - [MoE 规划演进记录](../../local/moe-expert-parallel-plan.md)

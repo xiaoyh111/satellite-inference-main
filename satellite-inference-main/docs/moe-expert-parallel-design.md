@@ -1,6 +1,6 @@
-# 单层 MoE 专家并行（九星 T1-12 / T2-12）
+# MoE 专家并行设计
 
-本页说明如何在现有卫星流水线平台上，把 Qwen3Moe 的第 14 层拆成“1 个 attention+router 星 + 3 个专家星”，并由计算 L15 的卫星完成合并。逐文件改动与实验记录见 [改造说明](moe-expert-parallel-changes.md)。
+本页说明九星 T1-12 / T2-12 下单层 MoE 专家并行的设计：如何在现有卫星流水线平台上，把 Qwen3Moe 的第 14 层拆成“1 个 attention+router 星 + 3 个专家星”，并由计算 L15 的卫星完成合并。逐文件改动与实验记录见 [改造说明](moe-expert-parallel-changes.md)。
 
 ## 拓扑
 

@@ -37,6 +37,6 @@ moe:
 - 专家星不在 `stage_order` 中；`moe.experts` 的顺序对应模型的 expert 0/1/2。
 - 使用 `moe` 时只支持 `manual` 或 `balanced` 分层；当前 9 星示例使用 `manual`。
 
-完整用例见 [`examples/local-rtx4060-moe-9sat-ep/`](../examples/local-rtx4060-moe-9sat-ep/) 和 [单层 MoE 专家并行](moe-expert-parallelism.md)。
+完整用例见 [`examples/local-rtx4060-moe-9sat-ep/`](../examples/local-rtx4060-moe-9sat-ep/) 和 [MoE 专家并行设计](moe-expert-parallel-design.md)。
 
 `configs/templates/` 为需要填写的模板。复制到新场景时调整 `extends` 路径并提供请求文件。可从 `examples/` 的完整用例开始替换参数。

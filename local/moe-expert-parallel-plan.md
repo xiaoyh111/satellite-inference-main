@@ -428,7 +428,7 @@ hysteresis_km: 5
 | `examples/local-rtx4060-moe-9sat-ep/` | **新增**：T1-12 主配置、T2-12 动态配置、README、请求、checkpoint.sha256 | 交付主入口 |
 | `examples/local-rtx4060-moe-7sat-local/` | **新增**：7 星同模型全本地基线 B0 | 对照 |
 | `satellite-inference-main/.gitignore` | 增加新模型目录 | 防止 2.26 GB 权重入库 |
-| `docs/moe-expert-parallelism.md` | 新增：12 边网格、A/J 数据流、配置、实验 | 文档 |
+| `docs/moe-expert-parallel-design.md` | 新增：12 边网格、A/J 数据流、配置、实验 | 文档 |
 | `README.md`、`docs/configuration.md`、`docs/partitioning.md` | 更新卫星数/层数语义、MoE 示例、策略限制 | 文档 |
 | `satellite-inference-main/scripts/satlab.ps1` | 增加 9 星 MoE 的 plan/run/demo 入口 | 项目脚本 |
 | `tests/` 或 `local/` 脚本 | 单层数值等价、12 边度数、最短路径、帧编解码 | 建议新增 |

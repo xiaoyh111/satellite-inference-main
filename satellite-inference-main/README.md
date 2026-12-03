@@ -88,7 +88,7 @@ run_dir="runtime/runs/$(cat runtime/active-run)"
 ./satctl verify "$run_dir"
 ```
 
-T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [单层 MoE 专家并行](docs/moe-expert-parallelism.md)；逐文件改动与实测记录见 [改造说明](docs/moe-expert-parallel-changes.md)。
+T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [MoE 专家并行设计](docs/moe-expert-parallel-design.md)；逐文件改动与实测记录见 [MoE 专家并行改造说明](docs/moe-expert-parallel-changes.md)。
 
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 
