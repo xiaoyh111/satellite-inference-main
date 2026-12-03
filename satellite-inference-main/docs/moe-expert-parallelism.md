@@ -77,7 +77,7 @@ T2 的 `switch_acquire_km=780`、`hysteresis_km=5`，S3–S7 从约 750 km 漂�
 
 - A 的 `ready.layers` 是 L14，J 的 `ready.layers` 是 L15–L19，专家的 `layer/expert/gateway/join` 与计划一致；
 - 每个请求的 `moe_route` 次数 = J 的 `moe_combine` 次数 = token 数；
-- 专家 `expert_forward.tokens` 之和 = 路由 counts 之和；
+- 专家 `expert_forward.tokens` 之和 = 路由 counts 之和，等于 `prompt_tokens + generated_tokens - 1`（top-1；prefill 一次加每个 decode step 一次）；
 - 链路更新与 `topology-trace.jsonl` 一致。
 
 ## 限制
