@@ -6,7 +6,7 @@
 | --- | --- |
 | MoE 手动校验脚本 | [`../satellite-inference-main/tests/moe/`](../satellite-inference-main/tests/moe/) |
 | 运行结果分析工具 | [`../satellite-inference-main/tools/analyze_moe_run.py`](../satellite-inference-main/tools/analyze_moe_run.py) |
-| Windows/WSL 便捷入口 | [`../satellite-inference-main/scripts/satlab.ps1`](../satellite-inference-main/scripts/satlab.ps1) |
+| Windows/WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）便捷入口 | [`../satellite-inference-main/scripts/satlab.ps1`](../satellite-inference-main/scripts/satlab.ps1) |
 
 | 文件 | 用途 |
 | --- | --- |
@@ -15,9 +15,10 @@
 | [repository-analysis.md](repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
 | [orbit-topology.md](orbit-topology.md) | 卫星轨道与拓扑的生成原理、完整分析与使用方法 |
 | [opensn-analysis.md](opensn-analysis.md) | 第三方仿真框架 OpenSN 的原理、作用与使用方法 |
-| [moe-expert-parallel-plan.md](moe-expert-parallel-plan.md) | 九星 MoE 专家并行的规划与演进记录 |
+| [moe-expert-parallel-plan.md](moe-expert-parallel-plan.md) | 九星 MoE（Mixture of Experts，混合专家）专家并行的规划与演进记录 |
 | [network-routing-and-moe-router.md](network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
-| [shared-gpu-distributed-inference.md](shared-gpu-distributed-inference.md) | 单张共享 GPU 下多容器模型切分、通信接力与并行推理原理 |
+| [shared-gpu-distributed-inference.md](shared-gpu-distributed-inference.md) | 单张共享 GPU（Graphics Processing Unit，图形处理器）下多容器模型切分、通信接力与并行推理原理 |
+| [spacemoe/](spacemoe/README.md) | SpaceMoE 论文算法拆解、代码库差异映射与分阶段实现方案（含圆柱星座、定理 1 排序放置与双后端设计） |
 
 ## 不属于这里的
 
