@@ -4,6 +4,12 @@
 
 结论先说：**卫星数量决定容器数量；CPU 和主存按全局 `container_limits` 平均分配；GPU 按 `gpu_pool`/`gpus` 逐星选择；存储主要是共享只读挂载，不是每容器独立配额；网络是 OpenSN 链路级限速，不是容器级带宽配额。**
 
+> **本机硬件限制与项目决策（GPU 不做异构）**
+>
+> - **当前做法**：所有卫星容器全部共享同一张物理 GPU（`gpu_mode: shared`、`gpu_pool: ["0"]`，本机为单张 8 GB NVIDIA GeForce RTX 5060）。
+> - **硬件与环境事实**：本机 GeForce RTX 5060 为消费级显卡，**硬件上明确不支持 MIG**（Multi-Instance GPU，多实例 GPU）；同时本机运行的 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2 环境**不支持 MPS**（Multi-Process Service，多进程服务）（即便未来迁到原生 Linux，消费级卡启用 MPS 也只是软件/计算并发共享，无法提供硬件级算力和显存隔离）。
+> - **明确结论**：在本机环境下**不可能实现卫星之间的 GPU 资源异构**。因此**本项目明确不考虑 GPU 资源异构，保持所有卫星共享同一张物理 GPU 的做法**；后续若需做卫星资源差异化，只考虑 CPU、主存或网络链路参数。
+
 ## 0. 先看这里（不需要懂参数）
 
 ### 0.1 五句话说明白
@@ -517,9 +523,9 @@ gpu_pool: ["0"]
 | --- | --- | --- |
 | CPU | **不能，但可以改** | 现在是所有卫星共用一个 `container_limits` |
 | 内存 | **不能，但可以改** | 同上，且限制的是宿主内存，不是显存 |
-| 用哪张 GPU | **可以** | `gpus` 按卫星顺序写，每个卫星可以不同 |
+| 用哪张 GPU | **可以（多卡时）** | `gpus` 按卫星顺序写，本机单卡下所有星共享 GPU 0 |
 | 每颗星多张 GPU | **不能，需要改** | 现在 `GPUs` 的每个值是单个 GPU |
-| 显存大小 | **共享模式不能** | 只有 MIG（Multi-Instance GPU，多实例 GPU）能做硬切分 |
+| 显存与 GPU 算力异构 | **本机不可能** | 仅 MIG 可硬切分；本机无 MIG/MPS 条件，**本项目明确不做 GPU 资源异构** |
 | 存储 | **不能按容器配额** | 目前是共享只读模型 + 共享 `/state` |
 
 #### CPU 和内存：需要“逐实例覆盖”
@@ -543,7 +549,7 @@ Resource: typeConfig.ResourceLimit
   "GPUs": {"S1": "0", "S2": "0"},
   "CPUQuota": {"S1": 5001, "S2": 10001},
   "MemoryByte": {"S1": 4294967296, "S2": 8589934592},
-  "Cpuset": {"S1": "0", "S2": "1"}
+  "Cpuset": {"S1": "0", "S2": "1-2"}
 }
 ```
 
@@ -561,7 +567,8 @@ hostConfig.Resources.CpusetCpus = spec.Cpuset[name]
 - 在 Python 配置里增加逐星资源字段，例如 `node_limits`；
 - 在 `config.resolve` 校验每颗星都有值，并检查 N 个值；
 - 在 `instance_spec.configure` 把值写进 `satellite.json`；
-- 重新生成/编译 OpenSN 的 `instance.go`（`setup.sh` 会做）；
+- 重新生成并编译 OpenSN 的 `instance.go` 与 `NodeDaemon`（由 `deploy/opensn/install.sh` 完成；`deploy/wsl/setup.sh` 只安装 Python 虚拟环境，不会编译 OpenSN）；
+- 如果给某颗星分配多核（如上例 `S2` 配额 2 核且 `Cpuset` 为 `"1-2"`），还必须同步放开 `satlab/orchestration/deployment.py` 中的 `OMP_NUM_THREADS=1`、`MKL_NUM_THREADS=1`、`OPENBLAS_NUM_THREADS=1` 以及 `satlab/inference/worker.py` 末尾硬编码的 `torch.set_num_threads(1)`，否则单个 worker 在 CPU 侧仍是单线程运行；
 - 注意 cpuset 不要重复分配同一个核，除非你就是要超卖。
 
 **做法 B：按资源档位拆多个实例类型**
@@ -578,7 +585,7 @@ hostConfig.Resources.CpusetCpus = spec.Cpuset[name]
 topology 里每颗星选择不同 `type`。代价是：
 
 - Go hook 里 `instance.Type == "satellite"` 要改成前缀匹配；
-- `inventory()` 里对 `type` 的检查要放宽；
+- `inventory()` 以及 `stop_deployment()`（`satlab/simulation/opensn_controller.py` 中写死了 `r["type"] != "satellite"`）对 `type` 的检查都要放宽，否则清理部署时会报错；
 - 资源档位是离散的，不如做法 A 灵活。
 
 **做法 C：改 OpenSN 上游协议**
@@ -620,10 +627,11 @@ MPS（Multi-Process Service，多进程服务）是 NVIDIA 的软件服务，让
 
 特点：
 
-- GPU 计算资源是**共享/时分**的，不是把 SM（Streaming Multiprocessor，流式多处理器）或 CUDA 核固定分给某个容器；
-- `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 限制的是活跃线程比例，不是固定的 CUDA 核数；
-- 显存仍然是共享的，MPS 不提供显存硬分区；
-- 适合提高利用率，不适合做严格的性能隔离。
+- MPS 支持多进程在多组 SM（Streaming Multiprocessor，流式多处理器）上**空间并发执行**以减少上下文切换开销，而不是严格把固定的物理 SM 或 CUDA 核心绑定给某个容器；
+- `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE` 限制的是活跃线程百分比，不是固定的 CUDA 核数；
+- 较新架构上 MPS 支持通过 `CUDA_MPS_PINNED_DEVICE_MEM_LIMIT` 设置软件级的每进程显存上限（本项目未接入），但不提供类似 MIG 的硬件级显存分区、显存带宽与二级缓存硬隔离；
+- **WSL 2 不支持 MPS**，本机环境无法启用；
+- 适合提高利用率，不适合做严格的硬件资源异构或性能隔离。
 
 当前项目支持：
 
@@ -647,7 +655,7 @@ MIG（Multi-Instance GPU，多实例 GPU）是硬件级切分。它把一张支�
 
 - **计算和显存都是硬隔离**；
 - 不能把 MIG 实例再“超卖”出超过物理显存的容量；
-- 需要 A100/H100 等支持 MIG 的数据中心 GPU；RTX 5060 这类消费卡通常不支持；
+- 仅 A100/A30/H100 等支持 MIG 的数据中心 GPU 可用；**GeForce RTX 5060 这类消费级显卡硬件上明确不支持 MIG**；
 - 需要管理员预先创建 MIG 实例；
 - WSL 不支持 MIG，必须原生 Linux。
 
@@ -670,6 +678,8 @@ MIG（Multi-Instance GPU，多实例 GPU）是硬件级切分。它把一张支�
 ```
 
 当前代码已经支持 `gpu_mode: mig` 的校验（要求原生 Linux、`gpus` 是 `MIG-...` UUID），但**不会自动创建 MIG 实例**；MIG 实例需要事先由管理员创建。
+
+**本机项目决策**：由于当前计算机为单张消费级 GeForce RTX 5060 且运行在 WSL 2 下，既不具备 MIG 硬件条件也不支持 MPS（即便迁移到原生 Linux，单张消费级卡也只能软件共享而不能硬件级异构切分），因此**本项目不考虑卫星的 GPU 资源异构，所有卫星统一共享同一张物理 GPU（`gpu_mode: shared`）**。
 
 ### 11.3 所有容器的资源之和超过宿主实际资源，还能正常运行吗？
 
@@ -697,7 +707,7 @@ MIG（Multi-Instance GPU，多实例 GPU）是硬件级切分。它把一张支�
 
 当前代码没有做“总量不得超过宿主”的准入检查：
 
-- `validate_host` 只检查镜像、GPU 设备、WSL 运行时；
+- `validate_host` 在 WSL 模式下只检查 `/dev/dxg` 与 Python 虚拟环境，在原生 Linux 模式下只检查 Docker 镜像，并不校验宿主机物理 GPU 设备或 MIG UUID 是否存在；
 - `instance_spec` 只检查 GPU 选择器数量是否等于卫星数；
 - `node_profiles.device_budget_mib` 是可选规划检查，不是运行时限制；
 - 没有检查 N × CPU/内存是否超过宿主，也没有检查 N 个容器的显存总和。
