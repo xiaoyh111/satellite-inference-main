@@ -7,11 +7,21 @@ import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 APP = ROOT / "satlab"
 BASE = ROOT / "runtime/opensn"
 GO_HOOK = '''
         if instance.Type == "satellite" {
-            var spec struct { Binds []string; GPUs map[string]string; WSL bool }
+            var spec struct {
+                Binds          []string
+                GPUs           map[string]string
+                WSL            bool
+                CPUQuota       map[string]int64
+                MemoryByte     map[string]int64
+                Cpuset         map[string]string
+                CpusetOverride map[string]bool
+            }
             buf, err := os.ReadFile("config/satellite.json")
             if err != nil { return err }
             if err = json.Unmarshal(buf, &spec); err != nil { return err }
@@ -20,6 +30,15 @@ GO_HOOK = '''
             gpu, ok := spec.GPUs[name]
             if !ok { return fmt.Errorf("no GPU for %s", name) }
             hostConfig.Binds = append(hostConfig.Binds, spec.Binds...)
+            if quota, ok := spec.CPUQuota[name]; ok && quota > 0 {
+                hostConfig.Resources.CPUQuota = quota
+            }
+            if mem, ok := spec.MemoryByte[name]; ok && mem > 0 {
+                hostConfig.Resources.Memory = mem
+            }
+            if spec.CpusetOverride[name] {
+                hostConfig.Resources.CpusetCpus = spec.Cpuset[name]
+            }
             if spec.WSL {
                 hostConfig.Devices = append(hostConfig.Devices, container.DeviceMapping{PathOnHost:"/dev/dxg",PathInContainer:"/dev/dxg",CgroupPermissions:"rwm"})
             } else {
@@ -71,7 +90,16 @@ def configure(cfg, state):
         if not pipe.is_dir():
             raise ValueError("MPS pipe directory missing")
         binds.append(f"{pipe}:/mps")
-    (cfgdir/"satellite.json").write_text(json.dumps(dict(Binds=binds, GPUs={f"S{i}":g for i,g in enumerate(devices,1)}, WSL=wsl)))
+    sat_spec = dict(Binds=binds, GPUs={f"S{i}":g for i,g in enumerate(devices,1)}, WSL=wsl)
+    satellite_limits = cfg.get("satellite_limits")
+    if satellite_limits:
+        from satlab.resources.limits import allocate_cpusets
+        cpusets = allocate_cpusets(satellite_limits, os.cpu_count() or 1)
+        sat_spec["CPUQuota"] = {f"S{i}": satellite_limits[str(i)]["cpu_quota_us"] for i in range(1, cfg["satellites"]+1)}
+        sat_spec["MemoryByte"] = {f"S{i}": satellite_limits[str(i)]["memory_byte_int"] for i in range(1, cfg["satellites"]+1)}
+        sat_spec["Cpuset"] = {name: val for name, (val, _) in cpusets.items()}
+        sat_spec["CpusetOverride"] = {name: flag for name, (_, flag) in cpusets.items()}
+    (cfgdir/"satellite.json").write_text(json.dumps(sat_spec))
     daemonfile = cfgdir/"config.json"
     daemon = json.loads(daemonfile.read_text())
     daemon["app"]["instance_capacity"] = cfg["satellites"]

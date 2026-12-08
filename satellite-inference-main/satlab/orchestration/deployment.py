@@ -5,6 +5,7 @@ import socket
 import subprocess
 from pathlib import Path
 from satlab.config import ROOT, OPENSN
+from satlab.resources.limits import check_host_capacity
 from satlab.simulation.opensn_controller import run, wait, sdk_class
 from satlab.observability.metrics import record_responses
 from deploy.opensn.instance_spec import configure
@@ -21,6 +22,8 @@ def validate_host(cfg):
         subprocess.run(["docker","image","inspect",cfg["image"]],stdout=subprocess.DEVNULL,check=True)
     if cfg["gpu_mode"]=="mps" and not Path(os.environ.get("CUDA_MPS_PIPE_DIRECTORY","/nonexistent")).is_dir():
         raise ValueError("Provide the pipe directory of the running MPS service")
+    if cfg.get("satellite_limits"):
+        check_host_capacity(cfg["satellite_limits"], cfg.get("resource_policy", "warn"))
 
 def worker_pattern(n):
     return rf"python([0-9.]*)? -u (-m satlab[.]inference[.]worker|/app/worker[.]py) {n}$"
@@ -38,8 +41,9 @@ def start_workers(controller):
     for n,name in names.items():
         live = run("docker","exec",name,"pgrep","-f",worker_pattern(n),check=False)
         if live: continue
-        env = dict(PYTHONPATH="/app", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
-                   OPENBLAS_NUM_THREADS="1", HF_HUB_OFFLINE="1", HF_HOME="/tmp/hf", HOME="/tmp", CUDA_MODULE_LOADING="LAZY",
+        threads = str(CFG.get("satellite_limits", {}).get(str(n), {}).get("cpu_threads", 1))
+        env = dict(PYTHONPATH="/app", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", OMP_NUM_THREADS=threads, MKL_NUM_THREADS=threads,
+                   OPENBLAS_NUM_THREADS=threads, SATLAB_CPU_THREADS=threads, HF_HUB_OFFLINE="1", HF_HOME="/tmp/hf", HOME="/tmp", CUDA_MODULE_LOADING="LAZY",
                    TOKENIZERS_PARALLELISM="false", TRITON_CACHE_DIR="/state/triton-cache", PYTORCH_ALLOC_CONF="expandable_segments:False")
         if CFG["reuse_wsl_runtime"]:
             env.update(CUDA_VISIBLE_DEVICES=CFG["gpus"][n-1], LD_LIBRARY_PATH="/usr/lib/wsl/lib")
@@ -82,8 +86,11 @@ def status(controller):
                 stage_order=CFG.get("stage_order",NODES), roles=CFG.get("roles"),
                 moe=CFG.get("moe"), nodes={},links={})
     for n,name in names.items():
+        host_cfg = json.loads(run("docker","inspect","-f","{{json .HostConfig}}",name))
         result["nodes"][n]=dict(container=name,pid=run("docker","inspect","-f","{{.State.Pid}}",name),
-            worker=run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False))
+            worker=run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False),
+            resources=dict(cpu_quota=host_cfg.get("CpuQuota"),cpu_period=host_cfg.get("CpuPeriod"),
+                           memory=host_cfg.get("Memory"),cpuset_cpus=host_cfg.get("CpusetCpus")))
     for edge,row in links.items():
         result["links"][str(edge)]=[run("tc","-s","qdisc","show","dev",row["link_id"]+s) for s in ["-0","-1"]]
     return result

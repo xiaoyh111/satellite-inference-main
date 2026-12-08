@@ -54,6 +54,7 @@ def geometry(a,b):
 
 def from_positions(cfg, positions):
     switch = tuple(cfg["switch_link"])
+    resolved_links = cfg.get("resolved_links", {})
     retained = set()
     for t,coords in positions:
         links = []
@@ -63,7 +64,15 @@ def from_positions(cfg, positions):
             limit = cfg["switch_acquire_km"] if edge==switch else cfg["acquire_km"]
             if visible and km <= limit + (cfg["hysteresis_km"] if edge in retained else 0):
                 retained.add(edge)
-                links.append(dict(nodes=edge, km=km, one_way_ms=1000*km/C_KM_S, rate_mbps_each_direction=cfg["link_mbps"]))
+                spec = resolved_links.get(f"{a}-{b}")
+                if spec is not None:
+                    rate = spec["link_mbps"]
+                    one_way_ms = (spec["delay_ms"] if spec["delay_mode"] == "fixed"
+                                  else 1000 * km / C_KM_S + spec["extra_delay_ms"])
+                else:
+                    rate = cfg["link_mbps"]
+                    one_way_ms = 1000 * km / C_KM_S
+                links.append(dict(nodes=edge, km=km, one_way_ms=one_way_ms, rate_mbps_each_direction=rate))
             else:
                 retained.discard(edge)
         yield dict(t_s=t, links=links)

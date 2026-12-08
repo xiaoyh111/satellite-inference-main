@@ -9,6 +9,8 @@
 #   .\satellite-inference-main\scripts\satlab.ps1 moe-plan        print the 9-sat MoE plan
 #   .\satellite-inference-main\scripts\satlab.ps1 moe-run         T1-12 MoE run + verify + metrics
 #   .\satellite-inference-main\scripts\satlab.ps1 moe-dynamic     T2-12 dynamic MoE run + verify + metrics
+#   .\satellite-inference-main\scripts\satlab.ps1 moe-hetero      heterogeneous 9-sat MoE run + verify + metrics
+#   .\satellite-inference-main\scripts\satlab.ps1 rebuild-opensn  rebuild OpenSN NodeDaemon with Go overlay hooks
 #   .\satellite-inference-main\scripts\satlab.ps1 status | down
 #   .\satellite-inference-main\scripts\satlab.ps1 shell           open a WSL shell in the project directory
 #   .\satellite-inference-main\scripts\satlab.ps1 wsl "<command>" run an arbitrary command in the project directory
@@ -26,6 +28,7 @@ $ProjectDir = '/home/satlab/satellite-inference'
 $Config     = 'examples/local-rtx4060-qwen3-7sat/experiment.yaml'
 $MoeConfig  = 'examples/local-rtx4060-moe-9sat-ep/experiment.yaml'
 $MoeDynamic = 'examples/local-rtx4060-moe-9sat-ep/experiment-dynamic.yaml'
+$MoeHetero  = 'examples/local-rtx4060-moe-9sat-ep/experiment-hetero.yaml'
 
 function ConvertTo-WslPath {
     param([string]$Path)
@@ -126,6 +129,29 @@ run_dir="runtime/runs/`$(cat runtime/active-run)"
 ./satctl verify "`$run_dir"
 echo '--- metrics.json ---'
 cat "`$run_dir/metrics.json"
+"@
+    }
+    'moe-hetero' {
+        Invoke-Satlab @"
+set -e
+cd $ProjectDir
+sudo ./satctl run --config $MoeHetero
+run_dir="runtime/runs/`$(cat runtime/active-run)"
+./satctl verify "`$run_dir"
+echo '--- metrics.json ---'
+cat "`$run_dir/metrics.json"
+echo '--- resource-map.json ---'
+cat "`$run_dir/resource-map.json"
+echo '--- status ---'
+sudo ./satctl status
+"@
+    }
+    'rebuild-opensn' {
+        Invoke-Satlab @"
+set -e
+cd $ProjectDir
+sudo ./satctl down || true
+bash deploy/opensn/install.sh
 "@
     }
     'status' { Invoke-Satlab "cd $ProjectDir && sudo ./satctl status" }

@@ -3,6 +3,11 @@ import json
 from pathlib import Path
 from satlab.models.registry import adapter_type
 from satlab.resources.devices import selectors, validate_mode
+from satlab.resources.limits import (
+    RESOURCE_POLICIES,
+    resolve_link_limits,
+    resolve_satellite_limits,
+)
 from satlab.resources.nodes import integer, number, satellite_count
 from satlab.simulation.orbits import make_orbits
 from satlab.simulation.topology import make_edges, endpoint_pair
@@ -66,7 +71,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","switch_link","acquire_km","switch_acquire_km","hysteresis_km","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","switch_link","acquire_km","switch_acquire_km","hysteresis_km","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -189,19 +194,26 @@ def resolve(raw, directory, *, plan=True):
             if epoch.utcoffset()!=timedelta(0): raise ValueError("epoch_utc must specify UTC")
         if cfg.get("orbit_elements","auto")!="auto": raise ValueError("Choose orbit_elements or an external orbit_source")
         elements=None
+    for key,default in [("link_mbps",100),("acquire_km",1650),("switch_acquire_km",1100),("hysteresis_km",50)]:
+        cfg[key]=number(cfg.get(key,default),key,0 if key=="hysteresis_km" else 0.000001)
+    policy = cfg.get("resource_policy", "warn")
+    if policy not in RESOURCE_POLICIES:
+        raise ValueError(f"resource_policy must be one of {RESOURCE_POLICIES}")
+    satellite_limits = resolve_satellite_limits(cfg, n)
+    resolved_links = resolve_link_limits(cfg, edges, satellite_limits)
     for key in ("gpu_pool","topology","delay_us","return_delay_us"):
         cfg.pop(key,None)
     cfg.update(satellites=n, stage_count=stage_count, layers=layers, stage_order=stage_order,
                pipeline_nodes=pipeline_nodes, roles=roles, gpus=devices, edges=edges,
-               orbit_elements=elements, switch_link=list(cut))
+               orbit_elements=elements, switch_link=list(cut),
+               resource_policy=policy, satellite_limits=satellite_limits,
+               resolved_links=resolved_links)
     if moe is not None:
         cfg["moe"] = moe
     else:
         cfg.pop("moe", None)
     for key,default,minimum in [("max_active",2,1),("max_pending",32,0),("max_context",512,2)]:
         cfg[key]=integer(cfg.get(key,default),key,minimum)
-    for key,default in [("link_mbps",100),("acquire_km",1650),("switch_acquire_km",1100),("hysteresis_km",50)]:
-        cfg[key]=number(cfg.get(key,default),key,0 if key=="hysteresis_km" else 0.000001)
     cfg["gpu_mode"] = validate_mode(cfg)
     if cfg.get("dtype") not in ("bfloat16","float16","float32"):
         raise ValueError("Unsupported activation dtype")

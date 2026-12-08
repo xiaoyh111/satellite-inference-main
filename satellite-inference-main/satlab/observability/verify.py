@@ -2,9 +2,10 @@
 from collections import Counter
 from itertools import zip_longest
 import json
-from math import isclose
+from math import ceil, isclose
 from pathlib import Path
 
+from satlab.resources.limits import parse_cpuset_ids
 from satlab.simulation.replay import link_state
 
 
@@ -71,6 +72,41 @@ def verify(directory: Path):
         check(event.get("expert") == row["expert"], f"expert index differs for S{node}")
         check(event.get("gateway") == row["gateway"], f"expert gateway differs for S{node}")
         check(event.get("join") == row["join"], f"expert join differs for S{node}")
+
+    res_map_path = directory / "resource-map.json"
+    if res_map_path.is_file():
+        res_map = json.loads(res_map_path.read_text())
+        for node, expected in ((int(k[1:]), v) for k, v in res_map.items() if k.startswith("S") and k[1:].isdigit()):
+            actual = ready.get(node, {}).get("resources")
+            if not isinstance(actual, dict) or "memory_byte_int" not in expected:
+                continue
+            check(actual.get("memory_max_bytes") == expected["memory_byte_int"],
+                  f"memory limit differs for S{node}: {actual.get('memory_max_bytes')} != {expected['memory_byte_int']}")
+            check(actual.get("cpu_period_us") == expected["cpu_period_us"],
+                  f"cpu period differs for S{node}: {actual.get('cpu_period_us')} != {expected['cpu_period_us']}")
+            # Docker's systemd cgroup v2 driver converts CpuQuota/CpuPeriod to an integer percentage
+            # rounded up to 1%, so cpu.max can be up to period/100 microseconds above CpuQuota.
+            quota = actual.get("cpu_quota_us")
+            period = expected["cpu_period_us"]
+            min_quota = expected["cpu_quota_us"]
+            max_quota = min_quota + max(1, (period + 99) // 100)
+            check(isinstance(quota, int) and min_quota <= quota <= max_quota,
+                  f"cpu quota differs for S{node}: {quota} not in [{min_quota}, {max_quota}]")
+            check(actual.get("cpu_threads") == expected["cpu_threads"],
+                  f"cpu threads differs for S{node}: {actual.get('cpu_threads')} != {expected['cpu_threads']}")
+            cpuset_spec = expected.get("cpuset", "auto")
+            effective = actual.get("cpuset_effective")
+            if cpuset_spec == "unpinned":
+                check(bool(effective), f"empty cpuset_effective for unpinned S{node}")
+            elif cpuset_spec == "auto":
+                check(bool(effective), f"missing cpuset_effective for S{node}")
+                expected_cores = max(1, ceil(expected["nano_cpu_int"] / 1_000_000_000))
+                actual_cores = len(parse_cpuset_ids(effective))
+                check(actual_cores == expected_cores,
+                      f"auto cpuset core count differs for S{node}: {effective}")
+            else:
+                check(bool(effective) and parse_cpuset_ids(effective) == parse_cpuset_ids(cpuset_spec),
+                      f"cpuset differs for S{node}: {effective} != {cpuset_spec}")
 
     expected_forward, expected_route, expected_combine = Counter(), Counter(), Counter()
     request_ids = set()

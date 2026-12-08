@@ -68,8 +68,15 @@ class OpenSNController:
         self.state = state
         self.nodes = list(range(1, cfg["satellites"]+1))
         self.edges = {(a,b): us for a,b,us in cfg["edges"]}
+        self.link_specs = cfg.get("resolved_links", {})
         self.edge_index = {edge: i for i,edge in enumerate(sorted(self.edges))}
         self.operator = None
+
+    def edge_defaults(self, edge):
+        spec = self.link_specs.get(f"{edge[0]}-{edge[1]}")
+        if spec is not None:
+            return spec["init_delay_us"], spec["link_mbps"]
+        return self.edges[edge], self.cfg["link_mbps"]
 
     def close(self):
         if self.operator is not None:
@@ -148,7 +155,7 @@ class OpenSNController:
                 run("docker","exec",names[n],"ip","addr","replace",self.subnet(edge,n)+"/30","dev",dev)
                 run("docker","exec",names[n],"sysctl","-qw",f"net.ipv4.conf.{dev}.rp_filter=0")
             bridge_filter(dev)
-        active = {e:(d,self.cfg["link_mbps"]) for e,d in self.edges.items()}
+        active = {e: self.edge_defaults(e) for e in self.edges}
         for e,v in active.items(): self.set_edge(links[e],None,v)
         install_routes(names, active, self.subnet, bus)
         self.save_active(active)

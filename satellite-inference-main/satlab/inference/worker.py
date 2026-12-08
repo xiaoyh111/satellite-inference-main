@@ -14,6 +14,37 @@ from .scheduler import Scheduler
 from .transport import PORT, frame, ip, send_frame
 
 
+def read_cgroup_resources(cpu_threads):
+    """Read cgroup v2 CPU, memory, and cpuset limits visible inside the container."""
+    quota_us = period_us = mem_bytes = None
+    cpuset = None
+    cpu_max = Path("/sys/fs/cgroup/cpu.max")
+    if cpu_max.is_file():
+        parts = cpu_max.read_text().strip().split()
+        if len(parts) == 2:
+            if parts[0].isdigit():
+                quota_us = int(parts[0])
+            if parts[1].isdigit():
+                period_us = int(parts[1])
+    mem_max = Path("/sys/fs/cgroup/memory.max")
+    if mem_max.is_file():
+        raw = mem_max.read_text().strip()
+        if raw.isdigit():
+            mem_bytes = int(raw)
+    cpuset_file = Path("/sys/fs/cgroup/cpuset.cpus.effective")
+    if cpuset_file.is_file():
+        raw = cpuset_file.read_text().strip()
+        if raw:
+            cpuset = raw
+    return {
+        "cpu_quota_us": quota_us,
+        "cpu_period_us": period_us,
+        "memory_max_bytes": mem_bytes,
+        "cpuset_effective": cpuset,
+        "cpu_threads": cpu_threads,
+    }
+
+
 class Worker:
     def __init__(self, node, state):
         self.state = state
@@ -292,12 +323,13 @@ class Worker:
                  gateway=self.cfg.get("moe", {}).get("gateway"),
                  join=self.cfg.get("moe", {}).get("join"),
                  gpu=torch.cuda.get_device_name(), peer=peer,
-                 torch=torch.__version__, weight_bytes=torch.cuda.memory_allocated())
+                 torch=torch.__version__, weight_bytes=torch.cuda.memory_allocated(),
+                 resources=read_cgroup_resources(int(os.environ.get("SATLAB_CPU_THREADS", "1"))))
         Path("/tmp/satellite.ready").write_text(str(os.getpid()))
         async with listener:
             await listener.serve_forever()
 
 
 if __name__ == "__main__":
-    torch.set_num_threads(1)
+    torch.set_num_threads(int(os.environ.get("SATLAB_CPU_THREADS", "1")))
     asyncio.run(Worker(int(sys.argv[1]), Path("/state")).serve())

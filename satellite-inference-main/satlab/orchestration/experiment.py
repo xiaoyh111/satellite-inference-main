@@ -207,5 +207,5 @@ def execute(args, cfg=None):
                     if edge not in ctrl.edges: raise ValueError(f"Unknown link {edge}")
                     active = ctrl.current()
                     if cmd == "cut": active.pop(edge,None)
-                    else: active[edge]=(ctrl.edges[edge],ctrl.cfg["link_mbps"])
+                    else: active[edge] = ctrl.edge_defaults(edge)
                     ctrl.apply(active,args.hold_ms)

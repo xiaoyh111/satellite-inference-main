@@ -1,0 +1,58 @@
+extends: experiment.yaml
+resource_policy: forbid
+node_limits:
+  "1":
+    nano_cpu: "2G"
+    memory_byte: "2G"
+    link_mbps: 200
+    extra_delay_ms: 0.0
+  "2":
+    nano_cpu: "2G"
+    memory_byte: "2G"
+    link_mbps: 200
+    extra_delay_ms: 0.0
+  "3":
+    nano_cpu: "1G"
+    memory_byte: "1536M"
+    link_mbps: 150
+    extra_delay_ms: 0.5
+  "4":
+    nano_cpu: "1G"
+    memory_byte: "1G"
+    link_mbps: 120
+    extra_delay_ms: 0.5
+  "5":
+    nano_cpu: "500M"
+    memory_byte: "1G"
+    link_mbps: 50
+    extra_delay_ms: 2.0
+  "6":
+    nano_cpu: "500M"
+    memory_byte: "1G"
+    link_mbps: 40
+    extra_delay_ms: 3.0
+  "7":
+    nano_cpu: "2G"
+    memory_byte: "2G"
+    link_mbps: 200
+    extra_delay_ms: 0.0
+  "8":
+    nano_cpu: "1G"
+    memory_byte: "1536M"
+    link_mbps: 100
+    extra_delay_ms: 0.5
+  "9":
+    nano_cpu: "1G"
+    memory_byte: "1536M"
+    link_mbps: 100
+    extra_delay_ms: 0.5
+link_limits:
+  "3-7":
+    link_mbps: 200
+    extra_delay_ms: 0.0
+  "5-7":
+    link_mbps: 50
+    delay_ms: 8.0
+  "6-7":
+    link_mbps: 40
+    extra_delay_ms: 6.0
