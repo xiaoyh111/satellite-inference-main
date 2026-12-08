@@ -17,6 +17,7 @@
 | [opensn-analysis.md](opensn-analysis.md) | 第三方仿真框架 OpenSN 的原理、作用与使用方法 |
 | [moe-expert-parallel-plan.md](moe-expert-parallel-plan.md) | 九星 MoE 专家并行的规划与演进记录 |
 | [network-routing-and-moe-router.md](network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
+| [shared-gpu-distributed-inference.md](shared-gpu-distributed-inference.md) | 单张共享 GPU 下多容器模型切分、通信接力与并行推理原理 |
 
 ## 不属于这里的
 
