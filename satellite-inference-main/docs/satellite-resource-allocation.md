@@ -735,15 +735,17 @@ MIG（Multi-Instance GPU，多实例 GPU）是硬件级切分。它把一张支�
 
 | 文件 | 作用 |
 | --- | --- |
-| [satlab/config.py](../satlab/config.py) | 卫星数、GPU、`container_limits`、模型路径解析 |
+| [satlab/config.py](../satlab/config.py) | 卫星数、GPU、`container_limits`、`node_limits`、`link_limits`、模型路径解析 |
+| [satlab/resources/limits.py](../satlab/resources/limits.py) | 逐星计算/主存与逐链路带宽/延时异构解析及容量校验 |
 | [satlab/resources/devices.py](../satlab/resources/devices.py) | `gpu_pool`/`gpus` 选择与 `gpu_mode` 校验 |
-| [satlab/resources/placement.py](../satlab/resources/placement.py) | S→GPU 资源映射 |
+| [satlab/resources/placement.py](../satlab/resources/placement.py) | S→GPU 及逐星计算/主存/网络资源映射 |
 | [satlab/orchestration/experiment.py](../satlab/orchestration/experiment.py) | 冻结、run 目录、provision |
-| [deploy/opensn/instance_spec.py](../deploy/opensn/instance_spec.py) | 挂载、`satellite.json`、GPU hook、capacity |
+| [deploy/opensn/instance_spec.py](../deploy/opensn/instance_spec.py) | 挂载、`satellite.json`、GPU/资源覆盖 hook、capacity |
 | [satlab/simulation/opensn_controller.py](../satlab/simulation/opensn_controller.py) | `emulation/update`、topology、容器启动 |
 | [instance_module.go](../third_party/opensn/daemon/pkg/module/instance_module.go) | Docker cgroup/cpuset 实际创建 |
 | [emulate_handler.go](../third_party/opensn/daemon/pkg/handler/emulate_handler.go) | CPU/内存字符串解析 |
 | [deployment.py](../satlab/orchestration/deployment.py) | worker 环境、`CUDA_VISIBLE_DEVICES`、启动 |
 | [node_profiles.yaml](../examples/local-rtx4060-moe-9sat-ep/node_profiles.yaml) | 规划用节点性能/显存预算 |
+| [satellite-resource-heterogeneity-changes.md](satellite-resource-heterogeneity-changes.md) | 卫星计算/主存/网络异构改造说明与实测记录 |
 | [configuration.md](configuration.md) | 配置字段总览 |
 | [architecture.md](architecture.md) | 系统架构与数据流 |
