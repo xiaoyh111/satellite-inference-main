@@ -16,6 +16,7 @@ T1-12 静态；T2-12 在约 100 秒断开 S3–S7（A→J），A→J 变 3 跳�
 | --- | --- |
 | `experiment.yaml` | T1-12 静态拓扑主实验 |
 | `experiment-dynamic.yaml` | T2-12 动态拓扑；S3–S7 在约 100 秒断开 |
+| `experiment-hetero.yaml` | 九星 CPU/主存/网络带宽与延时异构对照实验（单张共享 GPU） |
 | `constellation.yaml` / `constellation-dynamic.yaml` | T1/T2 轨道与 12 条边 |
 | `requests.jsonl` / `requests-switch.jsonl` | 3 条短请求 / 加一条 95 秒到达的长请求 |
 | `node_profiles.yaml` | 合成规划参数，S3/S4–S6 单独覆盖 |

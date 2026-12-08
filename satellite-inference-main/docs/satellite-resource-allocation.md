@@ -2,7 +2,7 @@
 
 本文分析当前实现如何把“卫星数量”变成容器数量，以及每个容器实际拿到哪些 CPU（Central Processing Unit，中央处理器）、内存、GPU（Graphics Processing Unit，图形处理器）、存储和网络资源。
 
-结论先说：**卫星数量决定容器数量；CPU 和主存按全局 `container_limits` 平均分配；GPU 按 `gpu_pool`/`gpus` 逐星选择；存储主要是共享只读挂载，不是每容器独立配额；网络是 OpenSN 链路级限速，不是容器级带宽配额。**
+结论先说：**卫星数量决定容器数量；CPU、主存和网络链路带宽/延时支持通过 `node_limits`、`link_limits` 与 `resource_policy` 做逐星和逐边异构配置（未配置时回落到全局 `container_limits` 与 `link_mbps`）；GPU 统一保持单卡共享；存储主要是共享只读挂载，不是每容器独立配额。**
 
 > **本机硬件限制与项目决策（GPU 不做异构）**
 >
@@ -521,16 +521,23 @@ gpu_pool: ["0"]
 
 | 资源 | 当前能不能按卫星不同 | 说明 |
 | --- | --- | --- |
-| CPU | **不能，但可以改** | 现在是所有卫星共用一个 `container_limits` |
-| 内存 | **不能，但可以改** | 同上，且限制的是宿主内存，不是显存 |
+| CPU | **可以** | 全局默认 `container_limits` + `node_limits[id].{nano_cpu,cpuset,cpu_threads}` 通过 OpenSN Go 钩子逐星覆写 cgroup |
+| 内存 | **可以** | `node_limits[id].memory_byte` 逐星覆写容器宿主内存上限，非显存 |
+| 网络带宽与延时 | **可以** | 支持 `node_limits[id].{link_mbps,extra_delay_ms}` 与 `link_limits["A-B"].{link_mbps,extra_delay_ms,delay_ms}` |
 | 用哪张 GPU | **可以（多卡时）** | `gpus` 按卫星顺序写，本机单卡下所有星共享 GPU 0 |
 | 每颗星多张 GPU | **不能，需要改** | 现在 `GPUs` 的每个值是单个 GPU |
 | 显存与 GPU 算力异构 | **本机不可能** | 仅 MIG 可硬切分；本机无 MIG/MPS 条件，**本项目明确不做 GPU 资源异构** |
 | 存储 | **不能按容器配额** | 目前是共享只读模型 + 共享 `/state` |
 
-#### CPU 和内存：需要“逐实例覆盖”
+#### CPU、内存与网络：已通过“逐实例覆盖”落地
 
-当前 OpenSN 的 `AddTopologyHandler` 会给每个实例使用**类型级** `ResourceLimit`：
+当前平台已按上述**做法 A** 完成落地：
+
+- **解析与容量准入**：`satlab/resources/limits.py` 解析 `node_limits`、`link_limits` 与 `resource_policy`（`allow` / `warn` / `forbid`），并在 `deploy/opensn/instance_spec.py` 中按 `auto` / `unpinned` / 显式核心列表生成每星 `CPUQuota`、`MemoryByte`、`Cpuset` 与 `CpusetOverride` 写入 `satellite.json`。
+- **Go 钩子覆写与线程同步**：`GO_HOOK` 按卫星标签将逐星资源写入容器 `hostConfig.Resources`，`satlab/orchestration/deployment.py` 与 `satlab/inference/worker.py` 同步设置进程线程数并上报容器 `cgroup v2` 实际生效值，由 `satlab/observability/verify.py` 离线核验。
+- **链路异构**：`satlab/simulation/topology.py` 与 `OpenSNController` 支持逐边差异化带宽与固定/叠加延时（见示例 `examples/local-rtx4060-moe-9sat-ep/experiment-hetero.yaml`）。
+
+以下保留该设计决策的背景对比：OpenSN 上游的 `AddTopologyHandler` 会给每个实例使用**类型级** `ResourceLimit`：
 
 ```go
 Resource: typeConfig.ResourceLimit
