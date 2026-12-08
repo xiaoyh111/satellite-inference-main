@@ -14,7 +14,7 @@
 - **涉及文件**：
   1. `satlab/simulation/orbits.py`：新增 `state_vector()`（同时输出三维位置与速度）与 `make_cylindrical_orbits()`（支持极轨/Walker 参数 $N_x, N_y, F, H, i$ 及 RAAN（Right Ascension of the Ascending Node，升交点赤经）跨度）；
   2. `satlab/simulation/topology.py`：新增 `topology: cylindrical_grid`（支持反向轨道接缝 `seam: true`），并在 `from_positions()` 中增加可选的 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）LoS（Line-of-Sight，视距）角速率过滤 `max_los_angular_rate_rad_s` 与基于确定性哈希种子的空间天气存活过滤 `space_weather_survival_prob`；
-  3. `satlab/planning/strategies/spacemoe.py`（**新增**）：实现环向子网划分、中心网关定位、期望路径时延计算、定理 1 排序放置、三组基准（`RandPlace`、`RandIntra`、`RandIntra-CG`）、$\mathcal{O}(I K)$ DP（Dynamic Programming，动态规划）代理层时延精确计算，以及可选的单星多专家（论文第 VI-B 节公式 43）扩展模式；
+  3. `satlab/planning/strategies/spacemoe.py`（**新增**）：实现环向子网划分、中心网关定位、期望路径时延计算、定理 1 排序放置、三组基准（`RandPlace`、`RandIntra`、`RandIntra-CG`）以及 $\mathcal{O}(I K)$ DP（Dynamic Programming，动态规划）代理层时延精确计算（本轮明确不包含单星多专家 $N_E \ge 2$ 扩展）；
   4. `tools/eval_spacemoe_constellation.py`（**新增**）：大规模星座（如 $33 \times 32 = 1056$ 星 × 200 时间槽）离线评估与四维参数扫描工具；
   5. `tests/spacemoe/check_spacemoe_math.py` 与 `tests/spacemoe/check_cylindrical_topology.py`（**新增**）：无 GPU（Graphics Processing Unit，图形处理器）离线单元测试（穷举全部 $I!$ 排列数值验证引理 1、引理 2 与定理 1 全局最优性；校验圆柱网格度数、极区角速率断链与轨迹确定性哈希）。
 
@@ -58,17 +58,9 @@
 
 ---
 
-## 3. 开始编码前需确认的关键决策
+## 3. 已锁定的边界与待选定项
 
-在正式修改 `satellite-inference-main/` 源码前，建议先确认以下 4 个范围选项：
-
-1. **实施范围组合（Phase 选择）**：
-   - **方案 A（推荐起步：Phase 1 + Phase 2）**：实现完整圆柱网格与角速率/空间天气拓扑模型 + SpaceMoE 四策略求解器 + 1056 星论文复现评估器 + `role: "relay"` 零显存中继星 + 单层拆分真实 OpenSN 容器端到端实跑（既能完整复现论文千星实验，又能在真实容器中跑出 20 星圆柱网格的实测收益，改动干净且风险极低）；
-   - **方案 B（全量一步到位：Phase 1 + Phase 2 + Phase 3）**：在方案 A 基础上，额外改造 `worker.py` 与 `qwen3_moe.py` 支持 `gateway_join` 多层环向子网连续拆分；
-   - **方案 C（仅规划与仿真：只做 Phase 1）**：先只实现规划算法与千星拓扑仿真评估，暂不改动容器部署与运行时。
-2. **专家激活概率来源**：
-   - 真实容器实验使用 `tools/profile_moe_activations.py` 在 WSL 内对 `Huihui-MoE-1B-A0.6B-SFT` 预跑校准集得到的真实经验概率 $P_{\ell, i}$；千星 32 层 × 8 专家实验支持导入校准 JSON（JavaScript Object Notation，JavaScript 对象表示法）文件或使用可配置偏斜度的 PPSWOR（Probability Proportional to Size Without Replacement，按大小成比例无放回抽样）/ Zipf 分布——是否符合预期？
-3. **空间链路物理模型的开关方式**：
-   - 将论文的 LoS 角速率门限 $\dot{\theta}_\delta$ 与空间天气存活率 $P^{\text{sw}}$ 设计为 `network.yaml` 的**可选增强字段**（新 SpaceMoE 示例默认开启，旧 7 星/9 星示例未填时不启用以保持既有轨迹哈希不变）——是否认可？
-4. **单星多专家扩展（论文第 VI-B 节，$N_E \ge 2$）**：
-   - 是否需要在 `spacemoe.py` 与千星评估器中一并实现公式 (43) 的单星多专家（传播受限槽位填充 vs 计算受限分散放置）对比选项？
+- **已锁定边界**：**不加入单星多专家扩展（$N_E \ge 2$）**，严格实现单星单专家 / 单网关 + 纯中继卫星（`role: "relay"`）的标准 SpaceMoE 架构。
+- **待最终拍板的两项选择**（详见 [`05-model-selection-and-capacity.md`](05-model-selection-and-capacity.md)）：
+  1. **实跑 Top-2 少层数模型选择**：是否新增 `MixtralForCausalLM` 适配器并采用 **`Isotonic/TinyMixtral-4x248M-MoE`（12 层、4 专家、Top-2、1.40 GB）**（或同时支持 **`FlameF0X/TinyMoE-100m-2x8-ultrachat`（10 层、8 专家、Top-2、0.20 GB）**），同时保留现有 `Huihui-MoE-1B-A0.6B-SFT` 兼容？
+  2. **实施阶段深度**：先推进到 **Phase 1 + Phase 2**（单层拆分 + 48–64 星真实圆柱网格容器实跑 + 1056 星离线消融复现），还是一并包含 **Phase 3**（`gateway_join` 多层环向子网连续拆分）？
