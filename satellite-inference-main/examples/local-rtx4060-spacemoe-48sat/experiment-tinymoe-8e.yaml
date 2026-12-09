@@ -5,11 +5,13 @@ components:
   constellation: constellation.yaml
   network: network.yaml
   workload: workload.yaml
-trace_window_s: 60
+# Cold start pushes warm decode to ~70-100 s after the workload origin; replay holds the
+# last snapshot after the window ends, so the window must cover the whole run.
+trace_window_s: 180
 trace_step_s: 5
 partition:
   strategy: spacemoe
-  window_s: 60
+  window_s: 180
   step_s: 5
   outage_penalty_ms: 500
   placement_seed: 42
