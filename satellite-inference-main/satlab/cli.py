@@ -22,7 +22,11 @@ def parse():
         p=sub.add_parser(cmd)
         options(p)
         if cmd in ("plan","up","run"):
-            p.add_argument("--strategy",choices=("manual","balanced","evaluate","profiled","orbit_aware"),help="override the research partition strategy")
+            p.add_argument(
+                "--strategy",
+                choices=("manual","balanced","evaluate","profiled","orbit_aware","spacemoe","rand_intra_cg","rand_intra","rand_place"),
+                help="override the research partition strategy",
+            )
         if cmd=="configure": p.add_argument("--out",required=True,type=Path)
         if cmd=="orbit":
             p.add_argument("--duration",type=int,default=1800)

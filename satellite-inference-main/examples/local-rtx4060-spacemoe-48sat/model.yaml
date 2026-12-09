@@ -1,0 +1,2 @@
+model_path: ../../models/TinyMixtral-4x248M-MoE
+dtype: bfloat16

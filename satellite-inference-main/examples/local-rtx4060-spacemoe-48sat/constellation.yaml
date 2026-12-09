@@ -1,0 +1,10 @@
+# 48-satellite polar LEO cylindrical mesh (8 planes x 6 satellites/plane, OneWeb-class 1200 km polar orbit, with seam)
+constellation_grid:
+  planes: 8
+  sats_per_plane: 6
+  phasing: 1
+  altitude_km: 1200.0
+  inclination_deg: 87.9
+  raan_span_deg: 360.0
+  seam: true
+topology: cylindrical_grid

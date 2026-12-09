@@ -1,0 +1,4 @@
+requests_file: requests.jsonl
+max_active: 1
+max_pending: 16
+max_new_tokens: 16
