@@ -1,6 +1,6 @@
 import json
 import math
-from .orbits import position, tle_positions
+from .orbits import position, state_vector, tle_positions, tle_states
 from .topology import from_positions
 
 def finite(value):
@@ -39,21 +39,54 @@ def external(cfg, source, duration):
         raise ValueError("Input ends before the requested window")
 
 
+def _with_finite_diff_velocities(rows):
+    items = list(rows)
+    count = len(items)
+    for idx, (t, coords) in enumerate(items):
+        if count < 2:
+            vels = [(0.0, 0.0, 0.0) for _ in coords]
+        elif idx == 0:
+            t1, c1 = items[1]
+            dt = t1 - t
+            vels = [tuple((b - a) / dt for a, b in zip(p0, p1)) for p0, p1 in zip(coords, c1)]
+        elif idx == count - 1:
+            t0, c0 = items[idx - 1]
+            dt = t - t0
+            vels = [tuple((b - a) / dt for a, b in zip(p0, p1)) for p0, p1 in zip(c0, coords)]
+        else:
+            t0, c0 = items[idx - 1]
+            t1, c1 = items[idx + 1]
+            dt = t1 - t0
+            vels = [tuple((b - a) / dt for a, b in zip(p0, p1)) for p0, p1 in zip(c0, c1)]
+        yield t, coords, vels
+
+
 def snapshots(cfg, duration, step):
-    if type(duration) is not int or duration<0 or type(step) is not int or step<1:
+    if type(duration) is not int or duration<0 or type(step) is not int or type(step) is bool or step<1:
         raise ValueError("Expected nonnegative integer duration and positive integer step")
+    need_vel = (cfg.get("max_los_angular_rate_rad_s") is not None
+                or cfg.get("max_los_angular_rate_deg_s") is not None)
     source = cfg.get("orbit_source")
     if source and source['kind'] == 'tle':
-        yield from from_positions(cfg, tle_positions(source, cfg['satellites'], range(0, duration+1, step)))
+        gen = (tle_states(source, cfg['satellites'], range(0, duration+1, step)) if need_vel
+               else tle_positions(source, cfg['satellites'], range(0, duration+1, step)))
+        yield from from_positions(cfg, gen)
         return
     if source:
         rows = external(cfg,source,duration)
         if source["kind"]=="link_trace":
             yield from rows
         else:
-            yield from from_positions(cfg,rows)
+            yield from from_positions(cfg, _with_finite_diff_velocities(rows) if need_vel else rows)
         return
     times = range(0,duration+1,step)
+    if need_vel:
+        states = []
+        for t in times:
+            pairs = [state_vector(o, t) for o in cfg["orbit_elements"]]
+            states.append((t, [p for p, _ in pairs], [v for _, v in pairs]))
+        yield from from_positions(cfg, states)
+        return
     positions = ((t,[position(o,t) for o in cfg["orbit_elements"]]) for t in times)
     yield from from_positions(cfg, positions)
 

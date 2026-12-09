@@ -1,5 +1,6 @@
 """Load component configuration files and resolve an experiment for deployment."""
 import json
+import math
 from pathlib import Path
 from satlab.models.registry import adapter_type
 from satlab.resources.devices import selectors, validate_mode
@@ -9,7 +10,7 @@ from satlab.resources.limits import (
     resolve_satellite_limits,
 )
 from satlab.resources.nodes import integer, number, satellite_count
-from satlab.simulation.orbits import make_orbits
+from satlab.simulation.orbits import make_orbits, parse_constellation_grid
 from satlab.simulation.topology import make_edges, endpoint_pair
 
 APP = Path(__file__).resolve().parent
@@ -32,7 +33,7 @@ def merge(base, values):
     result = dict(base)
     if "gpus" in values: result.pop("gpu_pool", None)
     if "gpu_pool" in values: result.pop("gpus", None)
-    if values.get("topology") in ("ring", "ring_chord"): result.pop("edges", None)
+    if values.get("topology") in ("ring", "ring_chord", "cylindrical_grid"): result.pop("edges", None)
     for key, value in values.items():
         if isinstance(value, dict) and isinstance(result.get(key), dict):
             value = merge(result[key], value)
@@ -71,12 +72,20 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","switch_link","acquire_km","switch_acquire_km","hysteresis_km","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","node_limits","link_limits","resource_policy","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
+    grid = None
+    if cfg.get("constellation_grid") is not None:
+        grid = parse_constellation_grid(cfg["constellation_grid"])
+        cfg["constellation_grid"] = grid
     counts = cfg.get("layers")
-    n = satellite_count(cfg.get("satellites", len(counts) if isinstance(counts, list) else None))
+    inferred_n = (grid["planes"] * grid["sats_per_plane"] if grid is not None
+                  else (len(counts) if isinstance(counts, list) else None))
+    n = satellite_count(cfg.get("satellites", inferred_n))
+    if grid is not None and n != grid["planes"] * grid["sats_per_plane"]:
+        raise ValueError("satellite_count differs from constellation_grid planes * sats_per_plane")
     if cfg.get("host", "localhost") != "localhost":
         raise ValueError("This deployment backend supports one physical host")
     if cfg.get("routing_mode", "centralized") != "centralized":
@@ -194,8 +203,25 @@ def resolve(raw, directory, *, plan=True):
             if epoch.utcoffset()!=timedelta(0): raise ValueError("epoch_utc must specify UTC")
         if cfg.get("orbit_elements","auto")!="auto": raise ValueError("Choose orbit_elements or an external orbit_source")
         elements=None
+    if source is not None and grid is not None:
+        raise ValueError("Choose constellation_grid or an external orbit_source")
     for key,default in [("link_mbps",100),("acquire_km",1650),("switch_acquire_km",1100),("hysteresis_km",50)]:
         cfg[key]=number(cfg.get(key,default),key,0 if key=="hysteresis_km" else 0.000001)
+    if cfg.get("max_los_angular_rate_rad_s") is not None and cfg.get("max_los_angular_rate_deg_s") is not None:
+        raise ValueError("Choose max_los_angular_rate_deg_s or max_los_angular_rate_rad_s")
+    if cfg.get("max_los_angular_rate_deg_s") is not None:
+        deg_s = float(number(cfg["max_los_angular_rate_deg_s"], "max_los_angular_rate_deg_s", 1e-9))
+        cfg["max_los_angular_rate_deg_s"] = deg_s
+        cfg["max_los_angular_rate_rad_s"] = math.radians(deg_s)
+    elif cfg.get("max_los_angular_rate_rad_s") is not None:
+        cfg["max_los_angular_rate_rad_s"] = float(number(cfg["max_los_angular_rate_rad_s"], "max_los_angular_rate_rad_s", 1e-9))
+    if cfg.get("space_weather_survival_prob") is not None:
+        prob = float(number(cfg["space_weather_survival_prob"], "space_weather_survival_prob", 0.0))
+        if prob > 1.0:
+            raise ValueError("space_weather_survival_prob must be <= 1.0")
+        cfg["space_weather_survival_prob"] = prob
+    if "space_weather_seed" in cfg and cfg["space_weather_seed"] is not None:
+        cfg["space_weather_seed"] = integer(cfg["space_weather_seed"], "space_weather_seed", 0)
     policy = cfg.get("resource_policy", "warn")
     if policy not in RESOURCE_POLICIES:
         raise ValueError(f"resource_policy must be one of {RESOURCE_POLICIES}")

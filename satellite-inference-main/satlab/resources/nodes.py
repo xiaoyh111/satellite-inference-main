@@ -14,6 +14,6 @@ def number(value, name, minimum=0):
 
 def satellite_count(value):
     count = integer(value, "satellite_count", 2)
-    if count > 254:
-        raise ValueError("Satellite IDs exceed the loopback address range")
+    if count > 8192:
+        raise ValueError("Satellite IDs exceed the 10.251.0.0/16 loopback address range")
     return count
