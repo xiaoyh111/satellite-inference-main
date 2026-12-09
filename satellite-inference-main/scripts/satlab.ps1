@@ -11,6 +11,10 @@
 #   .\satellite-inference-main\scripts\satlab.ps1 moe-dynamic     T2-12 dynamic MoE run + verify + metrics
 #   .\satellite-inference-main\scripts\satlab.ps1 moe-hetero      heterogeneous 9-sat MoE run + verify + metrics
 #   .\satellite-inference-main\scripts\satlab.ps1 rebuild-opensn  rebuild OpenSN NodeDaemon with Go overlay hooks
+#   .\satellite-inference-main\scripts\satlab.ps1 spacemoe-plan [strategy]       48-sat SpaceMoE plan (default spacemoe)
+#   .\satellite-inference-main\scripts\satlab.ps1 spacemoe-run [strategy ...]     48-sat TinyMixtral matrix (default all 4)
+#   .\satellite-inference-main\scripts\satlab.ps1 spacemoe-run-8e [strategy ...]  48-sat 8-expert TinyMoE matrix
+#   .\satellite-inference-main\scripts\satlab.ps1 spacemoe-eval [args ...]        1056-sat offline evaluator
 #   .\satellite-inference-main\scripts\satlab.ps1 status | down
 #   .\satellite-inference-main\scripts\satlab.ps1 shell           open a WSL shell in the project directory
 #   .\satellite-inference-main\scripts\satlab.ps1 wsl "<command>" run an arbitrary command in the project directory
@@ -29,6 +33,8 @@ $Config     = 'examples/local-rtx4060-qwen3-7sat/experiment.yaml'
 $MoeConfig  = 'examples/local-rtx4060-moe-9sat-ep/experiment.yaml'
 $MoeDynamic = 'examples/local-rtx4060-moe-9sat-ep/experiment-dynamic.yaml'
 $MoeHetero  = 'examples/local-rtx4060-moe-9sat-ep/experiment-hetero.yaml'
+$SpaceMoe   = 'examples/local-rtx4060-spacemoe-48sat/experiment.yaml'
+$SpaceMoe8e = 'examples/local-rtx4060-spacemoe-48sat/experiment-tinymoe-8e.yaml'
 
 function ConvertTo-WslPath {
     param([string]$Path)
@@ -153,6 +159,19 @@ cd $ProjectDir
 sudo ./satctl down || true
 bash deploy/opensn/install.sh
 "@
+    }
+    'spacemoe-plan' {
+        $strategy = if ($Rest) { $Rest[0] } else { 'spacemoe' }
+        Invoke-Satlab "cd $ProjectDir && ./satctl plan --config $SpaceMoe --strategy $strategy"
+    }
+    'spacemoe-run' {
+        Invoke-Satlab "cd $ProjectDir && bash scripts/spacemoe_matrix.sh $SpaceMoe $($Rest -join ' ')"
+    }
+    'spacemoe-run-8e' {
+        Invoke-Satlab "cd $ProjectDir && bash scripts/spacemoe_matrix.sh $SpaceMoe8e $($Rest -join ' ')"
+    }
+    'spacemoe-eval' {
+        Invoke-Satlab "cd $ProjectDir && PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.py $($Rest -join ' ')"
     }
     'status' { Invoke-Satlab "cd $ProjectDir && sudo ./satctl status" }
     'down'   { Invoke-Satlab "cd $ProjectDir && sudo ./satctl down" }
