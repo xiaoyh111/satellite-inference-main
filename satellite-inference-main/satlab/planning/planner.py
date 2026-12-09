@@ -5,6 +5,7 @@ from .plan import order_for
 from .strategies.balanced import balanced_layers
 from .strategies.manual import manual_layers
 from .strategies.orbit_aware import solve_order
+from .strategies.spacemoe import SPACEMOE_STRATEGIES, plan_pipeline_spacemoe
 
 
 def initial_layers(layers, depth, count):
@@ -14,6 +15,11 @@ def initial_layers(layers, depth, count):
 
 
 def choose(cfg, meta, opt, fixed_layers):
+    if opt.get("strategy") in SPACEMOE_STRATEGIES:
+        valid_sm = {"strategy", "profiles_file", "window_s", "step_s", "outage_penalty_ms", "placement_seed", "new_tokens", "objective"}
+        if set(opt) - valid_sm:
+            raise ValueError(f"Unknown partition fields: {sorted(set(opt) - valid_sm)}")
+        return plan_pipeline_spacemoe(cfg, meta, opt, fixed_layers)
     valid={"objective","strategy","profiles_file","window_s","step_s","new_tokens","candidate_orders","outage_penalty_ms"}
     if set(opt)-valid: raise ValueError(f"Unknown partition fields: {sorted(set(opt)-valid)}")
     n=len(cfg["layers"])

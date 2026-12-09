@@ -1,9 +1,16 @@
 """Physical placement and per-satellite compute/memory/network limits indexed by satellite ID."""
 def resource_map(cfg):
     limits = cfg.get("satellite_limits", {})
+    roles = cfg.get("roles", {})
     mapping = {}
     for node, device in enumerate(cfg["gpus"], start=1):
-        entry = {"host": cfg.get("host", "localhost"), "gpu": device, "mode": cfg["gpu_mode"]}
+        role = roles.get(str(node), "pipeline")
+        entry = {
+            "host": cfg.get("host", "localhost"),
+            "role": role,
+            "gpu": device if device else None,
+            "mode": cfg["gpu_mode"] if device else "none",
+        }
         node_limit = limits.get(str(node))
         if node_limit:
             entry.update(

@@ -1,4 +1,5 @@
 """Launch model processes inside the instances provisioned by OpenSN."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import socket
@@ -30,15 +31,18 @@ def worker_pattern(n):
 
 def start_workers(controller):
     CFG, STATE, NODES = controller.cfg, controller.state, controller.nodes
+    roles = CFG.get("roles", {})
+    active_nodes = [n for n in NODES if roles.get(str(n), "pipeline") != "relay"]
     subprocess.run(["bash",str(ROOT/"deploy/opensn/service.sh")],check=True)
     if controller.has_instances() and (STATE/"submit.sock").is_socket():
         existing,_ = controller.inventory()
-        if all(run("docker","exec",name,"pgrep","-f",worker_pattern(n),check=False)
-               and run("docker","exec",name,"cat","/tmp/satellite.ready",check=False) for n,name in existing.items()):
+        if all(run("docker","exec",existing[n],"pgrep","-f",worker_pattern(n),check=False)
+               and run("docker","exec",existing[n],"cat","/tmp/satellite.ready",check=False) for n in active_nodes):
             print(json.dumps(existing))
             return
     names = controller.initial()
-    for n,name in names.items():
+    for n in active_nodes:
+        name = names[n]
         live = run("docker","exec",name,"pgrep","-f",worker_pattern(n),check=False)
         if live: continue
         threads = str(CFG.get("satellite_limits", {}).get(str(n), {}).get("cpu_threads", 1))
@@ -54,12 +58,12 @@ def start_workers(controller):
         args.extend([name,"sh","-c",'rm -f /tmp/satellite.ready; exec "$1" -u -m satlab.inference.worker "$2" >>"/state/logs/S$2.log" 2>&1',"worker",CFG["python"],str(n)])
         run(*args)
     def ready():
-        for n in NODES:
+        for n in active_nodes:
             p = STATE/"logs"/f"S{n}.log"
             # Defer reporting to the caller until the live worker exits.
             if p.exists() and not run("docker","exec",names[n],"pgrep","-f",worker_pattern(n),check=False):
                 raise RuntimeError(f"S{n} exited: "+p.read_text(errors="replace")[-2200:])
-        return (STATE/"submit.sock").is_socket() and all(run("docker","exec",name,"cat","/tmp/satellite.ready",check=False) for name in names.values())
+        return (STATE/"submit.sock").is_socket() and all(run("docker","exec",names[n],"cat","/tmp/satellite.ready",check=False) for n in active_nodes)
     wait(ready,f"Workers loading or connecting; inspect {STATE}/S*.log",600)
     print(json.dumps(names))
 
@@ -81,16 +85,29 @@ def submit(state, prompts, tokens):
 
 def status(controller):
     CFG, STATE, NODES = controller.cfg, controller.state, controller.nodes
+    roles = CFG.get("roles", {})
     names, links = controller.inventory()
     result=dict(run=STATE.name, satellites=len(NODES), layers=CFG["layers"],
-                stage_order=CFG.get("stage_order",NODES), roles=CFG.get("roles"),
+                stage_order=CFG.get("stage_order",NODES), roles=roles,
                 moe=CFG.get("moe"), nodes={},links={})
-    for n,name in names.items():
+
+    def _inspect_node(item):
+        n, name = item
+        role = roles.get(str(n), "pipeline")
         host_cfg = json.loads(run("docker","inspect","-f","{{json .HostConfig}}",name))
-        result["nodes"][n]=dict(container=name,pid=run("docker","inspect","-f","{{.State.Pid}}",name),
-            worker=run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False),
+        worker_proc = None if role == "relay" else run("docker","exec",name,"pgrep","-af",worker_pattern(n),check=False)
+        return n, dict(
+            container=name,
+            role=role,
+            pid=run("docker","inspect","-f","{{.State.Pid}}",name),
+            worker=worker_proc,
             resources=dict(cpu_quota=host_cfg.get("CpuQuota"),cpu_period=host_cfg.get("CpuPeriod"),
-                           memory=host_cfg.get("Memory"),cpuset_cpus=host_cfg.get("CpusetCpus")))
+                           memory=host_cfg.get("Memory"),cpuset_cpus=host_cfg.get("CpusetCpus")),
+        )
+
+    with ThreadPoolExecutor(max_workers=min(12, max(1, len(names)))) as pool:
+        for n, info in pool.map(_inspect_node, list(names.items())):
+            result["nodes"][n] = info
     for edge,row in links.items():
         result["links"][str(edge)]=[run("tc","-s","qdisc","show","dev",row["link_id"]+s) for s in ["-0","-1"]]
     return result

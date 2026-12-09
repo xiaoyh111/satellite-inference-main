@@ -1,8 +1,11 @@
-def order_for(order, nodes):
+def order_for(order, nodes, *, require_s1=True):
     nodes = list(nodes)
     if (not isinstance(order, list) or any(type(item) is not int for item in order)
-            or len(order) != len(nodes) or set(order) != set(nodes) or order[0] != 1):
-        raise ValueError("Stage order must be a permutation of the pipeline satellites starting at the ingress S1")
+            or len(order) != len(nodes) or set(order) != set(nodes)
+            or (require_s1 and order[0] != 1)):
+        msg = ("Stage order must be a permutation of the pipeline satellites starting at the ingress S1"
+               if require_s1 else "Stage order must be a permutation of the active pipeline satellites")
+        raise ValueError(msg)
     return order
 
 

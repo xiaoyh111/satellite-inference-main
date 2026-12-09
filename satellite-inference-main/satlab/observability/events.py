@@ -26,9 +26,13 @@ def collect(controller, results):
         raise ValueError(f"Results belong to {response.get('run')}; active deployment is {STATE.name}")
     rows=response["results"]
     ids={r["request_id"] for r in rows}
-    report={"config":CFG,"stages":{},"experts":{},"forward_events":[],
+    report={"config":CFG,"stages":{},"experts":{},"relays":[],"forward_events":[],
             "moe_routes":[],"moe_combines":[],"expert_events":[]}
+    roles_cfg = CFG.get("roles", {})
     for n in NODES:
+        if roles_cfg.get(str(n)) == "relay":
+            report["relays"].append(f"S{n}")
+            continue
         events=[json.loads(line) for line in ((STATE/"logs" if (STATE/"logs").is_dir() else STATE)/f"S{n}.jsonl").read_text().splitlines()]
         ready=next(event for event in reversed(events) if event["event"]=="ready")
         role=ready.get("role","pipeline")

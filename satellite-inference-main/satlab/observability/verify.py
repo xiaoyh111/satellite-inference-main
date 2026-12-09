@@ -28,6 +28,8 @@ def verify(directory: Path):
     check(metrics["requests"] == len(responses), "metrics request count differs")
 
     moe = plan.get("moe")
+    roles_map = plan.get("roles") or {}
+    relay_nodes = {int(k) for k, v in roles_map.items() if v == "relay"}
     expert_stages = {row["node"]: row for row in plan.get("expert_stages", [])}
     assigned = {stage["node"]: stage for stage in plan["stages"]}
     expected_layers = {node: list(range(stage["begin"], stage["end"]))
@@ -59,6 +61,7 @@ def verify(directory: Path):
         elif kind == "peer_failure":
             raise ValueError(f"{directory.name}: pipeline peer failed")
 
+    check(not (relay_nodes & set(ready)), "relay satellite unexpectedly started a model worker")
     for node, layers in expected_layers.items():
         check(node in ready, f"missing ready event for S{node}")
         check(ready[node].get("layers") == layers, f"loaded layers differ for S{node}")
@@ -164,11 +167,16 @@ def verify(directory: Path):
         check(actual == link_state(snapshot), "applied links differ from trace")
         frames += 1
     check(frames > 0, "empty trace")
-    return {"run": directory.name, "satellites": len(assigned) + len(expert_stages),
-            "experts": len(expert_stages),
-            "requests": len(responses), "tokens": token_count,
-            "forward_events": sum(forward_steps.values()),
-            "moe_routes": sum(route_steps.values()),
-            "moe_combines": sum(combine_steps.values()),
-            "expert_forward_events": expert_calls,
-            "route_snapshots": frames}
+    total_sats = len(roles_map) if roles_map else (len(assigned) + len(expert_stages))
+    summary = {"run": directory.name, "satellites": total_sats,
+               "experts": len(expert_stages),
+               "requests": len(responses), "tokens": token_count,
+               "forward_events": sum(forward_steps.values()),
+               "moe_routes": sum(route_steps.values()),
+               "moe_combines": sum(combine_steps.values()),
+               "expert_forward_events": expert_calls,
+               "route_snapshots": frames}
+    if relay_nodes:
+        summary["active_satellites"] = len(assigned) + len(expert_stages)
+        summary["relay_satellites"] = len(relay_nodes)
+    return summary

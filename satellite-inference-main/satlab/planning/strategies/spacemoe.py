@@ -1,8 +1,13 @@
 """SpaceMoE two-level placement solver, ablation baselines, and exact O(I*K) PPSWOR surrogate evaluation."""
+import hashlib
 import heapq
+import json
 import math
 import random
+from pathlib import Path
 from satlab.simulation.orbits import grid_to_sid, parse_constellation_grid, sid_to_grid
+from satlab.simulation.routing_policy import next_hops
+from satlab.simulation.trace import encode, snapshots
 
 SPACEMOE_STRATEGIES = ("spacemoe", "rand_intra_cg", "rand_intra", "rand_place")
 
@@ -456,3 +461,344 @@ def evaluate_monte_carlo_e2e_ms(
         "per_layer_std_ms": [round(x, 4) for x in per_layer_std_ms],
         "samples": num_samples,
     }
+
+
+def load_layer_activation_probs(moe_cfg, split_layer, num_experts, top_k):
+    """Resolve activation probabilities Pi for split_layer from inline list, profile JSON, or uniform fallback."""
+    if "activation_probs" in moe_cfg and moe_cfg["activation_probs"] is not None:
+        probs = [float(x) for x in moe_cfg["activation_probs"]]
+        if len(probs) != num_experts or any(not math.isfinite(p) or p < 0 for p in probs) or sum(probs) <= 0:
+            raise ValueError(f"moe.activation_probs must provide {num_experts} nonnegative numbers with positive sum")
+        return probs, "inline:moe.activation_probs", None
+    profile_path = moe_cfg.get("activation_profile")
+    if profile_path:
+        p = Path(profile_path)
+        if not p.is_file():
+            raise ValueError(f"moe.activation_profile not found: {p}")
+        raw = p.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        doc = json.loads(raw.decode("utf-8"))
+        layers_map = doc.get("layers", {})
+        entry = layers_map.get(str(split_layer))
+        if not isinstance(entry, dict) or "probabilities" not in entry:
+            raise ValueError(f"Activation profile {p} has no probabilities for layer {split_layer}")
+        probs = [float(x) for x in entry["probabilities"]]
+        if len(probs) != num_experts or sum(probs) <= 0:
+            raise ValueError(f"Activation profile {p} layer {split_layer} expert count differs from {num_experts}")
+        return probs, str(p), digest
+    # Uniform fallback when neither profile nor inline probabilities are supplied
+    return [top_k / num_experts] * num_experts, "uniform_default", None
+
+
+def default_moe_stage_layers(total_layers, split_layer, stage_count=None):
+    """Build contiguous pipeline stage layer counts with a 1-layer gateway at split_layer and a following join stage."""
+    if not 1 <= split_layer <= total_layers:
+        raise ValueError(f"moe.layer {split_layer} outside 1..{total_layers}")
+    if split_layer == total_layers:
+        raise ValueError("Single-layer split MoE requires moe.layer < num_hidden_layers so a join stage follows")
+    pre_total = split_layer - 1
+    post_total = total_layers - split_layer
+    if stage_count is None:
+        pre_stages = 1 if pre_total > 0 else 0
+        post_stages = 2 if post_total >= 2 else 1
+        stage_count = pre_stages + 1 + post_stages
+    min_needed = (1 if pre_total > 0 else 0) + 1 + 1
+    if stage_count < min_needed:
+        raise ValueError(f"stage_count={stage_count} is too small for moe.layer={split_layer} (need >= {min_needed})")
+    remaining = stage_count - 1
+    if pre_total == 0:
+        pre_stages = 0
+        post_stages = remaining
+    else:
+        pre_stages = max(1, min(pre_total, round(remaining * pre_total / (pre_total + post_total))))
+        post_stages = remaining - pre_stages
+        if post_stages < 1:
+            post_stages = 1
+            pre_stages = remaining - 1
+        if post_stages > post_total:
+            post_stages = post_total
+            pre_stages = remaining - post_stages
+    if pre_stages > pre_total or post_stages > post_total:
+        raise ValueError(f"Cannot partition {total_layers} layers into {stage_count} stages around layer {split_layer}")
+
+    def _split_even(total, parts):
+        if parts == 0:
+            return []
+        base, extra = divmod(total, parts)
+        return [base + (1 if i < extra else 0) for i in range(parts)]
+
+    return _split_even(pre_total, pre_stages) + [1] + _split_even(post_total, post_stages)
+
+
+def find_gateway_stage_index(layers, split_layer):
+    """Locate the unique 1-layer stage whose 1-based layer is split_layer."""
+    cursor = 0
+    for idx, count in enumerate(layers):
+        if cursor == split_layer - 1 and count == 1:
+            if idx + 1 >= len(layers):
+                raise ValueError("moe.join must immediately follow the gateway stage (moe.layer cannot be the last stage)")
+            return idx
+        cursor += count
+    raise ValueError(
+        f"Layer partition {layers} must assign a dedicated 1-layer gateway stage at moe.layer={split_layer}"
+    )
+
+
+def _ip_fib_expected_decode_ms(cfg, window_s, step_s, dec_bytes, outage_penalty_ms):
+    """Compute time-weighted expected decode transfer latency over Linux IP FIB shortest paths."""
+    n = cfg["satellites"]
+    pairs = [(a, b) for a in range(1, n + 1) for b in range(1, n + 1) if a != b]
+    expected = {pair: 0.0 for pair in pairs}
+    unavailable = {pair: 0.0 for pair in pairs}
+    digest = hashlib.sha256()
+    samples = iter(snapshots(cfg, window_s, step_s))
+    row = next(samples, None)
+    if row is None or row["t_s"] != 0:
+        raise ValueError("No initial contact snapshot")
+    while row is not None:
+        digest.update(encode(row).encode())
+        following = next(samples, None)
+        finish = following["t_s"] if following else window_s
+        weight = (finish - row["t_s"]) / window_s if window_s > 0 else 1.0
+        if weight > 0:
+            active = {
+                tuple(sorted(l["nodes"])): (round(1000 * l["one_way_ms"]), l["rate_mbps_each_direction"])
+                for l in row["links"]
+            }
+            fib = {node: next_hops(node, active) for node in range(1, n + 1)}
+            for src, dst in pairs:
+                if dst not in fib[src]:
+                    unavailable[src, dst] += weight
+                    expected[src, dst] += weight * (
+                        math.inf if outage_penalty_ms is None else float(outage_penalty_ms)
+                    )
+                    continue
+                delay_ms = 0.0
+                bottleneck_mbps = math.inf
+                cur = src
+                while cur != dst:
+                    hop = fib[cur][dst]
+                    prop_us, bw = active[tuple(sorted((cur, hop)))]
+                    delay_ms += prop_us / 1000.0
+                    if bw < bottleneck_mbps:
+                        bottleneck_mbps = bw
+                    cur = hop
+                tx_ms = (8.0 * dec_bytes) / (1000.0 * bottleneck_mbps)
+                expected[src, dst] += weight * (delay_ms + tx_ms)
+        row = following
+        if window_s == 0:
+            break
+    return expected, unavailable, digest.hexdigest()
+
+
+def plan_pipeline_spacemoe(cfg, meta, opt, layers):
+    """Solve SpaceMoE (or RandIntra-CG / RandIntra / RandPlace) placement for a deployable satctl MoE experiment."""
+    strategy = opt["strategy"]
+    if strategy not in SPACEMOE_STRATEGIES:
+        raise ValueError(f"Expected one of {SPACEMOE_STRATEGIES}, got {strategy!r}")
+    moe_raw = cfg["moe"]
+    split_layer = int(moe_raw["layer"])
+    num_experts = int(meta.get("num_experts") or meta.get("num_local_experts"))
+    top_k = int(meta.get("num_experts_per_tok", 1))
+    n_nodes = cfg["satellites"]
+    stage_count = len(layers)
+    if stage_count + num_experts > n_nodes:
+        raise ValueError(
+            f"Constellation has {n_nodes} satellites, need >= {stage_count + num_experts} "
+            f"({stage_count} pipeline stages + {num_experts} experts)"
+        )
+
+    gw_idx = find_gateway_stage_index(layers, split_layer)
+    join_idx = gw_idx + 1
+    probs, prob_source, prob_sha256 = load_layer_activation_probs(moe_raw, split_layer, num_experts, top_k)
+
+    window_s = int(opt.get("window_s", cfg["trace_window_s"]))
+    step_s = int(opt.get("step_s", cfg["trace_step_s"]))
+    penalty = opt.get("outage_penalty_ms", 500.0)
+    if penalty is not None:
+        penalty = float(penalty)
+    seed = int(opt.get("placement_seed", 42))
+    rng = random.Random(seed)
+
+    bpe = {"bfloat16": 2, "float16": 2, "float32": 4}[cfg["dtype"]]
+    dec_bytes = int(meta["hidden_size"]) * bpe
+    expected_xfer, unavailable, trace_sha256 = _ip_fib_expected_decode_ms(
+        cfg, window_s, step_s, dec_bytes, penalty
+    )
+
+    # Optional per-node expert compute latency from node_profiles.yaml if provided
+    node_expert_ms = {}
+    gateway_cmp_ms = 0.0
+    profile_sha256 = None
+    if opt.get("profiles_file"):
+        from satlab.planning.cost import load_hardware
+        hw_nodes, _, _, _, profile_sha256 = load_hardware(cfg, opt)
+        for sid, h in hw_nodes.items():
+            # Split single-layer decode latency roughly half attention/router, half expert FFN
+            node_expert_ms[sid] = 0.5 * float(h["decode_ms_per_layer"])
+
+    grid = cfg.get("constellation_grid")
+    all_nodes = list(range(1, n_nodes + 1))
+
+    if strategy == "rand_place":
+        if "stage_order" in moe_raw or "gateway" in moe_raw:
+            raise ValueError("rand_place assigns stages and experts randomly; omit manual gateway/stage_order")
+        sampled = rng.sample(all_nodes, stage_count + num_experts)
+        stage_order = list(sampled[:stage_count])
+        gateway = stage_order[gw_idx]
+        join = stage_order[join_idx]
+        chosen_experts = list(sampled[stage_count:])
+        candidates = list(chosen_experts)
+    elif grid is not None:
+        subnets = partition_ring_subnets(grid, stage_count)
+        stage_order = []
+        for idx, sub in enumerate(subnets):
+            if strategy in ("spacemoe", "rand_intra_cg"):
+                center_sid, _ = central_gateway_in_subnet(grid, sub["index"], sub["y_delta"])
+                stage_order.append(center_sid)
+            else:
+                stage_order.append(rng.choice(sub["nodes"]))
+        gateway = stage_order[gw_idx]
+        join = stage_order[join_idx]
+        gw_subnet_nodes = subnets[gw_idx]["nodes"]
+        candidates = [s for s in gw_subnet_nodes if s not in stage_order]
+        if len(candidates) < num_experts:
+            # Expand to adjacent join subnet along the ring if a narrow subnet has fewer than I free satellites.
+            extra = [s for s in subnets[join_idx]["nodes"] if s not in stage_order and s not in candidates]
+            candidates.extend(extra)
+        if len(candidates) < num_experts:
+            extra_all = [s for s in all_nodes if s not in stage_order and s not in candidates]
+            candidates.extend(extra_all)
+    else:
+        # Arbitrary custom graph topology
+        if "stage_order" in cfg and cfg["stage_order"]:
+            stage_order = list(cfg["stage_order"])
+        else:
+            # Place gateway at graph medoid and greedily chain remaining stages
+            medoid = graph_medoid_gateway(all_nodes, expected_xfer)
+            remaining = [s for s in all_nodes if s != medoid]
+            stage_order = remaining[:gw_idx] + [medoid] + remaining[gw_idx : stage_count - 1]
+        if len(stage_order) != stage_count or len(set(stage_order)) != stage_count:
+            raise ValueError("Invalid stage_order length for MoE planning")
+        if strategy == "rand_intra":
+            pool = list(all_nodes)
+            stage_order = rng.sample(pool, stage_count)
+        gateway = stage_order[gw_idx]
+        join = stage_order[join_idx]
+        candidates = [s for s in all_nodes if s not in stage_order]
+
+    if node_expert_ms:
+        gateway_cmp_ms = node_expert_ms.get(gateway, 0.0)
+
+    expected_path_ms = {}
+    for s in candidates:
+        cmp_ms = gateway_cmp_ms + node_expert_ms.get(s, 0.0)
+        expected_path_ms[s] = expected_xfer[gateway, s] + cmp_ms + expected_xfer[s, join]
+
+    if strategy != "rand_place":
+        solved = solve_intra_layer_experts(
+            candidates, expected_path_ms, probs, strategy=strategy, rng=rng
+        )
+        chosen_experts = solved["experts"]
+        ranked_candidates = solved["ranked_candidates"]
+        expert_order = solved["expert_order_by_prob"]
+    else:
+        ranked_candidates = [(expected_path_ms[s], s) for s in sorted(candidates, key=lambda x: expected_path_ms[x])]
+        expert_order = sorted(range(num_experts), key=lambda i: (-float(probs[i]), i))
+
+    weights = fit_ppswor_weights(probs, top_k)
+    assigned_taus = [expected_path_ms[s] for s in chosen_experts]
+    surrogate_layer_ms = surrogate_layer_latency_dp(assigned_taus, weights, top_k)
+
+    # Sum expected inter-stage decode ring latency outside the gateway->join MoE hop
+    backbone_decode_ms = 0.0
+    for idx, src in enumerate(stage_order):
+        if idx == gw_idx:
+            continue
+        dst = stage_order[(idx + 1) % stage_count]
+        backbone_decode_ms += expected_xfer[src, dst]
+
+    roles = {str(s): "relay" for s in all_nodes}
+    for s in stage_order:
+        roles[str(s)] = "pipeline"
+    roles[str(gateway)] = "gateway"
+    roles[str(join)] = "join"
+    for s in chosen_experts:
+        roles[str(s)] = "expert"
+
+    moe_resolved = {
+        "layer": split_layer,
+        "gateway": gateway,
+        "experts": chosen_experts,
+        "join": join,
+        "num_experts": num_experts,
+        "top_k": top_k,
+        "activation_probs": [round(float(p), 6) for p in probs],
+        "activation_source": prob_source,
+    }
+    if moe_raw.get("activation_profile"):
+        moe_resolved["activation_profile"] = moe_raw["activation_profile"]
+
+    start = 0
+    stages = []
+    for idx, (node, count) in enumerate(zip(stage_order, layers)):
+        role = "gateway" if node == gateway else ("join" if node == join else "pipeline")
+        nxt = stage_order[(idx + 1) % stage_count]
+        stages.append({
+            "rank": idx + 1,
+            "node": node,
+            "begin": start,
+            "end": start + count,
+            "next_node": nxt,
+            "role": role,
+            "decode_send_ms": round(expected_xfer[node, nxt], 4),
+            "unavailable_fraction": round(unavailable[node, nxt], 6),
+        })
+        start += count
+
+    expert_stages = []
+    for exp_idx, sat in enumerate(chosen_experts):
+        expert_stages.append({
+            "node": sat,
+            "expert": exp_idx,
+            "layer": split_layer,
+            "gateway": gateway,
+            "join": join,
+            "activation_prob": round(float(probs[exp_idx]), 6),
+            "expected_path_ms": round(expected_path_ms[sat], 4),
+            "gw_to_expert_ms": round(expected_xfer[gateway, sat], 4),
+            "expert_to_join_ms": round(expected_xfer[sat, join], 4),
+            "unavailable_fraction": round(
+                max(unavailable[gateway, sat], unavailable[sat, join]), 6
+            ),
+        })
+
+    plan = {
+        "strategy": strategy,
+        "placement_seed": seed,
+        "stage_order": stage_order,
+        "layers": list(layers),
+        "stages": stages,
+        "moe": moe_resolved,
+        "roles": roles,
+        "expert_stages": expert_stages,
+        "active_satellites": stage_count + num_experts,
+        "relay_satellites": n_nodes - (stage_count + num_experts),
+        "spacemoe_metrics": {
+            "surrogate_moe_layer_ms": round(surrogate_layer_ms, 4),
+            "backbone_ring_decode_ms": round(backbone_decode_ms, 4),
+            "estimated_token_route_ms": round(surrogate_layer_ms + backbone_decode_ms, 4),
+            "expert_order_by_prob": expert_order,
+            "candidate_pool_size": len(candidates),
+            "ranked_candidates_ms": [
+                {"node": sat, "expected_path_ms": round(ms, 4)}
+                for ms, sat in ranked_candidates[: min(16, len(ranked_candidates))]
+            ],
+        },
+        "trace_sha256": trace_sha256,
+    }
+    if profile_sha256 is not None:
+        plan["profile_sha256"] = profile_sha256
+    if prob_sha256 is not None:
+        plan["activation_profile_sha256"] = prob_sha256
+    return plan

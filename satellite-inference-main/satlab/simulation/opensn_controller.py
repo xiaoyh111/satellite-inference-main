@@ -1,4 +1,5 @@
 """Manage the pinned OpenSN instance and virtual links on one host."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import subprocess
@@ -32,7 +33,7 @@ def wait(func, what, timeout=80, interval=.25):
         time.sleep(interval)
     raise TimeoutError(what)
 
-def bus(n): return f"10.251.0.{n}"
+def bus(n): return f"10.251.{n // 256}.{n % 256}"
 
 def bridge_filter(dev, remove=False):
     # Bridge netfilter is distribution dependent; allow forwarding only within this vlink.
@@ -143,18 +144,27 @@ class OpenSNController:
         wait(lambda: all(run("docker","inspect","-f","{{.Id}}",n,check=False) for n in names.values()),"OpenSN container creation")
         if not all(run("docker","inspect","-f","{{.State.Running}}",n)=="true" for n in names.values()):
             api("emulation/start",{})
-        for n,name in names.items():
+        def _init_node(item):
+            n, name = item
             wait(lambda: run("docker","inspect","-f","{{.State.Running}}",name)=="true",name+" start")
-            run("docker","exec",name,"ip","addr","replace",bus(n)+"/32","dev","lo")
-            run("docker","exec",name,"sysctl","-qw","net.ipv4.ip_forward=1","net.ipv4.conf.all.rp_filter=0","net.ipv4.conf.default.rp_filter=0")
-        for edge,row in links.items():
-            dev = row["link_id"]
-            for n in edge:
-                wait(lambda:run("docker","exec",names[n],"ip","link","show",dev,check=False),f"S{n}/{dev}")
-                run("docker","exec",names[n],"ip","link","set",dev,"up")
-                run("docker","exec",names[n],"ip","addr","replace",self.subnet(edge,n)+"/30","dev",dev)
-                run("docker","exec",names[n],"sysctl","-qw",f"net.ipv4.conf.{dev}.rp_filter=0")
-            bridge_filter(dev)
+            run("docker","exec",name,"sh","-c",
+                f"ip addr replace {bus(n)}/32 dev lo && sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0")
+
+        with ThreadPoolExecutor(max_workers=min(12, max(1, len(names)))) as pool:
+            list(pool.map(_init_node, list(names.items())))
+
+        def _init_edge_end(args):
+            edge, n, dev = args
+            wait(lambda:run("docker","exec",names[n],"ip","link","show",dev,check=False),f"S{n}/{dev}")
+            run("docker","exec",names[n],"sh","-c",
+                f"ip link set {dev} up && ip addr replace {self.subnet(edge,n)}/30 dev {dev} && sysctl -qw net.ipv4.conf.{dev}.rp_filter=0")
+
+        edge_tasks = [(edge, n, row["link_id"]) for edge, row in links.items() for n in edge]
+        if edge_tasks:
+            with ThreadPoolExecutor(max_workers=min(12, len(edge_tasks))) as pool:
+                list(pool.map(_init_edge_end, edge_tasks))
+        for row in links.values():
+            bridge_filter(row["link_id"])
         active = {e: self.edge_defaults(e) for e in self.edges}
         for e,v in active.items(): self.set_edge(links[e],None,v)
         install_routes(names, active, self.subnet, bus)

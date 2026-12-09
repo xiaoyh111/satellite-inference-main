@@ -64,7 +64,7 @@ def load_profile(path, parents=()):
     for key in ("model_path", "venv", "requests_file"):
         if key in data:
             data[key] = str((path.parent / Path(data[key]).expanduser()).resolve())
-    for section, key in (("orbit_source","path"), ("partition","profiles_file")):
+    for section, key in (("orbit_source","path"), ("partition","profiles_file"), ("moe","activation_profile")):
         if isinstance(data.get(section), dict) and key in data[section]:
             data[section][key] = str((path.parent / Path(data[section][key]).expanduser()).resolve())
     return merge(result, data)
@@ -72,7 +72,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","node_limits","link_limits","resource_policy","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","relay_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -114,34 +114,99 @@ def resolve(raw, directory, *, plan=True):
     meta = json.loads((Path(cfg["model_path"])/"config.json").read_text())
     adapter_type(meta)
     total = integer(meta["num_hidden_layers"],"model depth")
+    layers_raw = cfg.get("layers", "auto")
+    strategy = cfg.get("partition", {}).get("strategy", "balanced" if layers_raw == "auto" else "manual")
+    from satlab.planning.strategies.spacemoe import SPACEMOE_STRATEGIES, default_moe_stage_layers
+    all_strategies = ("balanced", "manual", "evaluate", "profiled", "orbit_aware", *SPACEMOE_STRATEGIES)
+    if strategy not in all_strategies:
+        raise ValueError(f"Unknown partition strategy {strategy}")
+    if strategy == "balanced" and layers_raw != "auto":
+        raise ValueError("Balanced strategy requires layers: auto")
+    if strategy == "manual" and layers_raw == "auto":
+        raise ValueError("Manual strategy requires explicit layer counts")
+
     moe = cfg.get("moe")
+    is_spacemoe_auto = moe is not None and strategy in SPACEMOE_STRATEGIES
     if moe is not None:
-        if not isinstance(moe, dict) or set(moe) - {"layer","gateway","experts","join"}:
-            raise ValueError("moe requires layer, gateway, experts and join")
-        if meta.get("model_type") != "qwen3_moe":
-            raise ValueError("moe requires a qwen3_moe checkpoint")
+        allowed_moe_keys = {"layer", "gateway", "experts", "join", "activation_profile", "activation_probs", "stage_count"}
+        if not isinstance(moe, dict) or "layer" not in moe or (set(moe) - allowed_moe_keys):
+            raise ValueError("moe requires layer and optional gateway/experts/join/activation_profile/activation_probs/stage_count")
+        if meta.get("model_type") not in ("qwen3_moe", "mixtral"):
+            raise ValueError("moe requires a qwen3_moe or mixtral checkpoint")
+        if strategy not in ("manual", "balanced", *SPACEMOE_STRATEGIES):
+            raise ValueError("MoE partition supports manual, balanced, spacemoe, rand_intra_cg, rand_intra, or rand_place")
         layer = integer(moe["layer"], "moe.layer")
-        gateway = integer(moe["gateway"], "moe.gateway")
-        join = integer(moe["join"], "moe.join")
-        experts = moe["experts"]
-        if (not isinstance(experts, list) or not experts or any(type(item) is not int for item in experts)
-                or len(set(experts)) != len(experts) or min(experts) < 1 or max(experts) > n):
-            raise ValueError("moe.experts must be a nonempty list of distinct satellite IDs")
-        if len(experts) != integer(meta.get("num_experts", 0), "model experts"):
-            raise ValueError("moe.experts must match the checkpoint's expert count")
         if layer > total:
             raise ValueError("moe.layer exceeds model depth")
-        if 1 in experts or gateway in experts or join in experts or gateway == join:
-            raise ValueError("moe gateway/join must be pipeline satellites distinct from experts")
-        pipeline_nodes = [item for item in range(1, n+1) if item not in experts]
-        if gateway not in pipeline_nodes or join not in pipeline_nodes:
-            raise ValueError("moe gateway/join must be pipeline satellites")
-        stage_count = n - len(experts)
-        if stage_count < 2 or stage_count > total:
-            raise ValueError(f"{stage_count} pipeline stages cannot cover {total} decoder layers")
+        model_experts = integer(meta.get("num_experts") or meta.get("num_local_experts") or 0, "model experts")
         top_k = integer(meta.get("num_experts_per_tok", 1), "model top-k")
-        if not 1 <= top_k <= len(experts):
+        if not 1 <= top_k <= model_experts:
             raise ValueError("model top-k exceeds expert count")
+
+        if is_spacemoe_auto:
+            if layers_raw == "auto":
+                req_stages = integer(moe["stage_count"], "moe.stage_count", 2) if "stage_count" in moe else None
+                layers = default_moe_stage_layers(total, layer, req_stages)
+            else:
+                from satlab.planning.planner import initial_layers
+                if not isinstance(layers_raw, list) or not layers_raw:
+                    raise ValueError("layers must be 'auto' or a nonempty list of stage layer counts")
+                layers = initial_layers(layers_raw, total, len(layers_raw))
+            stage_count = len(layers)
+            if stage_count + model_experts > n:
+                raise ValueError(f"Constellation size {n} cannot host {stage_count} stages + {model_experts} experts")
+            # Provisional placeholders until topology & snapshots are resolved below when plan=True
+            gateway = moe.get("gateway")
+            join = moe.get("join")
+            experts = list(moe.get("experts", []))
+            pipeline_nodes = list(cfg.get("stage_order", list(range(1, stage_count + 1))))
+            stage_order = list(pipeline_nodes)
+            moe = dict(moe, layer=layer, num_experts=model_experts, top_k=top_k)
+        else:
+            for req_key in ("gateway", "experts", "join"):
+                if req_key not in moe:
+                    raise ValueError(f"Manual/balanced moe requires moe.{req_key}")
+            gateway = integer(moe["gateway"], "moe.gateway")
+            join = integer(moe["join"], "moe.join")
+            experts = moe["experts"]
+            if (not isinstance(experts, list) or not experts or any(type(item) is not int for item in experts)
+                    or len(set(experts)) != len(experts) or min(experts) < 1 or max(experts) > n):
+                raise ValueError("moe.experts must be a nonempty list of distinct satellite IDs")
+            if len(experts) != model_experts:
+                raise ValueError("moe.experts must match the checkpoint's expert count")
+            if gateway in experts or join in experts or gateway == join:
+                raise ValueError("moe gateway/join must be pipeline satellites distinct from experts")
+            explicit_order = cfg.get("stage_order")
+            if explicit_order is not None:
+                if not isinstance(explicit_order, list) or not explicit_order:
+                    raise ValueError("stage_order must be a nonempty list")
+                if any(type(x) is not int or x < 1 or x > n for x in explicit_order) or len(set(explicit_order)) != len(explicit_order):
+                    raise ValueError("stage_order must contain distinct valid satellite IDs")
+                if set(explicit_order) & set(experts):
+                    raise ValueError("stage_order cannot overlap with moe.experts")
+                pipeline_nodes = list(explicit_order)
+            else:
+                if 1 in experts:
+                    raise ValueError("moe gateway/join must be pipeline satellites distinct from experts")
+                pipeline_nodes = [item for item in range(1, n+1) if item not in experts]
+            if gateway not in pipeline_nodes or join not in pipeline_nodes:
+                raise ValueError("moe gateway/join must be pipeline satellites")
+            stage_count = len(pipeline_nodes)
+            if stage_count < 2 or stage_count > total:
+                raise ValueError(f"{stage_count} pipeline stages cannot cover {total} decoder layers")
+            from satlab.planning.planner import initial_layers
+            layers = initial_layers(layers_raw, total, stage_count)
+            from satlab.planning.plan import order_for
+            stage_order = list(cfg.get("stage_order", pipeline_nodes))
+            has_relays = (stage_count + len(experts)) < n
+            order_for(stage_order, pipeline_nodes, require_s1=not has_relays)
+            rank = stage_order.index(gateway) + 1
+            if layers[rank-1] != 1 or sum(layers[:rank-1]) != layer-1:
+                raise ValueError("moe.gateway must own exactly moe.layer")
+            if rank >= stage_count or stage_order[rank] != join:
+                raise ValueError("moe.join must immediately follow the gateway stage")
+            moe = dict(layer=layer, gateway=gateway, experts=list(experts), join=join,
+                       num_experts=len(experts), top_k=top_k)
     else:
         layer = gateway = join = None
         experts = []
@@ -150,36 +215,21 @@ def resolve(raw, directory, *, plan=True):
         top_k = 1
         if stage_count > total:
             raise ValueError(f"{total} decoder layers can populate at most {total} compute stages")
-    layers = cfg.get("layers","auto")
-    strategy = cfg.get("partition", {}).get("strategy", "balanced" if layers == "auto" else "manual")
-    if strategy not in ("balanced","manual","evaluate","profiled","orbit_aware"):
-        raise ValueError(f"Unknown partition strategy {strategy}")
-    if strategy == "balanced" and layers != "auto":
-        raise ValueError("Balanced strategy requires layers: auto")
-    if strategy == "manual" and layers == "auto":
-        raise ValueError("Manual strategy requires explicit layer counts")
-    if moe is not None and strategy not in ("manual","balanced"):
-        raise ValueError("MoE partition supports manual or balanced only")
-    from satlab.planning.planner import initial_layers
-    layers = initial_layers(layers, total, stage_count)
-    from satlab.planning.plan import order_for
-    stage_order = list(cfg.get("stage_order", pipeline_nodes))
-    order_for(stage_order, pipeline_nodes)
-    if moe is not None:
-        rank = stage_order.index(gateway) + 1
-        if layers[rank-1] != 1 or sum(layers[:rank-1]) != layer-1:
-            raise ValueError("moe.gateway must own exactly moe.layer")
-        if rank >= stage_count or stage_order[rank] != join:
-            raise ValueError("moe.join must immediately follow the gateway stage")
-        moe = dict(layer=layer, gateway=gateway, experts=list(experts), join=join,
-                   num_experts=len(experts), top_k=top_k)
-    roles = {str(item): "pipeline" for item in pipeline_nodes}
-    if moe is not None:
+        from satlab.planning.planner import initial_layers
+        layers = initial_layers(layers_raw, total, stage_count)
+        from satlab.planning.plan import order_for
+        stage_order = list(cfg.get("stage_order", pipeline_nodes))
+        order_for(stage_order, pipeline_nodes, require_s1=True)
+
+    roles = {str(item): "relay" for item in range(1, n + 1)}
+    for item in pipeline_nodes:
+        roles[str(item)] = "pipeline"
+    if moe is not None and not is_spacemoe_auto:
         roles[str(gateway)] = "gateway"
         roles[str(join)] = "join"
         for item in experts:
             roles[str(item)] = "expert"
-    devices = selectors(cfg, n)
+    devices = selectors(cfg, n, roles=None if is_spacemoe_auto else roles)
     edges = make_edges(cfg,n)
     pairs = {(a,b) for a,b,_ in edges}
     mid = (n+1)//2
@@ -225,7 +275,7 @@ def resolve(raw, directory, *, plan=True):
     policy = cfg.get("resource_policy", "warn")
     if policy not in RESOURCE_POLICIES:
         raise ValueError(f"resource_policy must be one of {RESOURCE_POLICIES}")
-    satellite_limits = resolve_satellite_limits(cfg, n)
+    satellite_limits = resolve_satellite_limits(cfg, n, roles=None if is_spacemoe_auto else roles)
     resolved_links = resolve_link_limits(cfg, edges, satellite_limits)
     for key in ("gpu_pool","topology","delay_us","return_delay_us"):
         cfg.pop(key,None)
@@ -255,13 +305,37 @@ def resolve(raw, directory, *, plan=True):
         opt.setdefault("window_s", cfg["trace_window_s"])
         opt.setdefault("step_s", cfg["trace_step_s"])
         cfg["partition"] = opt
-    if opt is not None and plan and strategy in ("profiled","orbit_aware","evaluate"):
+    if opt is not None and plan and strategy in ("profiled","orbit_aware","evaluate", *SPACEMOE_STRATEGIES):
         from satlab.planning.planner import choose
         if raw.get("layers","auto")!="auto" and strategy in ("profiled","orbit_aware"):
             raise ValueError("Use strategy=evaluate for a prescribed layer allocation")
         result=choose(cfg,meta,opt,layers)
-        result["orbit_source"]=(source or {"kind":"circular","source":("synthetic two-plane preset" if raw.get("orbit_elements","auto")=="auto" else "scenario-supplied circular elements")})
-        cfg.update(layers=result["layers"],stage_order=result["stage_order"],partition_plan=result)
+        result["orbit_source"]=(source or {"kind":"circular","source":(
+            "cylindrical constellation_grid" if grid is not None else
+            ("synthetic two-plane preset" if raw.get("orbit_elements","auto")=="auto" else "scenario-supplied circular elements")
+        )})
+        if strategy in SPACEMOE_STRATEGIES:
+            roles = result["roles"]
+            raw_gpu_cfg = {k: raw[k] for k in ("gpus", "gpu_pool") if k in raw}
+            gpu_input = {k: v for k, v in cfg.items() if k != "gpus"}
+            gpu_input.update(raw_gpu_cfg)
+            devices = selectors(gpu_input, n, roles=roles)
+            satellite_limits = resolve_satellite_limits(cfg, n, roles=roles)
+            resolved_links = resolve_link_limits(cfg, cfg["edges"], satellite_limits)
+            cfg.update(
+                layers=result["layers"],
+                stage_order=result["stage_order"],
+                pipeline_nodes=list(result["stage_order"]),
+                roles=roles,
+                moe=result["moe"],
+                gpus=devices,
+                satellite_limits=satellite_limits,
+                resolved_links=resolved_links,
+                partition_plan=result,
+            )
+            cfg["gpu_mode"] = validate_mode(cfg)
+        else:
+            cfg.update(layers=result["layers"],stage_order=result["stage_order"],partition_plan=result)
     return cfg
 
 def active_state():

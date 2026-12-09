@@ -39,10 +39,12 @@ GO_HOOK = '''
             if spec.CpusetOverride[name] {
                 hostConfig.Resources.CpusetCpus = spec.Cpuset[name]
             }
-            if spec.WSL {
-                hostConfig.Devices = append(hostConfig.Devices, container.DeviceMapping{PathOnHost:"/dev/dxg",PathInContainer:"/dev/dxg",CgroupPermissions:"rwm"})
-            } else {
-                hostConfig.DeviceRequests = []container.DeviceRequest{{Driver:"nvidia",DeviceIDs:[]string{gpu},Capabilities:[][]string{{"gpu"}}}}
+            if gpu != "" {
+                if spec.WSL {
+                    hostConfig.Devices = append(hostConfig.Devices, container.DeviceMapping{PathOnHost:"/dev/dxg",PathInContainer:"/dev/dxg",CgroupPermissions:"rwm"})
+                } else {
+                    hostConfig.DeviceRequests = []container.DeviceRequest{{Driver:"nvidia",DeviceIDs:[]string{gpu},Capabilities:[][]string{{"gpu"}}}}
+                }
             }
         }
 '''

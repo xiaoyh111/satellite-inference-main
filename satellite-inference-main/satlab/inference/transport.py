@@ -4,7 +4,7 @@ import struct
 PORT = 43106
 
 def ip(rank):
-    return f"10.251.0.{rank}"
+    return f"10.251.{rank // 256}.{rank % 256}"
 
 async def frame(reader):
     hsize, size = struct.unpack("!II", await reader.readexactly(8))

@@ -51,6 +51,14 @@ def freeze(cfg, directory):
         (directory/"node-profiles.yaml").write_bytes(raw)
     if cfg.get("requests_file"):
         shutil.copyfile(cfg["requests_file"], directory/"workload.jsonl")
+    act_prof = (cfg.get("moe") or {}).get("activation_profile")
+    if act_prof:
+        act_path = Path(act_prof)
+        act_raw = act_path.read_bytes()
+        act_digest = hashlib.sha256(act_raw).hexdigest()
+        if plan.get("activation_profile_sha256", act_digest) != act_digest:
+            raise ValueError("Activation profile changed after planning")
+        (directory/"activation-profile.json").write_bytes(act_raw)
     trace = directory/"topology-trace.jsonl"
     with trace.open("w") as stream:
         for row in snapshots(cfg, opt.get("window_s", cfg["trace_window_s"]),
