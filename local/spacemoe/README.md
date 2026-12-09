@@ -37,3 +37,4 @@
 | 03 | [`03-implementation-architecture.md`](03-implementation-architecture.md) | **模块化实现架构与接口设计**：同核双后端设计、圆柱星座与角速率/空间天气链路模型、专家激活校准 CLI（Command-Line Interface，命令行界面）工具、`spacemoe` 规划策略与 YAML（YAML Ain't Markup Language，YAML 配置标记语言）字段规范、可选多层链式 `gateway_join` 运行时扩展。 |
 | 04 | [`04-roadmap-and-verification.md`](04-roadmap-and-verification.md) | **分阶段实施路线图、实验设计及明确边界**：Phase 1–4 目标与方案详解（明确首期排除单星多专家扩展）、逐文件改动清单、离线单测与端到端实验矩阵及兼容性回归清单。 |
 | 05 | [`05-model-selection-and-capacity.md`](05-model-selection-and-capacity.md) | **轻量级 Top-2 少层数模型选型与本机极限容量核算**：3 款真实 Top-2 少层数候选模型（`TinyMixtral-4x248M` 12 层、`TinyMoE-100m-2x8` 10 层等）对比，以及 8 GB 独占显存 + 32 GB 宿主物理内存下的“活跃大模型卫星 + 纯中继卫星”上限公式与档位。 |
+| 06 | [`06-python-vs-stk-topology.md`](06-python-vs-stk-topology.md) | **纯 Python 拓扑生成与 STK（Systems Tool Kit，系统工具包）仿真导出拓扑对比及对接方案**：剖析“算拓扑”与“跑网络”的上下游分工、五维保真度与效率差异，以及通过 `orbit_source`（`positions` / `link_trace`）零核心代码改动直接消费 STK 高保真导出拓扑的方法。 |

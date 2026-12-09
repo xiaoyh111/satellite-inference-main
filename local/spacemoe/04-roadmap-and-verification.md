@@ -68,7 +68,7 @@ Phase 4：四层自动化验证（数学穷举 + 数值等价 + 容器实测 + �
    - **圆轨道速度矢量**：在 `orbits.py` 新增 `state_vector(elements, t)`，在 ECI（Earth-Centered Inertial，地心惯性坐标系）下同时返回位置 $\mathbf{r}(t)$（km）与速度 $\mathbf{v}(t)$（km/s）。
    - **PAT 与 LoS（Line-of-Sight，视距）角速率过滤**：对候选邻边 $(u, v)$，由相对位置 $\mathbf{d} = \mathbf{r}_v - \mathbf{r}_u$ 与相对速度 $\dot{\mathbf{d}} = \mathbf{v}_v - \mathbf{v}_u$ 计算视距旋转角速率 $\dot{\theta}_{u,v}(t) = \|\mathbf{d} \times \dot{\mathbf{d}}\| / \|\mathbf{d}\|^2$（rad/s）。若 `network.yaml` 配置了 `max_los_angular_rate_rad_s`（论文默认 `0.12`），当卫星经过南北极交叉区导致 $\dot{\theta}_{u,v}(t) > \dot{\theta}_\delta$ 时自动判定链路失锁断开。
    - **确定性可复现的空间天气随机断链**：若配置了 `space_weather_survival_prob`（$P^{\text{sw}} \in (0, 1]$，论文默认 `0.95`）与 `space_weather_seed`（默认 `2026`），对三元组 `(seed, t_s, a, b)` 计算 `blake2b` 64 位哈希并映射为 $[0, 1)$ 均匀分布随机数，小于 $P^{\text{sw}}$ 则链路存活。**采用确定性哈希而非全局随机数状态的核心原因**是确保 `satctl plan` 与后续 `satctl replay --planned` 两次生成的 `topology-trace.jsonl` 具有逐字节相同的 SHA-256（Secure Hash Algorithm 256-bit，256 位安全哈希算法）指纹。
-   - **零侵入向下兼容**：当上述两个新字段缺省时，`from_positions()` 完全走原有的地球遮挡 + 距离门限逻辑，既有 7 星与 9 星轨迹哈希一字不变。
+   - **零侵入向下兼容与外部 STK（Systems Tool Kit，系统工具包）拓扑无缝对接**：当上述两个新字段缺省时，`from_positions()` 完全走原有的地球遮挡 + 距离门限逻辑，既有 7 星与 9 星轨迹哈希一字不变；同时继续完整保留 `trace.py` 既有的 `orbit_source`（`positions` 与 `link_trace`）外部轨迹入口，后续若从 STK 导出高精度摄动与激光链路预算报表，经简单格式转换即可零核心代码改动直接输入本求解器与 OpenSN 容器平台（详见 [`06-python-vs-stk-topology.md`](06-python-vs-stk-topology.md)）。
 
 3. **SpaceMoE 双层放置与三组消融基线求解器**（新增 `satlab/planning/strategies/spacemoe.py`）：
    - **层间环向子网切分（公式 17）**：给定待拆分的 $M$ 个 MoE 子网（全层拆分时 $M = L$），令轨向跨度 $y_\Delta = \lfloor N_y / M \rfloor$，将圆柱网格沿 $y$ 轴切分为 $M$ 个互不相交的环对齐子网 $\mathcal{V}_\ell = \{(x, y) \mid 0 \le x < N_x,\ (\ell-1)y_\Delta \le y < \ell y_\Delta\}$（$\ell = 1, \dots, M$），使第 $M$ 子网在轨向天然紧邻第 $1$ 子网。
