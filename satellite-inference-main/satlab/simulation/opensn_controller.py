@@ -26,7 +26,7 @@ def api(path, body=None):
         raise RuntimeError(res)
     return res.get("data")
 
-def wait(func, what, timeout=80, interval=.25):
+def wait(func, what, timeout=180, interval=.25):
     end = time.monotonic()+timeout
     while time.monotonic()<end:
         if func(): return
@@ -210,6 +210,9 @@ class OpenSNController:
             links=api("link/") or []
             for row in links: bridge_filter(row["link_id"],remove=True)
             if rows or links:
+                running = [n for n in names if run("docker","inspect","-f","{{.State.Running}}",n,check=False)=="true"]
+                if running:
+                    run("docker","kill",*running,check=False)
                 api("emulation/stop",{})
                 wait(lambda:all(run("docker","inspect","-f","{{.State.Running}}",n,check=False)!="true" for n in names),"stop containers")
                 wait(lambda:all(not Path("/sys/class/net",r["link_id"]+"-0").exists() for r in links),"detach veth")
