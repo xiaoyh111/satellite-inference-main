@@ -9,17 +9,14 @@ from transformers import AutoTokenizer
 
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT))
-from satlab.models.adapters.qwen3_moe import Qwen3MoeStage
+from satlab.inference.scheduler import encode_user_prompt
+from satlab.models.registry import adapter_type, load_stage
 
-ROOT = PROJECT / "models/Huihui-MoE-1B-A0.6B-SFT"
+DEFAULT_ROOT = PROJECT / "models/Huihui-MoE-1B-A0.6B-SFT"
 
 
 async def generate(stage, tokenizer, prompt, limit, eos, rid):
-    text = tokenizer.apply_chat_template(
-        [dict(role="user", content=prompt)],
-        tokenize=False, add_generation_prompt=True, enable_thinking=False,
-    )
-    prompt_ids = tokenizer.encode(text, add_special_tokens=False)
+    prompt_ids = encode_user_prompt(tokenizer, prompt)
     output = []
     pos = len(prompt_ids)
     token = await stage.step(rid, 0, len(prompt_ids), prompt_ids)
@@ -32,12 +29,31 @@ async def generate(stage, tokenizer, prompt, limit, eos, rid):
     return output
 
 
-async def main(run_dir):
-    rows = [json.loads(line) for line in (run_dir / "responses.jsonl").read_text().splitlines() if line.strip()]
-    generation = json.loads((ROOT / "generation_config.json").read_text())
+async def main(run_dir, model_override=None):
+    scenario_file = run_dir / "scenario.json"
+    if model_override is not None:
+        root = Path(model_override)
+        max_ctx = 512
+        dtype = "bfloat16"
+    elif scenario_file.is_file():
+        scen = json.loads(scenario_file.read_text(encoding="utf-8"))
+        root = Path(scen["model_path"])
+        max_ctx = scen.get("max_context", 512)
+        dtype = scen.get("dtype", "bfloat16")
+    else:
+        root = DEFAULT_ROOT
+        max_ctx = 512
+        dtype = "bfloat16"
+    meta = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    kind = adapter_type(meta)
+    num_layers = int(meta["num_hidden_layers"])
+    tokenizer = AutoTokenizer.from_pretrained(root, local_files_only=True)
+    rows = [json.loads(line) for line in (run_dir / "responses.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    gen_file = root / "generation_config.json"
+    generation = json.loads(gen_file.read_text(encoding="utf-8")) if gen_file.exists() else {}
     eos = generation.get("eos_token_id", tokenizer.eos_token_id)
-    eos = set(eos if isinstance(eos, list) else [eos])
-    stage = Qwen3MoeStage(1, {"layers": [28], "dtype": "bfloat16"}, str(ROOT))
+    eos = set(eos if isinstance(eos, list) else ([eos] if eos is not None else []))
+    stage = load_stage(kind, "pipeline", 1, 1, {"layers": [num_layers], "dtype": dtype, "max_context": max_ctx}, str(root))
     mismatches = 0
     for index, row in enumerate(rows):
         expected = row["token_ids"]
@@ -50,11 +66,10 @@ async def main(run_dir):
         mismatches += 0 if same else 1
     if mismatches:
         raise SystemExit(f"{mismatches} prompt(s) differ")
-    print(f"OK: {len(rows)} prompt(s) match token-for-token")
+    print(f"OK: {len(rows)} prompt(s) match token-for-token ({kind})")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: check_end_to_end_tokens.py <run-dir>")
-    tokenizer = AutoTokenizer.from_pretrained(ROOT, local_files_only=True)
-    asyncio.run(main(Path(sys.argv[1])))
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("usage: check_end_to_end_tokens.py <run-dir> [model-path]")
+    asyncio.run(main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None))

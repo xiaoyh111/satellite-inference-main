@@ -261,3 +261,9 @@ class Qwen3MoeExpertStage:
             x = torch.frombuffer(bytearray(data), dtype=self.dtype).reshape(count, hidden).to("cuda")
             y = self.mlp(x)
             return y.contiguous().view(torch.uint8).cpu().numpy().tobytes()
+
+
+Stage = Qwen3MoeStage
+RouterStage = Qwen3MoeRouterStage
+JoinStage = Qwen3MoeJoinStage
+ExpertStage = Qwen3MoeExpertStage

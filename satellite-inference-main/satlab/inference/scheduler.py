@@ -8,6 +8,21 @@ from transformers import AutoTokenizer
 from satlab.observability.metrics import latency
 
 
+def encode_user_prompt(tokenizer, prompt):
+    """Format a user prompt with chat_template if available, falling back to ChatML or raw encoding."""
+    if getattr(tokenizer, "chat_template", None):
+        text = tokenizer.apply_chat_template(
+            [dict(role="user", content=prompt)],
+            tokenize=False, add_generation_prompt=True, enable_thinking=False,
+        )
+        return tokenizer.encode(text, add_special_tokens=False)
+    vocab = tokenizer.get_vocab() if hasattr(tokenizer, "get_vocab") else {}
+    if "<|im_start|>" in vocab and "<|im_end|>" in vocab:
+        text = f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+        return tokenizer.encode(text, add_special_tokens=False)
+    return tokenizer.encode(prompt, add_special_tokens=True)
+
+
 class Scheduler:
     def __init__(self, cfg, stage, process, send, log):
         self.cfg = cfg
@@ -68,8 +83,7 @@ class Scheduler:
             for prompt in prompts:
                 if not isinstance(prompt,str) or not prompt.strip():
                     raise ValueError("empty prompt")
-                text = self.tokenizer.apply_chat_template([dict(role="user",content=prompt)],tokenize=False,add_generation_prompt=True,enable_thinking=False)
-                tokens = self.tokenizer.encode(text,add_special_tokens=False)
+                tokens = encode_user_prompt(self.tokenizer, prompt)
                 if len(tokens)+limit>min(self.cfg["max_context"],self.stage.config.max_position_embeddings):
                     raise ValueError("context budget exceeded")
                 rows.append(dict(id=uuid.uuid4().hex, accepted=accepted, prompt=prompt, prompt_ids=tokens, ids=[], times=[], limit=limit,
