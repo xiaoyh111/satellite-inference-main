@@ -19,12 +19,12 @@
 
 | 维度 | SpaceMoE 论文设定 | 当前项目（`satellite-inference-main`）现状 | 落地衔接策略 |
 | --- | --- | --- | --- |
-| **星座规模与拓扑** | 极轨圆柱网格 $33 \times 32 = 1056$ 星（相位因子 $F=13$，含反向轨道接缝 Seam），最多 4 条双工激光 ISL | 支持圆轨道要素/星历与自定义边；已有 7 星 `ring_chord` 与 9 星 $3 \times 3$ 局部真网格（12 边） | 新增极轨/Walker 圆柱网格拓扑生成器；小规模（8–12 星）跑真实容器，大规模（1056 星）跑离线拓扑轨迹评估 |
+| **星座规模与拓扑** | 极轨圆柱网格 $33 \times 32 = 1056$ 星（相位因子 $F=13$，含反向轨道接缝 Seam），最多 4 条双工激光 ISL | 支持圆轨道要素/星历与自定义边；已有 7 星 `ring_chord` 与 9 星 $3 \times 3$ 局部真网格（12 边） | 新增极轨/Walker 圆柱网格拓扑生成器；中等规模（48–100 星：10–20 颗活跃星 + 38–80 颗零显存中继星）跑真实容器，千星规模（1056 星）跑离线拓扑轨迹评估 |
 | **时变链路物理机制** | PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）LoS（Line-of-Sight，视距）角速率门限 $\dot{\theta}_{u,v}(n) \le \dot{\theta}_\delta$ + 空间天气伯努利存活率 $P_{u,v}^{\text{sw}}(n)$ | 地球遮挡几何可见性 + 距离门限 `acquire_km` / `switch_acquire_km` + 回差 `hysteresis_km` | 在 `topology.py` 扩展可选角速率门限与固定随机种子下的空间天气存活采样，保持旧配置兼容 |
 | **网络多跳中继** | 所有卫星兼具不解包转发的令牌中继（Token Relay），按 Dijkstra 最短路转发 | OpenSN 容器内通过 Linux 内核路由表与 `routing_policy.py` 的 Dijkstra 最短路转发 | **天然一致**：底层 IP（Internet Protocol，网际协议）转发即为无解包令牌中继 |
-| **MoE 角色与数据流** | 每层 1 颗网关星（聚合上层输出 + 自注意力/KV 缓存 + 门控分发）+ $I$ 颗单 FFN（Feed-Forward Network，前馈网络）专家星 | 九星 EP（Expert Parallelism，专家并行）已实现单层拆分：`gateway`（S3）+ 3 个 `expert`（S4–S6）+ `join`（S7） | 单层拆分已直接具备网关→专家→汇聚的完整路径 $\phi_\ell \to s \to \phi_{\ell+1}$；可进一步扩展复合角色 `gateway_join` 支持多层连续环向子网拆分 |
+| **MoE 角色与数据流** | 每层 1 颗网关星（聚合上层输出 + 自注意力/KV 缓存 + 门控分发）+ $I$ 颗单 FFN（Feed-Forward Network，前馈网络）专家星 | 九星 EP（Expert Parallelism，专家并行）已实现单层拆分：`gateway`（S3）+ 3 个 `expert`（S4–S6）+ `join`（S7） | 单层拆分已直接具备网关→专家→汇聚的完整路径 $\phi_\ell \to s \to \phi_{\ell+1}$；并可扩展复合角色 `gateway_join` 支持多层连续环向子网闭环拆分（暂不引入单星多专家扩展） |
 | **放置与切分策略** | `SpaceMoE` 及三组消融基线 `RandPlace`、`RandIntra`、`RandIntra-CG` | 稠密层支持 `balanced`/`manual`/`evaluate`/`profiled`/`orbit_aware`；MoE 目前**仅允许 `manual`/`balanced`** | 在 `satlab/planning/` 新增 `spacemoe` 及三组基线规划器，联动专家激活概率校准文件自动生成最优映射 |
-| **本机硬件约束** | 纯仿真评估（32 层 × 8 专家 LLaMA-MoE-3.5B，1056 星，200 时间槽） | WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2：12 核 CPU（Central Processing Unit，中央处理器）、15 GiB RAM（Random Access Memory，随机存取存储器）、单张共享 GPU（Graphics Processing Unit，图形处理器）8 GB VRAM（Video Random Access Memory，显存） | **同核双后端**：同一套 SpaceMoE Python 规划核心同时驱动「8–12 星真实 OpenSN + PyTorch 测量 TTFT（Time To First Token，首 token 延迟）/ TPOT（Time Per Output Token，单 token 生成时延）」与「1056 星离散时间槽仿真复现论文图表」 |
+| **本机硬件约束** | 纯仿真评估（32 层 × 8 专家 LLaMA-MoE-3.5B，1056 星，200 时间槽） | WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2：12 核 CPU（Central Processing Unit，中央处理器）、宿主机 32 GB RAM（Random Access Memory，随机存取存储器）（默认 WSL 15.4 GiB，可调至 24 GiB）、单张共享 GPU（Graphics Processing Unit，图形处理器）8 GB VRAM（Video Random Access Memory，显存） | **同核双后端**：同一套 SpaceMoE Python 规划核心同时驱动「48–100 星（含 `relay` 零显存中继星）真实 OpenSN + PyTorch Top-2 模型测量 TTFT（Time To First Token，首 token 延迟）/ TPOT（Time Per Output Token，单 token 生成时延）」与「1056 星离散时间槽仿真复现论文图表」 |
 
 ---
 
