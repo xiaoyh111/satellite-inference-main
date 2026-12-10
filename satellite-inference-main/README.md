@@ -70,11 +70,11 @@ bash deploy/opensn/install.sh
 
 | 要改变的实验条件 | 文件 | 关键字段与行为 |
 | --- | --- | --- |
-| 卫星数量及轨道 | `constellation.yaml` | `satellite_count`、`orbit_elements` 或 `orbit_source`。可使用合成圆轨道、TLE、采样位置或链路轨迹。普通流水线每星至少承载一个解码层；MoE 专家星只承载一个 FFN。 |
-| GPU 与容器 | `host.yaml` | `gpu_pool` 轮询分配设备，`gpus` 按卫星编号指定设备。示例用 `gpu_mode: shared`。MPS 需已有服务，原生 Linux 的 MIG 模式需预先分配的 MIG 实例 UUID。 |
-| 模型与精度 | `model.yaml` | `model_path` 或本地已缓存的 `model_id`、`dtype`、`layers`。当前适配器支持稠密 Qwen3 与 Qwen3Moe 全注意力模型。 |
-| 节点能力与切分 | `node_profiles.yaml`、`experiment.yaml` | 节点显存预算及 prefill、decode 耗时供规划器使用。`partition.strategy` 选择均衡、手工或轨道感知切分。示例的性能参数与轨道均为合成数据。 |
-| 链路与路由 | `network.yaml` | 初始链路时延、带宽、建链距离与断链回差。集中式路由根据有效链路和传播时延更新各容器的内核转发表。 |
+| 卫星数量及轨道 | `constellation.yaml` | `satellite_count`（上限 8192）、`constellation_grid`、`orbit_elements` 或 `orbit_source`。支持极轨圆柱网格、合成圆轨道、TLE、采样位置或链路轨迹。普通流水线每星至少承载一个解码层；MoE 专家星承载一个 FFN；`relay` 纯中继星不加载模型。 |
+| GPU 与容器 | `host.yaml` | `gpu_pool` 轮询分配设备，`gpus` 按卫星编号指定设备，`relay_limits` 配置零显存纯中继卫星的轻量 CPU/主存配额。示例用 `gpu_mode: shared`。MPS 需已有服务，原生 Linux 的 MIG 模式需预先分配的 MIG 实例 UUID。 |
+| 模型与精度 | `model.yaml` | `model_path` 或本地已缓存的 `model_id`、`dtype`、`layers`。当前适配器支持稠密 Qwen3、Qwen3Moe 与 Mixtral Top-K MoE 模型。 |
+| 节点能力与切分 | `node_profiles.yaml`、`experiment.yaml` | 节点显存预算及 prefill、decode 耗时供规划器使用。`partition.strategy` 选择均衡、手工、轨道感知或 `spacemoe`（含 `rand_intra_cg`/`rand_intra`/`rand_place` 基线）切分放置。示例的性能参数与轨道均为合成数据。 |
+| 链路与路由 | `network.yaml` | 初始链路时延、带宽、建链距离、断链回差、激光 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）视距角速率门限与空间天气存活率。集中式路由根据有效链路和传播时延并发更新各容器的内核转发表。 |
 | 并发与请求 | `workload.yaml`、`requests.jsonl` | `max_active` 控制活跃请求数，`max_pending` 控制等待容量。每行请求指定 `arrival_ms`、`prompt`，可覆盖 `max_new_tokens`。 |
 
 ### 单层 MoE 专家并行（九星示例）
@@ -89,6 +89,19 @@ run_dir="runtime/runs/$(cat runtime/active-run)"
 ```
 
 T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [MoE 专家并行设计](docs/moe-expert-parallel-design.md)；逐文件改动见 [MoE 专家并行改造说明](docs/moe-expert-parallel-changes.md)；本轮测试结果见 [MoE 专家并行测试记录](docs/moe-expert-parallel-test-record.md)。
+
+### SpaceMoE 大规模星座放置（48 星真实容器与 1056 星离线评估）
+
+`examples/local-rtx4060-spacemoe-48sat/` 实现论文 *SpaceMoE* 的双层放置算法（层间环形子网中心网关 + 层内定理 1 专家概率—路径时延反序配对）及三组消融基线（`rand_intra_cg`、`rand_intra`、`rand_place`）。48 颗极轨圆柱网格卫星（8 轨道面 × 每面 6 星，90 条激光候选链路，启用 PAT 视距角速率门限与空间天气随机断链）中，仅活跃计算卫星挂载 GPU（`TinyMixtral-4x248M-MoE` 为 8 颗活跃星 + 40 颗零显存 `relay` 纯中继容器；8 专家 `TinyMoE-100m-2x8-ultrachat` 为 11 颗活跃星 + 37 颗纯中继容器），可在单张 8 GB 显卡上直接运行四策略端到端容器对照：
+
+```bash
+cfg=examples/local-rtx4060-spacemoe-48sat/experiment.yaml
+./satctl plan --config "$cfg" --strategy spacemoe
+sudo bash scripts/spacemoe_matrix.sh "$cfg"
+PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.py --sweep all
+```
+
+模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md) 和 [SpaceMoE 改造说明](docs/spacemoe-changes.md)。
 
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 
