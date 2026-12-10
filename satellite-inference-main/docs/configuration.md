@@ -4,11 +4,11 @@
 
 | 位置 | 修改内容 |
 | --- | --- |
-| host.yaml | 单宿主机 `localhost`。用 `gpu_pool` 轮询分配，或 `gpus` 按物理卫星编号精确指定。容器启动与 stage 顺序无关。 |
+| host.yaml | 单宿主机 `localhost`。用 `gpu_pool` 轮询分配，或 `gpus` 按物理卫星编号精确指定。容器启动与 stage 顺序无关。`relay_limits` 设置纯中继卫星的 CPU 与主存配额（见下文 SpaceMoE 一节）。 |
 | model.yaml | 选择本地 `model_path`，也可使用已缓存的 HF `model_id` 和 `revision`。支持的架构列在 `models/registry.py`。 |
-| constellation.yaml | `satellite_count` 为总卫星数，上限 254。普通流水线中每颗星至少承载一个解码层；MoE 专家星只承载一个 FFN。支持环、带弦环及显式候选边。 |
+| constellation.yaml | `satellite_count` 为总卫星数，上限 8192。普通流水线中每颗星至少承载一个解码层；MoE 专家星只承载一个 FFN；`relay` 中继星不加载模型。支持环、带弦环、显式候选边，以及 `constellation_grid` + `topology: cylindrical_grid` 的极轨圆柱网格。 |
 | node_profiles.yaml | 设置默认算力、显存预算和按卫星编号覆盖的值。正式实验应记录性能测量来源。 |
-| network.yaml | 拓扑门限、传播时间、各方向带宽。当前路由模式为 `centralized`。 |
+| network.yaml | 拓扑门限、传播时间、各方向带宽。当前路由模式为 `centralized`。可选 `max_los_angular_rate_deg_s`（或 `_rad_s`）与 `space_weather_survival_prob`、`space_weather_seed` 两类链路可用性约束。 |
 | workload.yaml | 选择请求 JSONL、最大活跃与等待数、最大上下文和输出长度。每行写 `arrival_ms`、`prompt`，可覆盖 `max_new_tokens`。 |
 
 宿主配置允许通过 `container_limits.nano_cpu` 和 `container_limits.memory_byte` 调整 OpenSN 容器的默认 CPU 及主存资源，沿用 OpenSN 的字符串单位。在此基础上，还支持逐星与逐链路异构资源配置：
@@ -41,8 +41,51 @@ moe:
 - `gateway` 必须只拥有 `moe.layer` 这一层，且只执行该层的 attention 与 router。
 - `join` 必须是 gateway 的下一个流水线阶段；它接收 gateway 的残差与专家结果，合并后从 `layer+1` 开始计算。
 - 专家星不在 `stage_order` 中；`moe.experts` 的顺序对应模型的 expert 0/1/2。
-- 使用 `moe` 时只支持 `manual` 或 `balanced` 分层；当前 9 星示例使用 `manual`。
+- 使用 `moe` 时，手工方案只支持 `manual` 或 `balanced` 分层，当前 9 星示例使用 `manual`；由规划器自动放置 gateway 与专家时，使用下一节的 SpaceMoE 系列策略。
 
 完整用例见 [`examples/local-rtx4060-moe-9sat-ep/`](../examples/local-rtx4060-moe-9sat-ep/) 和 [MoE 专家并行设计](moe-expert-parallel-design.md)。
+
+### SpaceMoE 多卫星放置（圆柱网格、Top-2、纯中继卫星）
+
+本节字段对应论文 *SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks* 的放置算法，逐文件改动与实测见 [SpaceMoE 改造说明](spacemoe-changes.md)。
+
+**星座与链路。** `constellation_grid` 生成极轨 LEO（Low Earth Orbit，低地球轨道）Walker 星座，并替代 `orbit_elements`：
+
+```yaml
+constellation_grid:
+  planes: 8            # 轨道面数 N_x
+  sats_per_plane: 6    # 每面卫星数 N_y，planes × sats_per_plane 必须等于 satellite_count
+  phasing: 1           # Walker 相位因子 F
+  altitude_km: 1200.0
+  inclination_deg: 87.9
+  raan_span_deg: 360.0 # 升交点赤经覆盖范围
+  seam: true           # 首末轨道面反向运行，形成接缝
+topology: cylindrical_grid   # 每星 4 条候选星间链路：同面前后 + 相邻面左右；seam 两侧不建链
+```
+
+- 卫星编号按 `sid = x × sats_per_plane + y + 1` 排列，`x` 为轨道面，`y` 为面内序号。
+- `max_los_angular_rate_deg_s` 是 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）终端可跟踪的 LoS（Line-of-Sight，视距）最大角速率；某时刻两星连线角速率超过阈值即视为该 ISL（Inter-Satellite Link，星间链路）不可用。论文正文写作 0.12 rad/s，但其图 7(d) 横轴与实际轨道几何都对应 deg/s 量级，因此推荐使用 `_deg_s`。
+- `space_weather_survival_prob` 为每条链路每个时隙的伯努利存活概率；`space_weather_seed` 让断链序列可复现。
+
+**MoE 段。** 使用 SpaceMoE 系列策略时，`moe` 只需给出被拆分层和激活概率，`gateway`、`experts`、`join` 与 `stage_order` 由规划器求出：
+
+```yaml
+layers: [4, 4, 1, 3]   # 流水线阶段的层数，必须有一段只含 moe.layer
+partition:
+  strategy: spacemoe   # spacemoe | rand_intra_cg | rand_intra | rand_place
+  window_s: 180        # 规划窗口，应覆盖冷启动与全部请求的解码时段
+  step_s: 5
+  outage_penalty_ms: 500
+  placement_seed: 42   # 随机基线的种子
+moe:
+  layer: 9
+  activation_profile: activation-profile-tinymixtral.json   # 或直接给 activation_probs: [...]
+```
+
+- 激活概率文件由 [`tools/profile_moe_activations.py`](../tools/profile_moe_activations.py) 在真实提示上统计生成；Top-K 路由下各专家的边缘激活概率之和为 K。
+- 星座总数大于 `len(layers) + 专家数` 时，其余卫星自动成为 `relay` 中继星。中继星不挂载 GPU（Graphics Processing Unit，图形处理器）、不启动推理进程、不占 VRAM（Video Random Access Memory，显存），只做内核转发；其 CPU 与主存由 `host.yaml` 的 `relay_limits` 指定（示例为 `200M` CPU、`128M` 主存、`cpuset: unpinned`）。
+- `trace_window_s` 结束后回放保持最后一个快照。若冷启动使请求晚于窗口才解码，规划所依据的拓扑就与解码时的实际拓扑不一致，因此 48 星示例把窗口设为 180 秒。
+
+完整用例见 [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/)。
 
 `configs/templates/` 为需要填写的模板。复制到新场景时调整 `extends` 路径并提供请求文件。可从 `examples/` 的完整用例开始替换参数。

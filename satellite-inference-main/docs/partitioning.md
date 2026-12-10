@@ -1,6 +1,6 @@
 # 用轨道和节点性能研究模型切分
 
-> 单层 MoE 专家并行使用 `partition.strategy: manual` 固定分层；`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [MoE 专家并行设计](moe-expert-parallel-design.md)。
+> 单层 MoE（Mixture of Experts，混合专家）专家并行可以用 `partition.strategy: manual` 固定分层和专家位置，也可以用 `spacemoe`、`rand_intra_cg`、`rand_intra`、`rand_place` 由规划器在大星座中放置 gateway 与专家（见文末「SpaceMoE 放置策略」）。`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [MoE 专家并行设计](moe-expert-parallel-design.md)。
 
 ## 内置参数的来源
 
@@ -77,3 +77,25 @@ sudo ./satctl replay --planned
 ```
 
 `up` 会切换活动部署。它在运行目录冻结 `scenario.json`、`node-profiles.yaml` 和 `topology-trace.jsonl`。`replay --planned` 校验轨迹哈希后开始回放；在另一个终端按相同到达时刻提交相同负载，用 `generate --out` 和 `evidence` 保存 TTFT、逐 token 时间和逐星记录。做对照时统一模型、输入、并发、轨迹、时间原点、预热和路由收敛设置。可依次做均分、固定顺序只改层数、联合改层数和节点顺序三组。以上规划针对部署前选定的时间窗口；运行中重新切分还涉及权重迁移、KV 搬移和暂停时间。
+
+## SpaceMoE 放置策略
+
+`satlab/planning/strategies/spacemoe.py` 实现论文 SpaceMoE 的两级放置，以及论文中的三组消融基线。各策略共用同一个代价：在规划窗口内，按 Linux 转发表实际使用的最短路计算任意两星间的期望单 token 传输时延（传播 + 发送，断连时按 `outage_penalty_ms` 计），并按快照覆盖时长加权。
+
+| 策略 | 层间：流水线阶段与 gateway 位置 | 层内：专家到卫星的映射 |
+| --- | --- | --- |
+| `spacemoe` | 按轨道面把圆柱网格切成 `len(layers)` 个环形子网，每段取子网中心星；非网格拓扑取图中心点 | 按定理 1：候选星按期望路径时延 `gateway→星→join` 升序排列，专家按激活概率降序排列，一一配对 |
+| `rand_intra_cg` | 同 `spacemoe` | 在同一候选池内随机映射 |
+| `rand_intra` | 各子网内随机选一颗星 | 在候选池内随机映射 |
+| `rand_place` | 全星座随机选阶段星 | 全星座随机选专家星 |
+
+定理 1 的最优性来自 Top-K 路由下单层时延取激活专家路径的最大值：把概率大的专家放在路径短的卫星上，按 PPSWOR（Probability-Proportional-to-Size Sampling Without Replacement，不放回按规模比例抽样）模型下的期望最大值最小。规划器用 `O(IK)` 动态规划计算该期望值（`I` 为专家数，`K` 为 Top-K），写入计划的 `spacemoe_metrics.surrogate_moe_layer_ms`；另有 `backbone_ring_decode_ms` 记录主干流水线的解码环路时延。
+
+```bash
+cfg=examples/local-rtx4060-spacemoe-48sat/experiment.yaml
+for s in spacemoe rand_intra_cg rand_intra rand_place; do ./satctl plan --config "$cfg" --strategy "$s"; done
+sudo bash scripts/spacemoe_matrix.sh "$cfg"            # 四种策略依次实跑并汇总
+python tools/eval_spacemoe_constellation.py --sweep all  # 1056 星离线评估与参数扫描
+```
+
+离线评估器和真实容器实验的结果见 [SpaceMoE 改造说明](spacemoe-changes.md)。
