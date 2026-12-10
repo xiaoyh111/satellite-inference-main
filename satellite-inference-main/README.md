@@ -101,7 +101,7 @@ sudo bash scripts/spacemoe_matrix.sh "$cfg"
 PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.py --sweep all
 ```
 
-模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md) 和 [SpaceMoE 改造说明](docs/spacemoe-changes.md)。
+模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md)、[SpaceMoE 改造说明](docs/spacemoe-changes.md) 和 [SpaceMoE 实验记录与深度分析](docs/spacemoe-test-record.md)。
 
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 
