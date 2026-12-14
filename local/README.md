@@ -19,6 +19,7 @@
 | [network-routing-and-moe-router.md](network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
 | [shared-gpu-distributed-inference.md](shared-gpu-distributed-inference.md) | 单张共享 GPU（Graphics Processing Unit，图形处理器）下多容器模型切分、通信接力与并行推理原理 |
 | [spacemoe/](spacemoe/README.md) | SpaceMoE 论文算法拆解、代码库差异映射与分阶段实现方案（含圆柱星座、定理 1 排序放置与双后端设计） |
+| [spacemoe-code-walkthrough/](spacemoe-code-walkthrough/README.md) | SpaceMoE 实验代码全链路分模块深度解析（按真实执行顺序拆分 9 大模块，逐函数剖析功能、实现与实测效果） |
 
 ## 不属于这里的
 
