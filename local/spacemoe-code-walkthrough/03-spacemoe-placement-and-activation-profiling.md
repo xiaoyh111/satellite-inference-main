@@ -34,11 +34,19 @@
 
 ### 3.1 专家激活概率离线采集：[`tools/profile_moe_activations.py`](../../satellite-inference-main/tools/profile_moe_activations.py#L30-L125)
 
-1. **单进程整模型加载（L48–L49）**：以 `layers: [num_layers]` 调用 `load_stage(kind, "pipeline", 1, 1, ...)`，在单张 GPU（Graphics Processing Unit，图形处理器）上无通信开销地加载完整 `Mixtral` 或 `Qwen3Moe` 模型；
+1. **单进程整模型离线加载（L48–L49）**：所谓“离线采集”是指在真正部署 48 星容器之前，不启动 OpenSN、不经跨星网络通信，直接以 `layers: [num_layers]` 调用 `load_stage(kind, "pipeline", 1, 1, ...)` 在单张 GPU（Graphics Processing Unit，图形处理器）上一次性加载完整模型跑一遍统计，并将结果固化为 JSON（JavaScript Object Notation，JavaScript 对象表示法）文件供后续所有 `plan`/`run` 复用。此处代码按 `config.json` 中的**架构标识 `model_type`** 区分 `mixtral` 或 `qwen3_moe`（本项目使用的 `Isotonic/TinyMixtral-4x248M-MoE` 与 `FlameF0X/TinyMoE-100m-2x8-ultrachat` 均为具体权重名，底层架构 `model_type` 均为 `mixtral`；九星历史模型 `Huihui-MoE-1B-A0.6B-SFT` 架构为 `qwen3_moe`）；
 2. **无侵入前向钩子注册（L60–L79）**：遍历每一层解码器，找到 `layer_mod.block_sparse_moe.gate`（或 `mlp.gate`），注册 PyTorch `register_forward_hook`。每次路由器前向返回 `(router_logits, scores, indices)`，钩子取 `indices = outputs[2]`（形状 `[n_tok, top_k]`），按 `phase`（`all`/`prefill`/`decode`）累加每个专家命中次数 `counts[layer][exp_id]` 与总 token 数 `tokens_seen[layer]`；
 3. **边缘激活概率定义（L105–L107）**：
    - `probabilities[i] = counts[i] / tokens_seen`：即每个 token 选中专家 $i$ 的边缘概率 $P_i \in [0, 1]$，严格满足 $\sum_{i=0}^{I-1} P_i = K$（Top-2 下求和等于 `2.0`）；
    - `shares[i] = counts[i] / sum(counts)`：归一化负载份额（求和等于 `1.0`），便于直观观察冷热占比。
+4. **本轮离线校准样本量与实测一致性**：脚本默认使用内置的 **8 条跨领域校准提示词**（`DEFAULT_CALIBRATION_PROMPTS`，L18–L27，每条 `max_new_tokens: 24`，统计全部 Prefill + Decode 阶段 `phase: "all"`），两款模型实测统计量如下：
+
+   | 模型（架构均为 `mixtral`） | 校准提示词数 | 每层总 token 样本量 | Top-2 路由决策总次 | 拆分层各专家命中次数与线上验证 |
+   | --- | :---: | :---: | :---: | --- |
+   | `TinyMixtral-4x248M-MoE` | 8 条 | **561** | **1122 次** | 第 9 层 `[397, 409, 143, 173]`（排序 `E1 > E0 > E3 > E2`，与 48 星线上实测 `131 > 112 > 60 > 39` 完全一致） |
+   | `TinyMoE-100m-2x8-ultrachat` | 8 条 | **608** | **1216 次** | 第 5 层 `[90, 17, 186, 66, 131, 71, 220, 435]`（前三 `E7 > E6 > E2`，与 48 星线上实测 `128 > 73 > 51` 完全一致） |
+
+   *注：`TinyMoE` 多出的 47 个 token 来自其分词器自带的对话模板角色标记；若需在更大规模语料上重新校准，可通过 `--requests <自定义JSONL>`（JSONL（JSON Lines，行分隔 JSON 格式））与 `--max-new-tokens` 传入任意样本集。*
 
 ### 3.2 PPSWOR 数学引擎与 $\mathcal{O}(IK)$ 代理时延 DP：[`satlab/planning/strategies/spacemoe.py`](../../satellite-inference-main/satlab/planning/strategies/spacemoe.py#L15-L120)
 
@@ -89,7 +97,7 @@
 6. **计算两项代理指标（L709–L719）**：
    - `surrogate_moe_layer_ms`：调用 `surrogate_layer_latency_dp()` 算出拆分层期望同步时延；
    - `backbone_ring_decode_ms`：累加除 `gateway→join` 以外所有相邻主干阶段（含末段回到入口星）的期望解码传输时延；
-7. **装配角色表与完整计划产物（L721–L804）**：默认所有卫星标为 `"relay"`，再把 `stage_order` 标为 `"pipeline"`，覆写 `"gateway"`、`"join"` 和 `"expert"`，封装为含 `stages`、`expert_stages`、`spacemoe_metrics`、`trace_sha256`、`activation_profile_sha256` 的 JSON（JavaScript Object Notation，JavaScript 对象表示法）可序列化字典返回。
+7. **装配角色表与完整计划产物（L721–L804）**：默认所有卫星标为 `"relay"`，再把 `stage_order` 标为 `"pipeline"`，覆写 `"gateway"`、`"join"` 和 `"expert"`，封装为含 `stages`、`expert_stages`、`spacemoe_metrics`、`trace_sha256`、`activation_profile_sha256` 的 JSON 可序列化字典返回。
 
 ---
 
