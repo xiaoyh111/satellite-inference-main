@@ -13,6 +13,9 @@ from satlab.observability.verify import verify
 from satlab.planning.plan import deployment_plan
 from satlab.resources.placement import resource_map
 from satlab.simulation.opensn_controller import bus
+from satlab.simulation.orbits import make_orbits, position, sid_to_grid
+from satlab.simulation.topology import geometry, make_edges
+from satlab.simulation.trace import snapshots
 
 
 def _write_fake_mixtral_meta(root: Path, layers=12, experts=4, top_k=2, hidden=1024):
@@ -74,7 +77,7 @@ def test_48sat_spacemoe_strategies_and_relays():
                 "phasing": 1,
                 "altitude_km": 550.0,
                 "inclination_deg": 87.0,
-                "raan_span_deg": 360.0,
+                "raan_span_deg": 90.0,
                 "seam": True,
             },
             "topology": "cylindrical_grid",
@@ -82,7 +85,7 @@ def test_48sat_spacemoe_strategies_and_relays():
             "acquire_km": 6000.0,
             "switch_acquire_km": 6000.0,
             "hysteresis_km": 50.0,
-            "max_los_angular_rate_deg_s": 0.12,
+            "max_los_angular_rate_deg_s": 0.10,
             "space_weather_survival_prob": 0.95,
             "space_weather_seed": 2026,
             "trace_window_s": 180,
@@ -224,7 +227,76 @@ def test_48sat_spacemoe_strategies_and_relays():
         assert summary["experts"] == 4
 
 
+def test_48sat_example_constellation_zero_occlusion():
+    ex_dir = PROJECT / "examples" / "local-rtx4060-spacemoe-48sat"
+    const = load_profile(ex_dir / "constellation.yaml")
+    net = load_profile(ex_dir / "network.yaml")
+    grid = const["constellation_grid"]
+    assert grid["planes"] == 6
+    assert grid["sats_per_plane"] == 8
+    assert grid["phasing"] == 1
+    assert grid["altitude_km"] == 550.0
+    assert grid["inclination_deg"] == 87.0
+    assert grid["raan_span_deg"] == 90.0
+    assert grid["seam"] is True
+    assert const["topology"] == "cylindrical_grid"
+    assert net["acquire_km"] == 6000
+    assert net["max_los_angular_rate_deg_s"] == 0.10
+
+    n = grid["planes"] * grid["sats_per_plane"]
+    assert n == 48
+    edges = make_edges(const, n)
+    assert len(edges) == 88
+    orbits = make_orbits(const, n)
+    assert len(orbits) == 48
+
+    # Check zero Earth occlusion and distance <= acquire_km across a full 550 km orbital period (~5739 s)
+    # as well as every 5 s snapshot in the 180 s experiment window.
+    sample_times = sorted(set(range(0, 5761, 60)) | set(range(0, 181, 5)))
+    for t in sample_times:
+        coords = [position(el, t) for el in orbits]
+        for a, b, _ in edges:
+            km, visible = geometry(coords[a - 1], coords[b - 1])
+            assert visible, f"Earth occlusion at t={t}s on edge S{a}-S{b} (km={km:.1f})"
+            assert km <= net["acquire_km"], f"Distance {km:.1f} > acquire_km at t={t}s on S{a}-S{b}"
+
+    # Verify snapshot behavior: ideal=88 edges, PAT(0.10 deg/s) drops high-latitude inter-orbit links
+    # while preserving all 48 intra-orbit edges, and space weather adds further stochastic drops.
+    base_cfg = {
+        "satellites": n,
+        "constellation_grid": grid,
+        "orbit_elements": orbits,
+        "edges": edges,
+        "switch_link": [1, 2],
+        "link_mbps": float(net["link_mbps"]),
+        "acquire_km": float(net["acquire_km"]),
+        "switch_acquire_km": float(net["switch_acquire_km"]),
+        "hysteresis_km": float(net["hysteresis_km"]),
+    }
+    ideal_snaps = list(snapshots(base_cfg, 180, 5))
+    assert all(len(s["links"]) == 88 for s in ideal_snaps)
+
+    pat_cfg = {**base_cfg, "max_los_angular_rate_deg_s": float(net["max_los_angular_rate_deg_s"])}
+    pat_snaps = list(snapshots(pat_cfg, 180, 5))
+    assert all(len(s["links"]) < 88 for s in pat_snaps), "Expected PAT to drop polar inter-orbit links"
+    for s in pat_snaps:
+        intra_count = sum(
+            1 for link in s["links"]
+            if sid_to_grid(link["nodes"][0], 8)[0] == sid_to_grid(link["nodes"][1], 8)[0]
+        )
+        assert intra_count == 48, f"Expected all 48 intra-orbit links to survive PAT at t={s['t_s']}s, got {intra_count}"
+
+    full_cfg = {
+        **pat_cfg,
+        "space_weather_survival_prob": float(net["space_weather_survival_prob"]),
+        "space_weather_seed": int(net["space_weather_seed"]),
+    }
+    full_snaps = list(snapshots(full_cfg, 180, 5))
+    assert all(50 < len(s["links"]) < 88 for s in full_snaps)
+
+
 if __name__ == "__main__":
     test_ip_addressing_beyond_255()
     test_48sat_spacemoe_strategies_and_relays()
-    print("OK: 48-satellite SpaceMoE planning, zero-VRAM relays, Top-2 verify, and 10.251.x.y addressing verified")
+    test_48sat_example_constellation_zero_occlusion()
+    print("OK: 48-satellite SpaceMoE planning, zero-VRAM relays, zero-occlusion 6x8@550km grid, Top-2 verify, and 10.251.x.y addressing verified")

@@ -1,10 +1,10 @@
 routing_mode: centralized
 link_mbps: 100
-delay_us: 15000
-return_delay_us: 15000
-acquire_km: 9500
-switch_acquire_km: 9500
+delay_us: 10000
+return_delay_us: 10000
+acquire_km: 6000
+switch_acquire_km: 6000
 hysteresis_km: 50
-max_los_angular_rate_deg_s: 0.09
+max_los_angular_rate_deg_s: 0.10
 space_weather_survival_prob: 0.95
 space_weather_seed: 2026
