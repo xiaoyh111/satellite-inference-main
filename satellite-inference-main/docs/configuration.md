@@ -53,18 +53,18 @@ moe:
 
 ```yaml
 constellation_grid:
-  planes: 8            # 轨道面数 N_x
-  sats_per_plane: 6    # 每面卫星数 N_y，planes × sats_per_plane 必须等于 satellite_count
+  planes: 6            # 轨道面数 N_x
+  sats_per_plane: 8    # 每面卫星数 N_y，planes × sats_per_plane 必须等于 satellite_count
   phasing: 1           # Walker 相位因子 F
-  altitude_km: 1200.0
-  inclination_deg: 87.9
-  raan_span_deg: 360.0 # 升交点赤经覆盖范围
+  altitude_km: 550.0   # 对齐 SpaceMoE 原论文 550 km 极轨高度
+  inclination_deg: 87.0
+  raan_span_deg: 90.0  # RAAN（Right Ascension of the Ascending Node，升交点赤经）区域跨度，相邻轨道面间隔 15°
   seam: true           # 首末轨道面反向运行，形成接缝
-topology: cylindrical_grid   # 每星 4 条候选星间链路：同面前后 + 相邻面左右；seam 两侧不建链
+topology: cylindrical_grid   # 每星 4 条候选星间链路（接缝边界 3 条）：6×8 含接缝共 88 条候选边，全程零地球遮挡
 ```
 
 - 卫星编号按 `sid = x × sats_per_plane + y + 1` 排列，`x` 为轨道面，`y` 为面内序号。
-- `max_los_angular_rate_deg_s` 是 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）终端可跟踪的 LoS（Line-of-Sight，视距）最大角速率；某时刻两星连线角速率超过阈值即视为该 ISL（Inter-Satellite Link，星间链路）不可用。论文正文写作 0.12 rad/s，但其图 7(d) 横轴与实际轨道几何都对应 deg/s 量级，因此推荐使用 `_deg_s`。
+- `max_los_angular_rate_deg_s` 是 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）终端可跟踪的 LoS（Line-of-Sight，视距）最大角速率；某时刻两星连线角速率超过阈值即视为该 ISL（Inter-Satellite Link，星间链路）不可用。论文正文写作 0.12 rad/s，但其图 7(d) 横轴与实际轨道几何都对应 deg/s 量级，因此推荐使用 `_deg_s`（48 星 `550 km` 区域网格示例取 `0.10 deg/s`、`acquire_km: 6000`）。
 - `space_weather_survival_prob` 为每条链路每个时隙的伯努利存活概率；`space_weather_seed` 让断链序列可复现。
 
 **MoE 段。** 使用 SpaceMoE 系列策略时，`moe` 只需给出被拆分层和激活概率，`gateway`、`experts`、`join` 与 `stage_order` 由规划器求出：

@@ -1,6 +1,6 @@
 # 48 星极轨圆柱网格 SpaceMoE 真实容器推理示例
 
-本示例在 **48 颗真实 OpenSN 卫星容器**（8 个轨道面 × 每轨 6 颗星，含反向旋转接缝的极轨 LEO（Low Earth Orbit，低地球轨道）圆柱网格，90 条双工激光候选链路，启用 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）LoS（Line-of-Sight，视距）角速率阈值 `0.09 deg/s` 与空间天气伯努利存活率 `0.95`）上，部署轻量级 Top-2 少层数 MoE（Mixture of Experts，混合专家）模型，并支持通过 `--strategy` 一键切换论文中的四组放置策略（`spacemoe`、`rand_intra_cg`、`rand_intra`、`rand_place`）：
+本示例在 **48 颗真实 OpenSN 卫星容器**（6 个轨道面 × 每轨 8 颗星，轨道高度 `550 km` 对齐原论文、倾角 `87.0°`、RAAN（Right Ascension of the Ascending Node，升交点赤经）区域跨度 `90.0°`，含反向旋转接缝的极轨 LEO（Low Earth Orbit，低地球轨道）圆柱网格，88 条双工激光候选链路且全程零地球遮挡，建链距离门限 `6000 km`，启用 PAT（Pointing-Acquisition-Tracking，指向-捕获-跟踪）LoS（Line-of-Sight，视距）角速率阈值 `0.10 deg/s` 与空间天气伯努利存活率 `0.95`）上，部署轻量级 Top-2 少层数 MoE（Mixture of Experts，混合专家）模型，并支持通过 `--strategy` 一键切换论文中的四组放置策略（`spacemoe`、`rand_intra_cg`、`rand_intra`、`rand_place`）：
 
 - **主实验（`experiment.yaml`）**：采用 `Isotonic/TinyMixtral-4x248M-MoE`（12 层、4 专家/层、Top-2 路由，BF16（Brain Floating Point 16，16 位脑浮点数）约 1.40 GB），按 `layers: [4, 4, 1, 3]` 拆第 9 层（**8 颗活跃 GPU（Graphics Processing Unit，图形处理器）卫星 + 40 颗零 VRAM（Video Random Access Memory，显存）`relay` 纯中继卫星 = 48 颗卫星**）。
 - **8 专家扩展实验（`experiment-tinymoe-8e.yaml`）**：采用 `FlameF0X/TinyMoE-100m-2x8-ultrachat`（10 层、8 专家/层、Top-2 路由，约 0.20 GB），按 `layers: [4, 1, 5]` 拆第 5 层（**11 颗活跃 GPU 卫星 + 37 颗零显存 `relay` 纯中继卫星 = 48 颗卫星**，单层拓扑与论文 LLaMA-MoE-3.5B 的 $I=8, K=2$ 完全一致）。

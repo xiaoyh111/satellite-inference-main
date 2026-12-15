@@ -3,7 +3,7 @@
 本文档记录在既有七星稠密流水线与九星单层 MoE（Mixture of Experts，混合专家）EP（Expert Parallelism，专家并行）基线之上，完整实现论文 ***SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks***（arXiv:2605.00515v2）核心放置算法、极轨圆柱网格空间链路物理模型、`MixtralForCausalLM` Top-2 角色化适配器、零 VRAM（Video Random Access Memory，显存）纯中继卫星角色（`role: "relay"`）、48 星真实容器对照实验矩阵及 1056 星离线参数扫描工具的全部工程改动与实测结果。
 
 - **改造前基线提交**：`52f8e72`（仓库级约定与九星异构资源核验基线）
-- **核心实现提交序列**：`730f5f8`、`e0fa1eb`、`0d06477`、`c88d162`、`1c1c102`、`83ed13e`、`ad5fd2e`、`9ab3632`、`bbd91a4`
+- **核心实现提交序列**：`730f5f8`、`e0fa1eb`、`0d06477`、`c88d162`、`1c1c102`、`83ed13e`、`ad5fd2e`、`9ab3632`、`bbd91a4`；**48 星 `550 km` 区域轨道对齐提交**：`4b5150d`（由初版 `8×6, H=1200 km, raan_span_deg=360°` 调整为与原论文同高度的 `6×8, H=550 km, i=87.0°, raan_span_deg=90°` 并补充全周期零地球遮挡校验）
 - **关联实验详细记录与分析**：[SpaceMoE 实验记录与深度分析](spacemoe-test-record.md)
 - **关联原理与方案调研目录**：仓库上层 [`local/spacemoe/`](../../local/spacemoe/README.md)
 
@@ -50,7 +50,7 @@
 
 ### 2.1 极轨圆柱网格与空间激光链路物理模型
 
-设星座共有 $N_x$ 个极轨或近极轨轨道面（倾角 $i \approx 87^\circ\text{–}88^\circ$，RAAN（Right Ascension of the Ascending Node，升交点赤经）在 $[0^\circ, 360^\circ)$ 内均匀间隔 $\Delta\Omega = 360^\circ / N_x$），每个轨道面均匀分布 $N_y$ 颗卫星，总卫星数 $N = N_x N_y$。逻辑网格坐标 $(x, y) \in \{0,\dots,N_x-1\} \times \{0,\dots,N_y-1\}$ 与平台物理卫星编号采用行主序双射：
+设星座共有 $N_x$ 个极轨或近极轨轨道面（倾角 $i \approx 87^\circ\text{–}88^\circ$，RAAN（Right Ascension of the Ascending Node，升交点赤经）在 `[0°, raan_span_deg)` 内均匀间隔 $\Delta\Omega = \text{raan\_span\_deg} / N_x$，既支持千星全球 `360°` 部署，也支持 48 星区域走廊 `90°` 部署），每个轨道面均匀分布 $N_y$ 颗卫星，总卫星数 $N = N_x N_y$。逻辑网格坐标 $(x, y) \in \{0,\dots,N_x-1\} \times \{0,\dots,N_y-1\}$ 与平台物理卫星编号采用行主序双射：
 
 $$\text{sid}(x, y) = x \cdot N_y + y + 1$$
 
@@ -91,9 +91,9 @@ $$\text{sid}(x, y) = x \cdot N_y + y + 1$$
 | 推理工作进程 | 启动 PyTorch `satlab.inference.worker` 并加载对应层或单专家权重 | 不启动 Python 进程，**0 MiB VRAM 占用** |
 | 默认宿主机配额 | `container_limits`（示例 `nano_cpu: "1G"`, `memory_byte: "2G"`） | `relay_limits`（示例 `nano_cpu: "200M"`, `memory_byte: "128M"`, `cpuset: "unpinned"`） |
 
-同时针对 48 容器 × 90 条链路的控制面开销完成三项关键优化：
+同时针对 48 容器 × 88 条链路的控制面开销完成三项关键优化：
 1. **并发路由表下发**：[`satlab/simulation/routing_policy.py`](../satlab/simulation/routing_policy.py) 使用 `ThreadPoolExecutor` 并发向 48 个容器执行 `ip -batch -` 原子更新转发表；
-2. **并发节点与网卡初始化**：[`satlab/simulation/opensn_controller.py`](../satlab/simulation/opensn_controller.py) 并发初始化容器回环地址与 180 个虚拟网卡端点，并将状态等待超时从 `80s` 放宽至 `180s`；
+2. **并发节点与网卡初始化**：[`satlab/simulation/opensn_controller.py`](../satlab/simulation/opensn_controller.py) 并发初始化容器回环地址与 176 个虚拟网卡端点，并将状态等待超时从 `80s` 放宽至 `180s`；
 3. **秒级容器回收**：基础镜像 PID（Process Identifier，进程标识符）1 为 `sleep infinity`，默认忽略 `SIGTERM`（Signal Terminate，终止信号）导致 Docker 逐批等待 10 秒超时（48 星耗时 >120 秒）。`stop_deployment()` 在调用 OpenSN `emulation/stop` 前先对运行中卫星容器批量执行 `docker kill` 发送 `SIGKILL`（Signal Kill，强制终止信号），将 48 星完整回收耗时压降至 **12–13 秒**。
 
 ### 2.4 新增配置字段汇总
@@ -101,17 +101,21 @@ $$\text{sid}(x, y) = x \cdot N_y + y + 1$$
 ```yaml
 # constellation.yaml
 constellation_grid:
-  planes: 8
-  sats_per_plane: 6
+  planes: 6
+  sats_per_plane: 8
   phasing: 1
-  altitude_km: 1200.0
-  inclination_deg: 87.9
-  raan_span_deg: 360.0
+  altitude_km: 550.0
+  inclination_deg: 87.0
+  raan_span_deg: 90.0
   seam: true
 topology: cylindrical_grid
 
 # network.yaml
-max_los_angular_rate_deg_s: 0.09     # 或 max_los_angular_rate_rad_s
+delay_us: 10000
+return_delay_us: 10000
+acquire_km: 6000
+switch_acquire_km: 6000
+max_los_angular_rate_deg_s: 0.10     # 或 max_los_angular_rate_rad_s
 space_weather_survival_prob: 0.95
 space_weather_seed: 2026
 
@@ -179,9 +183,9 @@ moe:
 | [`tests/spacemoe/check_cylindrical_topology.py`](../tests/spacemoe/check_cylindrical_topology.py) | 新增 | 校验 1056 星圆柱网格接缝裁剪（2080 条候选边）、极区 LoS 角速率断链与空间天气确定性重放 |
 | [`tests/spacemoe/check_spacemoe_math.py`](../tests/spacemoe/check_spacemoe_math.py) | 新增 | 校验 PPSWOR 抽样边缘频率收敛、DP 与蒙特卡洛一致性，以及定理 1 在全部 $I!$ 排列上的全局最优性 |
 | [`tests/spacemoe/check_mixtral_adapter.py`](../tests/spacemoe/check_mixtral_adapter.py) | 新增 | 构造合成 `Mixtral` 检查点，验证分布式 `gateway + I experts + join` 与整层单进程输出的数值等价性（误差 `0.0`） |
-| [`tests/spacemoe/check_spacemoe_plan_verify.py`](../tests/spacemoe/check_spacemoe_plan_verify.py) | 新增 | 校验 48 星四策略规划器、`relay` 零 GPU 设备表、`relay_limits` 配额与 `verify()` 离线审计闭环 |
+| [`tests/spacemoe/check_spacemoe_plan_verify.py`](../tests/spacemoe/check_spacemoe_plan_verify.py) | 新增 | 校验 48 星四策略规划器、`relay` 零 GPU 设备表、`relay_limits` 配额、`verify()` 离线审计闭环，以及 48 星示例 `6×8, H=550 km, raan_span_deg=90°` 的 88 条候选边全轨道周期零地球遮挡与 PAT/空间天气过滤 |
 | [`tests/moe/check_end_to_end_tokens.py`](../tests/moe/check_end_to_end_tokens.py) | 修改 | 从运行目录 `scenario.json` 自动识别 `mixtral` 或 `qwen3_moe` 架构，支持任意模型逐 token 一致性比对 |
-| [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/README.md) | 新增 | 48 星（8×6 极轨 LEO 1200 km 圆柱网格）完整可复现实验套件：含 `TinyMixtral-4x248M-MoE` 主配置（`experiment.yaml`）、`TinyMoE-100m-2x8-ultrachat` 8 专家扩展配置（`experiment-tinymoe-8e.yaml`）、实测激活概率文件与权重 SHA-256 校验清单 |
+| [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/README.md) | 新增 | 48 星（6×8 极轨 LEO 550 km、`raan_span_deg=90°` 区域圆柱网格，88 条候选边且全程零地球遮挡）完整可复现实验套件：含 `TinyMixtral-4x248M-MoE` 主配置（`experiment.yaml`）、`TinyMoE-100m-2x8-ultrachat` 8 专家扩展配置（`experiment-tinymoe-8e.yaml`）、实测激活概率文件与权重 SHA-256 校验清单 |
 | [`scripts/spacemoe_matrix.sh`](../scripts/spacemoe_matrix.sh) | 新增 | 在 WSL 内按策略顺序自动执行 48 星 `run`、`verify`、`analyze_moe_run.py`、`down` 并输出 TSV（Tab-Separated Values，制表符分隔值）汇总表 |
 | [`scripts/satlab.ps1`](../scripts/satlab.ps1) | 修改 | 新增 `spacemoe-plan`、`spacemoe-run`、`spacemoe-run-8e`、`spacemoe-eval` 四个快捷子命令 |
 | [`docs/spacemoe-changes.md`](spacemoe-changes.md) | 新增 | 本正式修改说明文档 |
@@ -197,7 +201,8 @@ moe:
 - `tests/spacemoe/check_cylindrical_topology.py`：1056 星（33×32）含接缝圆柱网格生成 `2080` 条候选边；启用 `0.12 deg/s` PAT 角速率门限与 `0.95` 空间天气存活率后动态断链符合极区几何且跨运行 100% 确定性重放；
 - `tests/spacemoe/check_spacemoe_math.py`：PPSWOR 权重反演最大边缘概率误差 `< 1e-6`；穷举全部 $6! = 720$ 种专家排列确认定理 1 闭式映射严格取得全局最小期望时延；
 - `tests/spacemoe/check_mixtral_adapter.py`：`Mixtral` Top-2 拆分前向（Prefill + Decode 带 KV（Key-Value，键值）缓存步进）与整层参考前向最大绝对误差 `max_abs_diff = 0.0`；
-- `tests/spacemoe/check_spacemoe_plan_verify.py`、`tests/resources/check_hetero_limits.py`、`tests/moe/check_plan.py`、`tests/moe/check_verify.py`：全部通过。
+- `tests/spacemoe/check_spacemoe_plan_verify.py`：校验 48 星四策略规划、零显存 `relay` 设备表、`relay_limits` 配额、`verify()` 离线审计，以及实盘 `examples/local-rtx4060-spacemoe-48sat/`（`6×8, H=550 km, i=87.0°, raan_span_deg=90°`）全部 `88` 条候选边在整个 550 km 轨道周期与 180 秒窗口内零地球遮挡、距离均 `<= 6000 km`，启用 PAT（`0.10 deg/s`）后 48 条同轨边 100% 存活、高纬邻轨按几何触发断链；
+- `tests/resources/check_hetero_limits.py`、`tests/moe/check_plan.py`、`tests/moe/check_verify.py`：全部通过。
 
 ### 4.2 1056 星（33×32）大规模星座消融与四维参数扫描实测
 
@@ -237,8 +242,8 @@ moe:
 
 #### 4.3.1 实验环境与星座参数
 - **宿主机硬件**：AMD Ryzen 5 9600X（12 逻辑核）、物理内存 32 GB（WSL 2 分配 `24 GiB`）、单张 NVIDIA GeForce RTX 5060（`8151 MiB` 显存，`gpu_mode: shared`）；
-- **48 星极轨圆柱网格**：`8` 个轨道面 × 每面 `6` 颗星（OneWeb 级极轨高度 $H = 1200\text{ km}$，倾角 $87.9^\circ$，避免 $N_y=6$ 在 $550\text{ km}$ 下的同轨弦线地球遮挡；开启反向旋转接缝，共 `90` 条双工候选链路，带宽 `100 Mbps`，PAT LoS 阈值 `0.09 deg/s`，空间天气存活率 `0.95`，在 180 秒窗口 `37` 个动态快照间活跃边数在 `70–81` 条间实时变化）；
-- **规划窗口对齐关键发现**：由于单卡多容器冷启动与首请求 Prefill 耗时约 `58–80 秒`，若 `trace_window_s` 仅设 `60 秒`，轨迹回放会在稳态 Decode 开始前提前结束并冻结在 `t = 60 s` 的单一瞬态快照上（此时 `S27–S33` 恰好经过极区 PAT 断链点），造成规划窗口与实际解码拓扑失配。将 `trace_window_s` 与 `partition.window_s` 统一设为 **`180 秒`**后，规划窗口完整覆盖冷启动与全部请求的稳态解码时段。
+- **48 星区域极轨圆柱网格（对齐原论文 550 km 高度）**：`6` 个轨道面 × 每面 `8` 颗星（Walker 相位因子 `F = 1`，高度 $H = 550\text{ km}$、倾角 $i = 87.0^\circ$ 对齐 SpaceMoE 原论文，沿赤道 `raan_span_deg = 90.0°` 区域排开，相邻轨道面间隔 $15^\circ$，开启反向旋转接缝 `seam: true`，共 `88` 条双工候选链路）。几何上同轨相邻相位差 $45^\circ < 45.99^\circ$（550 km 最大可视圆心角），同轨弦长恒为 `5297.1 km`（单向传播 `17.67 ms`、弦中点距地面 `+23.2 km`、角速率恒为 `0.0628 deg/s`）；邻轨弦长 `991.9–2059.0 km`（单向传播 `3.31–6.87 ms`、弦中点距地面 `+473.0 km`、角速率 `0.0303–0.1304 deg/s`），全轨道周期**零地球遮挡**。配置带宽 `100 Mbps`、建链门限 `6000 km`（回差 `50 km`）、PAT LoS 阈值 `0.10 deg/s`、空间天气存活率 `0.95`（种子 `2026`）：在 180 秒窗口 `37` 个动态快照间，仅 PAT 约束下活跃边数为 `80–82` 条（均值 `80.6` 条，48 条同轨边 100% 存活、极区邻轨触发真实断链），叠加空间天气后活跃边数在 **`70–80` 条**（均值 `76.8` 条）间实时演化；
+- **规划窗口对齐关键发现**：由于单卡多容器冷启动与首请求 Prefill 耗时约 `60–75 秒`，若 `trace_window_s` 仅设 `60 秒`，轨迹回放会在稳态 Decode 开始前提前结束并冻结在 `t = 60 s` 的单一瞬态快照上，造成规划窗口与实际解码拓扑失配。将 `trace_window_s` 与 `partition.window_s` 统一设为 **`180 秒`**后，规划窗口完整覆盖冷启动与全部请求的稳态解码时段。
 
 #### 4.3.2 实验一：`Isotonic/TinyMixtral-4x248M-MoE`（12 层、4 专家、Top-2，8 活跃星 + 40 纯中继星）
 
@@ -246,34 +251,34 @@ moe:
 
 | 策略 | 运行归档编号 | 阶段顺序 `stage_order` / 专家星 `experts` | 规划 MoE 层 / 主干 / 总路由时延 (ms) | 平均 TTFT（Time To First Token，首 token 延迟） (ms) | 全部请求平均 TPOT（Time Per Output Token，单 token 生成时延） (ms) | **稳态请求（请求 2、3）平均 TPOT (ms)** | 解码合并等待中位数 `combine wait_ms` | 解码确认等待中位数 `ack_wait_ms` | 峰值 GPU 显存 (MiB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`spacemoe`** | `20261209T105016Z-48s-b2a1e8f4` | `[25, 26, 27, 28]` / `[33, 21, 39, 15]` | **`84.89`** / **`137.49`** / **`222.38`** | 78137.7 | **389.2** | **282.1** | **36.4 ms** | **88.7 ms** | 5448 |
-| `rand_intra_cg` | `20261209T105354Z-48s-4a563d90` | `[25, 26, 27, 28]` / `[39, 3, 45, 15]` | `148.58` / `137.49` / `286.07` | 76938.2 | 444.5 | 381.0 | 122.3 ms | 174.9 ms | 5455 |
-| `rand_intra` | `20261209T105723Z-48s-de32a1a1` | `[7, 2, 27, 22]` / `[9, 45, 3, 33]` | `148.19` / `227.05` / `375.24` | 81051.8 | 503.2 | 394.2 | 99.8 ms | 186.1 ms | 5470 |
-| `rand_place` | `20261209T110057Z-48s-1cc0640c` | `[41, 8, 2, 18]` / `[16, 15, 9, 7]` | `128.64` / `262.32` / `390.96` | 82337.0 | 571.1 | 473.2 | 51.9 ms* | 201.8 ms | 5460 |
+| **`spacemoe`** | `20261215T092826Z-48s-edb85e62` | `[25, 27, 29, 31]` / `[22, 30, 37, 21]` | **`47.71`** / **`110.45`** / **`158.16`** | 69240.4 | **268.0** | **213.7** | **8.7 ms** | **80.6 ms** | 4953 |
+| `rand_intra_cg` | `20261215T093157Z-48s-c1542699` | `[25, 27, 29, 31]` / `[46, 6, 5, 21]` | `68.40` / `110.45` / `178.85` | 70587.3 | 334.5 | 270.2 | 43.9 ms | 115.9 ms | 4946 |
+| `rand_intra` | `20261215T093525Z-48s-246b855f` | `[41, 4, 5, 48]` / `[22, 21, 45, 14]` | `84.81` / `116.90` / `201.71` | 70958.8 | 359.8 | 276.2 | 5.2 ms* | 158.8 ms | 4960 |
+| `rand_place` | `20261215T093853Z-48s-6d46a94e` | `[41, 8, 2, 18]` / `[16, 15, 9, 7]` | `113.02` / `124.93` / `237.95` | 70636.0 | 359.0 | 305.5 | 107.3 ms | 128.2 ms | 4960 |
 
-*注：`rand_place` 的 `combine wait_ms` 仅衡量专家分支到达合并星 `S18` 相对于网关 `S2` 残差帧到达 `S18` 的差值；因 `S2→S18` 残差路径本身已耗时逾 `73 ms` 且主干环路高达 `262.32 ms`，其总解码周期（`ack_wait_ms = 201.8 ms`，稳态 `TPOT = 473.2 ms`）仍为四策略最慢。
+*注：`rand_intra` 的 `combine wait_ms` 仅衡量专家分支到达合并星 `S48` 相对于网关 `S5` 残差帧到达 `S48` 的差值；因 `S5`（$x=0$）与 `S48`（$x=5$）分处接缝两侧，残差路径本身跨越多轨道面已耗时逾 `75 ms`，故 `combine wait_ms` 偏小，但站在网关视角的全层同步等待 `ack_wait_ms`（`158.8 ms`，近 **`spacemoe` 的 2 倍**）及稳态 TPOT（`276.2 ms`）仍明显慢于 `spacemoe` 与 `rand_intra_cg`。
 
 **实测分析**：
-1. 仅拆分 12 层中的 **1 个 MoE 层**，真实 48 容器测得的平均 TPOT（`389.2 < 444.5 < 503.2 < 571.1 ms`）与稳态 TPOT（`282.1 < 381.0 < 394.2 < 473.2 ms`）即与离线规划器估计总路由时延（`222.38 < 286.07 < 375.24 < 390.96 ms`）呈现 **100% 一致的严格单调顺序**；
-2. 固定相同的中心网关主干 `[25, 26, 27, 28]` 时，`spacemoe` 依靠定理 1 将高频激活专家 E1（131 token）、E0（112 token）部署在网关 `S27` 左右 1 跳邻轨星 `S21`、`S33` 上，将解码阶段合并同步等待中位数从 `rand_intra_cg` 的 `122.3 ms` 压降至 **`36.4 ms`**（**降低 `3.36×`**），稳态单步 TPOT 缩短 `98.9 ms`（**加速 `1.35×`**）；相较 `rand_place` 稳态 TPOT **加速 `1.68×`**；
-3. 48 容器全开期间，GPU 显存稳定在 `5448–5470 / 8151 MiB`（余量约 `2.7 GiB`），WSL 主存占用约 `9.3 / 23.5 GiB`（40 颗 `relay` 纯中继容器实现了真正的零显存开销）。
+1. 仅拆分 12 层中的 **1 个 MoE 层**，真实 48 容器测得的稳态 TPOT（`213.7 < 270.2 < 276.2 < 305.5 ms`）与离线规划器估计总路由时延（`158.16 < 178.85 < 201.71 < 237.95 ms`）呈现 **100% 一致的严格单调顺序**；
+2. 固定相同的中心网关主干 `[25, 27, 29, 31]`（沿中央轨道面 $x=3$ 均匀相隔 2 跳、每段约 `35.7 ms`）时，`spacemoe` 依靠定理 1 将最热专家 E1（131 token）直接放在网关 `S29` 与合并星 `S31` 正中间的同轨桥接星 `S30` 上（零额外绕路，`35.67 ms`），将次热专家 E0（112 token）放在 `S30` 仅 1 条短邻轨跳之隔的 `S22` 上（`45.41 ms`），将解码阶段合并同步等待中位数从 `rand_intra_cg` 的 `43.9 ms` 压降至 **`8.7 ms`**（**降低 `5.07×`**），稳态单步 TPOT 缩短 `56.5 ms`（**加速 `1.26×`**），热态活跃 Prefill TTFT 亦由 `1132.8 ms` 压至 **`555.0 ms`**（**加速 `2.04×`**）；相较 `rand_place` 稳态 TPOT **加速 `1.43×`**、合并等待降低 **`12.4×`**；
+3. 48 容器全开期间，GPU 显存稳定在 `4946–4960 / 8151 MiB`（余量逾 `3.1 GiB`），40 颗 `relay` 纯中继容器实现了真正的零显存开销。
 
 #### 4.3.3 实验二：`FlameF0X/TinyMoE-100m-2x8-ultrachat`（10 层、8 专家、Top-2，11 活跃星 + 37 纯中继星）
 
 拆第 5 层（`layers: [4, 1, 5]`，单层专家数 $I=8$、Top-$K=2$ 与论文 LLaMA-MoE-3.5B 完全同构），实测第 5 层 8 专家边缘激活概率呈显著偏斜（最高 E7 为 `0.7155`、E6 为 `0.3618`，最低 E1 仅 `0.0280`，冷热比达 `25.6×`）：
 
-| 策略 | 运行归档编号 | 阶段顺序 `stage_order` / 8 专家星映射 | 规划 MoE 层 / 主干 / 总路由时延 (ms) | 平均 TTFT (ms) | 全部请求平均 TPOT (ms) | **稳态请求（请求 2、3）平均 TPOT (ms)** | 解码合并等待中位数 `combine wait_ms` | 峰值 GPU 显存 (MiB) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`spacemoe`** | `20261210T024531Z-48s-b4e56ab1` | `[25, 27, 29]` / `[22, 39, 34, 15, 33, 40, 21, 28]` | **`100.49`** / **`107.24`** / **`207.73`** | 58492.2 | **275.5** | **269.0** | **35.2 ms** | 3656–4621 |
-| `rand_intra_cg` | `20261210T024901Z-48s-6f365e8b` | `[25, 27, 29]` / `[34, 4, 3, 39, 15, 10, 33, 9]` | `165.33` / `107.24` / `272.57` | 60887.0 | 332.2 | 305.4 | 96.1 ms | 4308 |
-| `rand_place` | `20261209T111138Z-48s-4ea574e9` | `[41, 8, 2]` / `[18, 16, 15, 9, 7, 35, 6, 38]` | `233.24` / `308.64` / `541.88` | 70045.1 | 838.3 | 716.2 | 271.4 ms | 4263 |
+| 策略 | 运行归档编号 | 阶段顺序 `stage_order` / 8 专家星映射 | 规划 MoE 层 / 主干 / 总路由时延 (ms) | 平均 TTFT (ms) | 全部请求平均 TPOT (ms) | **稳态请求（请求 2、3）平均 TPOT (ms)** | 解码合并等待中位数 / 热态均值 (ms) | 解码确认等待中位数 `ack_wait_ms` | 峰值 GPU 显存 (MiB) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`spacemoe`** | `20261215T094240Z-48s-22a01509` | `[25, 27, 29]` / `[36, 12, 35, 43, 20, 44, 19, 28]` | **`48.62`** / **`107.46`** / **`156.08`** | 57809.7 | **320.0** | **217.9** | **9.5 / 36.0** | **82.1 ms** | 4046 |
+| `rand_intra_cg` | `20261215T094611Z-48s-1b60d610` | `[25, 27, 29]` / `[44, 4, 3, 19, 43, 28, 20, 36]` | `67.87` / `107.46` / `175.33` | 56244.7 | 333.0 | 256.0 | 14.1 / 68.8 | 86.1 ms | 4046 |
+| `rand_place` | `20261215T094938Z-48s-16a84885` | `[41, 8, 2]` / `[18, 16, 15, 9, 7, 35, 6, 38]` | `132.20` / `97.97` / `230.17` | 58179.7 | 378.7 | 297.4 | 110.2 / 124.4 | 182.3 ms | 4060 |
 
-在 8 专家 Top-2 场景下，`spacemoe` 将热门专家 E7（128 token）直接放置在位于网关 `S27` 与合并星 `S29` 正中间的同轨桥接星 `S28` 上，将解码合并等待中位数压至 **`35.2 ms`**（较 `rand_intra_cg` 的 `96.1 ms` **降低 `2.73×`**，较 `rand_place` 的 `271.4 ms` **降低 `7.71×`**），全部请求平均 TPOT 较 `rand_place` **加速 `3.04×`**（稳态 TPOT **加速 `2.66×`**）。
+在 8 专家 Top-2 场景下，`spacemoe` 同样将最热专家 E7（128 token）直接部署在网关 `S27` 与合并星 `S29` 正中间的同轨桥接星 `S28` 上（`38.29 ms`），并将次热 E6、E2 紧贴 1 跳短邻轨星 `S19`、`S35`（`44.26–46.11 ms`），将解码合并等待中位数压至 **`9.5 ms`**（较 `rand_place` 的 `110.2 ms` **降低 `11.6×`**）、热态合并等待均值压至 **`36.0 ms`**（较 `rand_intra_cg` 的 `68.8 ms` **降低 `1.91×`**），全部平均 TPOT（`320.0 < 333.0 < 378.7 ms`）与稳态 TPOT（`217.9 < 256.0 < 297.4 ms`）均保持严格单调优势（较 `rand_intra_cg` 稳态 **加速 `1.17×`**，较 `rand_place` 稳态 **加速 `1.36×`**）。与此前 `8×6, H=1200 km` 版本的完整对比见 [SpaceMoE 实验记录与深度分析](spacemoe-test-record.md#5-轨道演进对比68-550-km-vs-原-86-1200-km与-180-s-窗口方法论)。
 
 #### 4.3.4 闭环审计、逐 token 一致性与既有归档回归
 
-- **离线审计（`./satctl verify`）**：上述全部 7 次 48 星真实容器运行归档均一次通过 `./satctl verify`（核对活跃/中继角色划分、内核 `cgroup v2` CPU 与内存限额、48 次 `moe_route` / `moe_combine` 配对、专家前向计数与 37 次动态路由快照）；
-- **端到端逐 token 等价性**：对 48 星 `TinyMixtral-4x248M-MoE`（`20261209T105016Z-48s-b2a1e8f4`）与 48 星 `TinyMoE-100m-2x8-ultrachat`（`20261209T110431Z-48s-b801ee6e`）执行 [`tests/moe/check_end_to_end_tokens.py`](../tests/moe/check_end_to_end_tokens.py)，分布式贪心解码 token 序列与单进程全模型参考输出 **3/3 提示词 100% 逐 token 一致**；
+- **离线审计（`./satctl verify`）**：上述 `6×8, H=550 km, raan_span_deg=90°` 全部 7 次 48 星真实容器运行归档均一次通过 `./satctl verify`（核对活跃/中继角色划分、内核 `cgroup v2` CPU 与内存限额、48 次 `moe_route` / `moe_combine` 配对、专家前向计数与 37 次动态路由快照）；
+- **端到端逐 token 等价性**：对新 550 km 48 星 `TinyMixtral-4x248M-MoE`（`20261215T092826Z-48s-edb85e62`）与 48 星 `TinyMoE-100m-2x8-ultrachat`（`20261215T094240Z-48s-22a01509`）执行 [`tests/moe/check_end_to_end_tokens.py`](../tests/moe/check_end_to_end_tokens.py)，分布式贪心解码 token 序列与单进程全模型参考输出 **3/3 提示词 100% 逐 token 一致**；
 - **历史归档向下兼容回归**：既有 7 星稠密归档 `20261130T022052Z-7s-c597c0f1`、9 星 MoE 归档 `20261203T082544Z-9s-64c0d457` 与 9 星异构 MoE 归档 `20261208T123011Z-9s-a22ec5fe` 执行 `./satctl verify` 均无回归通过。
 
 ---
@@ -324,3 +329,7 @@ moe:
 - `ad5fd2e`：`fix: 48 星示例轨迹与规划窗口延长到 180 秒，覆盖冷启动后的解码时段；新增四策略对照批跑脚本`
 - `9ab3632`：`feat: satlab.ps1 新增 spacemoe-plan/run/run-8e/eval 快捷子命令`
 - `bbd91a4`：`docs: 配置与切分文档补充圆柱网格星座、链路可用性约束、relay 中继星与 SpaceMoE 四种放置策略说明`
+- `beaf9c6`：`docs: 新增 SpaceMoE 正式修改说明文档并更新项目主 README`
+- `72aecff`：`docs: 新增 SpaceMoE 详细实验记录与深度分析文档，并在改造说明与 README 中建立索引`
+- `94055c4`：`docs: 在 local/spacemoe-code-walkthrough 下按代码执行顺序新增 9 大模块源码级解析文档并`
+- `4b5150d`：`feat(spacemoe): 将 48 星实验轨道调整为 6x8、550 km 与 90 度区域分布并补充零遮挡校验`

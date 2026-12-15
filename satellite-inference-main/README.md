@@ -92,7 +92,7 @@ T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 9
 
 ### SpaceMoE 大规模星座放置（48 星真实容器与 1056 星离线评估）
 
-`examples/local-rtx4060-spacemoe-48sat/` 实现论文 *SpaceMoE* 的双层放置算法（层间环形子网中心网关 + 层内定理 1 专家概率—路径时延反序配对）及三组消融基线（`rand_intra_cg`、`rand_intra`、`rand_place`）。48 颗极轨圆柱网格卫星（8 轨道面 × 每面 6 星，90 条激光候选链路，启用 PAT 视距角速率门限与空间天气随机断链）中，仅活跃计算卫星挂载 GPU（`TinyMixtral-4x248M-MoE` 为 8 颗活跃星 + 40 颗零显存 `relay` 纯中继容器；8 专家 `TinyMoE-100m-2x8-ultrachat` 为 11 颗活跃星 + 37 颗纯中继容器），可在单张 8 GB 显卡上直接运行四策略端到端容器对照：
+`examples/local-rtx4060-spacemoe-48sat/` 实现论文 *SpaceMoE* 的双层放置算法（层间环形子网中心网关 + 层内定理 1 专家概率—路径时延反序配对）及三组消融基线（`rand_intra_cg`、`rand_intra`、`rand_place`）。48 颗极轨圆柱网格卫星（6 轨道面 × 每面 8 星，高度 `550 km` 对齐原论文、倾角 `87.0°`、RAAN（Right Ascension of the Ascending Node，升交点赤经）区域跨度 `90.0°`、88 条激光候选链路且全程零地球遮挡，启用 PAT 视距角速率门限 `0.10 deg/s` 与空间天气随机断链）中，仅活跃计算卫星挂载 GPU（`TinyMixtral-4x248M-MoE` 为 8 颗活跃星 + 40 颗零显存 `relay` 纯中继容器；8 专家 `TinyMoE-100m-2x8-ultrachat` 为 11 颗活跃星 + 37 颗纯中继容器），可在单张 8 GB 显卡上直接运行四策略端到端容器对照：
 
 ```bash
 cfg=examples/local-rtx4060-spacemoe-48sat/experiment.yaml
