@@ -73,7 +73,7 @@ tools/eval_spacemoe_constellation.py
 | [`check_cylindrical_topology.py`](../../satellite-inference-main/tests/spacemoe/check_cylindrical_topology.py) | ① 校验 `6×8` 圆柱网格 `seam=True` 精确 `88` 边（边界轨道面度数 3、内部度数 4、跨缝无边）与 `seam=False` `96` 边；② 用中心有限差分验证 `state_vector()` 解析速度误差 `< 1e-7`；③ 验证 `1056/33/13` 理想态精确 `2080` 边，启用 `0.12` 与 `0.08 deg/s` PAT 后有效边数严格递增收缩；④ 验证 `blake2b` 空间天气哈希跨运行 100% 确定且 5000 次抽样频率收敛至 `0.95 ± 0.015`。 |
 | [`check_spacemoe_math.py`](../../satellite-inference-main/tests/spacemoe/check_spacemoe_math.py) | ① 在 `K=1, 2, 3` 多组非均匀权重下，验证 `marginal_activation_probs` 单调性、`sum(P) == K` 与 `fit_ppswor_weights` 反演误差 `< 1e-4`；② 穷举全部 $I!$ 排列（最高 $6! = 720$ 种），断言 $\mathcal{O}(IK)$ DP（Dynamic Programming，动态规划）与暴力枚举 $\binom{I}{K}$ 差值 `< 1e-11` 且定理 1 排序解严格等于全局最小值；③ 20000 次无放回采样验证频率收敛；④ 在 144 星 8 层小星座上断言 `RandPlace > RandIntra > RandIntra-CG > SpaceMoE`。 |
 | [`check_mixtral_adapter.py`](../../satellite-inference-main/tests/spacemoe/check_mixtral_adapter.py) | 在临时目录构造合成 4 层 4 专家 Top-2 `Mixtral` 检查点（真实 `safetensors` 键名），同时运行单进程全 4 层 `MixtralStage` 与分布式 `Stage 1 + RouterStage + 4 × ExpertStage + JoinStage` 完成 Prefill + 6 步 Decode，验证 Top-2 权重归一化求和为 `1.0`、每步路由 token 数精确为 `2n`、且全部 7 个生成 token 100% 逐 token 一致。 |
-| [`check_spacemoe_plan_verify.py`](../../satellite-inference-main/tests/spacemoe/check_spacemoe_plan_verify.py) | ① 验证双字节回环地址 `ip(256) == bus(256) == "10.251.1.0"`、`ip(1056) == "10.251.4.32"`；② 在 48 星配置上全跑四策略，断言 40 颗 `relay` 的 `gpu == ""`、`memory_byte == "128M"`、`cpuset == "unpinned"`，断言 `spacemoe` 满足定理 1 单调性且代理时延 $\le$ `rand_intra_cg`；③ 合成完整 48 星 Top-2 事件日志，验证 `verify()` 通过且正确输出 `active_satellites: 8, relay_satellites: 40`。 |
+| [`check_spacemoe_plan_verify.py`](../../satellite-inference-main/tests/spacemoe/check_spacemoe_plan_verify.py) | ① 验证双字节回环地址 `ip(256) == bus(256) == "10.251.1.0"`、`ip(1056) == "10.251.4.32"`；② 在 48 星（`6×8, H=550 km, raan_span_deg=90°`）配置上全跑四策略，断言 40 颗 `relay` 的 `gpu == ""`、`memory_byte == "128M"`、`cpuset == "unpinned"`，断言 `spacemoe` 满足定理 1 单调性且代理时延 $\le$ `rand_intra_cg`；③ 合成完整 48 星 Top-2 事件日志，验证 `verify()` 通过且正确输出 `active_satellites: 8, relay_satellites: 40`；④ 加载实盘 `examples/local-rtx4060-spacemoe-48sat/` 校验 88 条候选边全轨道周期零地球遮挡、距离 `<= 6000 km` 以及 PAT（`0.10 deg/s`）仅断开高纬邻轨、48 条同轨边 100% 存活。 |
 
 ---
 
@@ -92,7 +92,7 @@ tools/eval_spacemoe_constellation.py
 
 ## 5. 常见疑问解答（FAQ）
 
-1. **为什么 1056 星离线评测里的单 token 耗时是 `1.64 s`，而 48 星真实容器里的单 token 稳态 TPOT（Time Per Output Token，单 token 生成时延）只要 `0.28 s`？**
+1. **为什么 1056 星离线评测里的单 token 耗时是 `1.64 s`，而 48 星真实容器里的单 token 稳态 TPOT（Time Per Output Token，单 token 生成时延）只要 `0.21 s`？**
    因为 1056 星评测模拟的是**全部 32 个 MoE 层每一层都跨星拆分专家并通信同步**（32 次星间路由往返 + 32 次网关与专家计算），而 48 星真实容器实验仅在 12 层 `TinyMixtral` 中拆分了第 9 层这 **1 个** MoE 层（其余 11 层在 4 颗流水线卫星本地执行），因此真实容器单步通信次数远少于 32 层全拆分；若按单拆分层换算，48 星实测的每层网络收益比例与千星离线评估高度吻合。
 2. **在 `los_0.04deg_s` 参数点为什么四个策略全部输出完全相同的 `8.781 s`？是不是代码出错了？**
    完全正确，这是真实的物理相变现象！在 $H = 550\text{ km}$ 的 `1056/33/13` 星座上，绝大部分邻轨星间链路的瞬时 LoS 角速率都高于 `0.04 deg/s`，导致全部 32 个轨道面之间的邻轨链路几乎全断、星座退化为 33 条互不连通的孤立轨道环；于是所有跨轨道面的专家路径在所有策略下均不可达并统一触发 `outage_penalty_ms = 250 ms` 惩罚上界（`32 × (11.0 + 13.4 + 250.0) ≈ 8781 ms = 8.781 s`）。当阈值放宽到 `0.08 deg/s` 及以上时，邻轨恢复连通，SpaceMoE 立刻显现 `3.40×–3.73×` 加速优势。

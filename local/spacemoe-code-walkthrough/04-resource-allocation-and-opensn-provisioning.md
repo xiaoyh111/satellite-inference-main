@@ -2,7 +2,7 @@
 
 ## 1. 模块定位与执行时机
 
-在模块三求出全部 48 颗卫星的角色表 `roles`（活跃星 vs `relay` 纯中继星）后，本模块负责把“纸面方案”变成宿主机上真实运行的 **48 个 Docker 容器 + 90 条 Linux 虚拟激光链路 + 48 张内核路由表**。其执行横跨两个紧邻节点：
+在模块三求出全部 48 颗卫星的角色表 `roles`（活跃星 vs `relay` 纯中继星）后，本模块负责把“纸面方案”变成宿主机上真实运行的 **48 个 Docker 容器 + 88 条 Linux 虚拟激光链路 + 48 张内核路由表**。其执行横跨两个紧邻节点：
 
 1. **配置收尾与准入检查**：[`config.py:L318-L336`](../../satellite-inference-main/satlab/config.py#L318-L336) 调用 `devices.selectors()` 与 `limits.resolve_satellite_limits()`、`resolve_link_limits()` 算出逐星资源表，随后 [`experiment.py:L88`](../../satellite-inference-main/satlab/orchestration/experiment.py#L88) 调用 [`deployment.py:validate_host()`](../../satellite-inference-main/satlab/orchestration/deployment.py#L15-L27) 做宿主机容量准入核验；
 2. **容器配置注入与建网启动**：[`experiment.py:L110,L116`](../../satellite-inference-main/satlab/orchestration/experiment.py#L110-L116) 依次调用：
@@ -69,7 +69,7 @@
    - 仅在 `bash deploy/opensn/install.sh`（或 `satlab.ps1 rebuild-opensn`）时执行；
    - 将 `GO_HOOK` 插入 `third_party/opensn/daemon/pkg/module/instance_module.go` 的 `ContainerCreate` 调用前，将监听地址改为 `127.0.0.1:18080`（防外网暴露），输出 `runtime/opensn/overlay.json` 供 `go build -overlay` 编译出定制版 `NodeDaemon`。
 2. **容器创建时实时生效的 `GO_HOOK`（L14–L50）**：
-   - 每次 OpenSN 创建 `type == "satellite"` 的 Docker 容器前，钩子读取 `config/satellite.json`，按 `instance.Extra["sat"]`（如 `"S27"`）查表覆写 `hostConfig`：
+   - 每次 OpenSN 创建 `type == "satellite"` 的 Docker 容器前，钩子读取 `config/satellite.json`，按 `instance.Extra["sat"]`（如 `"S29"`）查表覆写 `hostConfig`：
      - 追加只读绑定卷 `spec.Binds`（代码 `/app/satlab`、运行态 `/state`、模型 `/model` 或 `/checkpoint`，以及 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）下只读挂载宿主机虚拟环境与 `/usr/lib` 等系统共享库）；
      - 覆写 `CPUQuota`、`Memory` 与 `CpusetCpus`（仅当 `CpusetOverride[name]` 为真时覆写）；
      - **零显存中继关键判断（L42–L48）**：`if gpu != ""` 才在 WSL 下挂载 `/dev/dxg` 设备（或在原生 Linux 下添加 `nvidia` `DeviceRequests`）。当 `gpu == ""`（40 颗中继星）时直接跳过，容器内根本看不到 GPU 设备！
@@ -82,10 +82,10 @@
 1. **[`deploy/opensn/service.sh`](../../satellite-inference-main/deploy/opensn/service.sh#L15-L30)**：
    - 用 `systemd-run --collect` 启动私有 `opensn-satlab-etcd`（`127.0.0.1:12379`）与 `opensn-satlab-daemon`（`127.0.0.1:18080`），轮询健康接口直到就绪。
 2. **[`OpenSNController.initial()`](../../satellite-inference-main/satlab/simulation/opensn_controller.py#L139-L172)** 严格按 7 步把 48 星虚拟星座点亮：
-   - **建拓扑（L140–L142）**：调用 REST（Representational State Transfer，表述性状态转移）API（Application Programming Interface，应用程序编程接口）`emulation/update` 注册镜像与默认资源，再发 `emulation/topology` 传入 48 个 `satellite` 实例与 90 条 `vlink`；
+   - **建拓扑（L140–L142）**：调用 REST（Representational State Transfer，表述性状态转移）API（Application Programming Interface，应用程序编程接口）`emulation/update` 注册镜像与默认资源，再发 `emulation/topology` 传入 48 个 `satellite` 实例与 88 条 `vlink`；
    - **起容器（L144–L146）**：等待全部 48 个容器创建完毕（超时已放宽至 `180 s`，L29），调用 `emulation/start` 启动；
    - **并发配回环与开内核转发（L147–L154）**：用 12 线程并发在 48 个容器内执行 `ip addr replace 10.251.{n//256}.{n%256}/32 dev lo` 并开启 `net.ipv4.ip_forward=1`、关闭反向路径过滤 `rp_filter=0`（星间非对称路由必需）；
-   - **并发配 180 个链路网卡端点（L156–L165）**：为 90 条边的两端（共 180 个端点）分配不重叠的 `/30` 地址 `10.250.{offset//256}.{offset%256}/30` 并 `ip link set <dev> up`；
+   - **并发配 176 个链路网卡端点（L156–L165）**：为 88 条边的两端（共 176 个端点）分配不重叠的 `/30` 地址 `10.250.{offset//256}.{offset%256}/30` 并 `ip link set <dev> up`；
    - **放行网桥转发（L166–L167）**：`bridge_filter()` 在宿主机 `iptables DOCKER-USER` 链为每对 `veth` 网桥两端放行转发；
    - **下发初始 `tc` 整形并核验内核状态（L168–L169, `set_edge()` L87–L115）**：通过 OpenSN Python SDK（Software Development Kit，软件开发工具包）的 `EmulatorOperator.put_link_parameter()` 下发 `connect`、`delay`（微秒）、`bandwidth`（字节/秒 = `round(rate_mbps * 1e6 / 8)`），然后轮询宿主机 `ip -j link show` 与 `tc qdisc show dev <dev>-0/-1`，利用正则 `matches_shape()`（L55–L63）确认 `netem` 延时和 `tbf` 速率均在 `0.5%` 误差内真正落入内核，并把事件写入 `network-events.jsonl`；
    - **安装全网最短路转发表（L170–L171）**：调用 `install_routes()` 并持久化当前活跃链路到 `links.json`。
@@ -101,13 +101,13 @@
 
 ## 4. 实际运行效果与真实产物样例
 
-1. **48 星容器实测开销（`TinyMixtral`：`20261209T105016Z-48s-b2a1e8f4`）**：
-   - `opensn-topology.json` 中精确声明 `48` 个 `satellite` 实例、`90` 条 `vlink`；
-   - 8 颗活跃星（`S15, S21, S25, S26, S27, S28, S33, S39`）分配到 `gpu: "0"`, `cpu_quota_us: 5001`, `memory_byte_int: 2147483648`（2 GiB），各自轮询绑定 1 个物理核；
+1. **48 星容器实测开销（`TinyMixtral`：`20261215T092826Z-48s-edb85e62`）**：
+   - `opensn-topology.json` 中精确声明 `48` 个 `satellite` 实例、`88` 条 `vlink`；
+   - 8 颗活跃星（`S21, S22, S25, S27, S29, S30, S31, S37`）分配到 `gpu: "0"`, `cpu_quota_us: 5001`, `memory_byte_int: 2147483648`（2 GiB），各自轮询绑定 1 个物理核；
    - 40 颗 `relay` 星全部 `gpu: null`, `mode: "none"`, `cpu_quota_us: 1001`, `memory_byte_int: 134217728`（128 MiB），`cpuset: "unpinned"`；
-   - 宿主机总 RAM 实测仅占用约 **`9.3 / 23.5 GiB`**，40 颗中继容器占用 **`0 MiB`** 显存。
+   - 宿主机总 RAM 实测仅占用约 **`9.3 / 23.5 GiB`**，GPU 显存 `4953 / 8151 MiB`，40 颗中继容器占用 **`0 MiB`** 显存。
 2. **并发路由更新速度**：
-   - 在全部 13 次 48 星运行中，每 5 秒刷新 48 个容器共 `48 × 47 = 2256` 条内核路由的中位耗时仅 **`274–436 ms`**，未发生一次超时或路由丢包。
+   - 在全部 7 次 `6×8, 550 km` 48 星运行中，每 5 秒刷新 48 个容器共 `48 × 47 = 2256` 条内核路由的中位耗时仅 **`259.9–298.7 ms`**，未发生一次超时或路由丢包。
 
 ---
 
@@ -116,6 +116,6 @@
 1. **为什么业务通信全部走回环地址 `10.251.x.y/32`，而不是直接连点对点网卡地址 `10.250.x.y/30`？**
    因为卫星链路会动态断链与切换！如果 TCP（Transmission Control Protocol，传输控制协议）连接绑在某条 `veth` 网卡的 `10.250.x.y` 上，该链路一断开连接就彻底失效；而绑在永不宕机的回环接口 `lo`（`10.251.x.y/32`）上，当底层 `vlink` 断开时，内核路由表只需把 `10.251.x.y/32` 的下一跳 `via` 切换到另一条可用邻轨 `veth`，上层 PyTorch 的 TCP 长连接就能无感绕路继续传输，完全不中断！
 2. **为什么中继容器内不跑任何业务程序，还能转发其他卫星的推理张量？**
-   因为模块四在每个容器内开启了 Linux 内核路由转发（`sysctl net.ipv4.ip_forward=1`）并安装了到达全部 47 颗卫星的转发表。当 `S27` 发往 `S39` 的 TCP 数据包经由 `veth` 抵达中继星 `S33` 时，Linux 内核网络协议栈直接在内核态查路由表、经由出向 `veth` 和宿主机 `tc netem`/`tbf` 队列转发出去，既 100% 真实经历了中继星的传播时延与带宽整形，又省去了用户态 Python 与 GPU 显存开销。
+   因为模块四在每个容器内开启了 Linux 内核路由转发（`sysctl net.ipv4.ip_forward=1`）并安装了到达全部 47 颗卫星的转发表。当 `S25` 发往 `S27` 的 TCP 数据包经由 `veth` 抵达同轨中继星 `S26` 时，Linux 内核网络协议栈直接在内核态查路由表、经由出向 `veth` 和宿主机 `tc netem`/`tbf` 队列转发出去，既 100% 真实经历了中继星的传播时延与带宽整形，又省去了用户态 Python 与 GPU 显存开销。
 3. **为什么 `deploy/opensn/instance_spec.py` 改过之后必须在 WSL 里重跑 `rebuild-opensn`？**
    因为 `GO_HOOK` 是编译期嵌入 Go 二进制文件 `runtime/opensn/bin/NodeDaemon` 的代码，仅靠 `satlab.ps1 sync` 同步 Python 脚本不会重新编译 Go 程序；必须执行 `satlab.ps1 rebuild-opensn`（即 `bash deploy/opensn/install.sh`）重新生成 `NodeDaemon`。

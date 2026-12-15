@@ -8,24 +8,24 @@
 sequenceDiagram
     participant Host as 宿主机 submit()
     participant S25 as S25 入口(pipeline rank 1)<br/>Scheduler + L1-L4
-    participant S26 as S26 中继段(pipeline rank 2)<br/>L5-L8
-    participant S27 as S27 网关(gateway rank 3)<br/>L9 Attn + Top-2 Gate
-    participant Exp as 专家星(S21/S33/S15/S39)<br/>L9 单个 FFN
-    participant S28 as S28 合并末段(join rank 4)<br/>L9 合并 + L10-L12 + Head
+    participant S27 as S27 中继段(pipeline rank 2)<br/>L5-L8
+    participant S29 as S29 网关(gateway rank 3)<br/>L9 Attn + Top-2 Gate
+    participant Exp as 专家星(S22/S30/S37/S21)<br/>L9 单个 FFN
+    participant S31 as S31 合并末段(join rank 4)<br/>L9 合并 + L10-L12 + Head
 
     Host->>S25: submit.sock JSON {prompts, max_new_tokens}
-    S25->>S26: step (L4 隐藏态 bytes) [经内核路由多跳]
-    S26->>S27: step (L8 隐藏态 bytes)
+    S25->>S27: step (L4 隐藏态 bytes) [经 S26 路由 2 跳]
+    S27->>S29: step (L8 隐藏态 bytes) [经 S28 路由 2 跳]
     par 网关并发扇出(asyncio.gather)
-        S27->>Exp: moe_dispatch (选中 token 子集的 z bytes)
-        S27->>S28: moe_residual (残差 hidden bytes + groups 路由权重)
+        S29->>Exp: moe_dispatch (选中 token 子集的 z bytes)
+        S29->>S31: moe_residual (残差 hidden bytes + groups 路由权重)
     end
-    Exp->>S28: moe_result (各专家输出 y bytes)
-    Note over S28: 等待 expected 全部到齐<br/>x = hidden + Σ w·y
-    S28-->>S27: moe_ack (释放网关进入下一步)
-    S28->>S25: token (贪心 argmax token ID)
+    Exp->>S31: moe_result (各专家输出 y bytes)
+    Note over S31: 等待 expected 全部到齐<br/>x = hidden + Σ w·y
+    S31-->>S29: moe_ack (释放网关进入下一步)
+    S31->>S25: token (贪心 argmax token ID)
     Note over S25: 若未达 EOS 且未满 limit:<br/>立刻发下一个 pos 的 decode step
-    Note over S25: 生成结束:<br/>沿 S25→S26→S27→{Exp, S28} 级联发 release
+    Note over S25: 生成结束:<br/>沿 S25→S27→S29→{Exp, S31} 级联发 release
     S25-->>Host: submit.sock 返回 {results: [...]}
 ```
 
@@ -41,9 +41,9 @@ sequenceDiagram
 1. **轻量、粘包安全的跨星二进制张量协议**：在原始 TCP 流上封装定长 8 字节头部（`!II`，大端无符号 32 位整数），把 JSON（JavaScript Object Notation，JavaScript 对象表示法）元数据头与原始 `bfloat16` 张量字节载荷无缝打包，避免 Base64 膨胀或 Pickle 反序列化风险。
 2. **入口多请求准入排队与闭环自回归调度**：由入口星上的 `Scheduler` 统一掌控 `max_active` 并发槽位与 `max_pending` 等待队列，确保单请求所有 token 顺序推进、结束时按 FIFO（First-In First-Out，先进先出）顺序先清理下游 KV 缓存再接纳下一个新请求。
 3. **跨星 Top-$K$ 专家并发扇出与乱序容错合并**：
-   - 在真实动态卫星网络中，某颗 1 跳近邻专家星的 `moe_result` 帧完全可能**比网关直发给合并星的 `moe_residual` 帧更早抵达**（例如 `S27–S28` 临时断链需要绕路，而 `S27→S21→S28` 更快）；
+   - 在真实动态卫星网络中，某颗近邻专家星的 `moe_result` 帧完全可能**比网关直发给合并星的 `moe_residual` 帧更早抵达**（例如 `S29–S30` 临时断链使残差绕路，而经过左邻轨 `S21` 的分支更快抵达 `S31`）；
    - `Worker` 在合并星侧内置了乱序缓存表 `self.results` 与待合并表 `self.pending`，无论残差帧先到还是专家结果先到都能严格按 `(request_id, pos)` 对齐无损合并。
-4. **网关—合并星背压同步（`moe_ack`）**：网关星 `S27` 在发完当前步的所有 `moe_dispatch` 和 `moe_residual` 后，必须等待合并星 `S28` 凑齐全部专家并回发 `moe_ack` 后才推进下一步，防止多步并发交叉污染残差与专家顺序，并精确度量单层 MoE（Mixture of Experts，混合专家）同步阻塞耗时 `ack_wait_ms`。
+4. **网关—合并星背压同步（`moe_ack`）**：网关星 `S29` 在发完当前步的所有 `moe_dispatch` 和 `moe_residual` 后，必须等待合并星 `S31` 凑齐全部专家并回发 `moe_ack` 后才推进下一步，防止多步并发交叉污染残差与专家顺序，并精确度量单层 MoE（Mixture of Experts，混合专家）同步阻塞耗时 `ack_wait_ms`。
 
 ### 2.2 明确不做什么
 
@@ -129,28 +129,28 @@ sequenceDiagram
   注意 `output[0, rows] += ...` 兼容同一个 token 行被 Top-2 两个不同专家分别贡献加权结果（在 Python 循环里分别加到同一行 `rows` 上），合并完毕立即回发 `moe_ack` 给网关星（L215），记下 `moe_combine` 事件（其中 `wait_ms` 为残差到达到专家全齐的纯等待时间，`combine_ms` 为 GPU（Graphics Processing Unit，图形处理器）加权相加耗时），随后直接调用 `self.stage.join_step()` 完成剩余解码层并发送下一跳 `step` 或 `token`！
 
 #### 5) 级联 KV 缓存释放：`release_gateway()` & `release_join()`（L104–L110, L234–L242）
-由于每个容器间是单条有序 TCP 连接，入口星发出 `release` 帧沿 `S25 → S26 → S27(并行扇出给全部专家与 S28) → ...` 传递，严格保证“前一个请求的清理指令一定排在下一个请求的首帧之前”，彻底杜绝 KV 缓存泄漏。
+由于每个容器间是单条有序 TCP 连接，入口星发出 `release` 帧沿 `S25 → S27 → S29(并行扇出给全部专家与 S31) → ...` 传递，严格保证“前一个请求的清理指令一定排在下一个请求的首帧之前”，彻底杜绝 KV 缓存泄漏。
 
 ---
 
 ## 4. 实际运行效果与真实产物样例
 
-从 48 星 `TinyMixtral-4x248M-MoE` 真实归档 `20261209T105016Z-48s-b2a1e8f4/inference-events.jsonl` 抽取一步热态 Decode（`n = 1`）的真实耗时：
+从 48 星（`6×8, H=550 km, raan_span_deg=90°`）`TinyMixtral-4x248M-MoE` 真实归档 `20261215T092826Z-48s-edb85e62/inference-events.jsonl` 抽取一步热态 Decode（`n = 1`）的真实耗时：
 
-- **有效载荷极小，几乎不受带宽瓶颈制约**：每步 Decode 传递 1 个 token 的 `bfloat16` 隐藏态仅 **`2048 B`**（在 `100 Mbps` 激光链路上发送耗时仅 `0.16 ms`），而星间单跳传播耗时高达 `17–25 ms`；
-- **单步端到端延迟构成（中位数）**：
-  - `S25`（L1–L4）前向 `10.0 ms` → `S25→S26` 传播 `25.9 ms` → `S26`（L5–L8）前向 `8.7 ms` → `S26→S27` 传播 `25.8 ms`；
-  - `S27` 网关路由分发 `3.7 ms` → 并发扇出 2 个选中专家与 `S28` 残差 → `S28` 等齐合并等待 **`36.2 ms`**（对比 `rand_intra_cg` 的 `122.6 ms`）+ 合并计算 `0.6 ms` → 回发 `moe_ack`（网关总阻塞 `ack_wait_ms = 88.4 ms`）；
-  - `S28`（L10–L12 + Head）前向 `6.9 ms` → `S28→S25` 跨 3 跳同轨回传 `token` 帧 `76.4 ms`；
-  - 整步热态 TPOT（Time Per Output Token，单 token 生成时延）实测 **`237.2–326.9 ms`**（均值 **`282.1 ms`**），而全部 102 次远程专家前向调用中无一次乱序错位或连接中断。
+- **有效载荷极小，几乎不受带宽瓶颈制约**：每步 Decode 传递 1 个 token 的 `bfloat16` 隐藏态仅 **`2048 B`**（在 `100 Mbps` 激光链路上发送耗时仅 `0.16 ms`），而星间单跳传播耗时为邻轨 `3.3–6.9 ms`、同轨 `17.67 ms`；
+- **单步端到端延迟构成（热态中位数）**：
+  - `S25`（L1–L4）前向 `7.85 ms` → `S25→S27`（经中继 `S26` 同轨 2 跳）传播 `35.71 ms` → `S27`（L5–L8）前向 `7.70 ms` → `S27→S29`（经中继 `S28` 同轨 2 跳）传播 `35.68 ms`；
+  - `S29` 网关路由分发 `2.98 ms` → 并发扇出 2 个选中专家与 `S31` 残差 → `S31` 等齐合并等待 **`8.60 ms`**（对比 `rand_intra_cg` 的 `44.16 ms`，降低 `5.13×`）+ 合并计算 `0.42 ms` → 回发 `moe_ack`（网关总阻塞 `ack_wait_ms = 80.59 ms`）；
+  - `S31`（L10–L12 + Head）前向 `4.99 ms` → `S31→S25` 经中继 `S32` 同轨 2 跳回传 `token` 帧 `35.66 ms`；
+  - 整步热态 TPOT（Time Per Output Token，单 token 生成时延）实测 **`194.1–233.4 ms`**（均值 **`213.7 ms`**），而全部 102 次远程专家前向调用中无一次乱序错位或连接中断。
 
 ---
 
 ## 5. 常见疑问解答（FAQ）
 
-1. **既然 `S27` 是通过 `TCP_NODELAY=1` 并发给 2 颗专家星和 `S28` 发帧，为什么 `S28` 还要等 `moe_ack` 回给 `S27`，而不是发完直接算下一步？**
-   在 `max_active > 1`（多请求流水线并发）时，如果网关不等待 `moe_ack` 就放行下一个请求的帧，不同请求或不同步的专家结果可能在动态变路由网络上乱序交错，导致 `S28` 积压多份未合并残差；`moe_ack` 以极小的控制开销换取了严格背压与清晰的逐层同步时间度量（`ack_wait_ms`）。
+1. **既然 `S29` 是通过 `TCP_NODELAY=1` 并发给 2 颗专家星和 `S31` 发帧，为什么 `S29` 还要等 `moe_ack` 回发，而不是发完直接算下一步？**
+   在 `max_active > 1`（多请求流水线并发）时，如果网关不等待 `moe_ack` 就放行下一个请求的帧，不同请求或不同步的专家结果可能在动态变路由网络上乱序交错，导致 `S31` 积压多份未合并残差；`moe_ack` 以极小的控制开销换取了严格背压与清晰的逐层同步时间度量（`ack_wait_ms`）。
 2. **在 `accept_residual()` 里，`output[0, rows] += y * weights[:, None]` 如果某一步 Prefill 里同一专家被多个 token 命中，会不会出现索引重复覆盖问题？**
    不会。Top-$K$ 路由对单个 token 选出的 $K$ 个专家互不相同，因此针对单个专家 `expert`，`indices` 列表中的 token 行号严格互异，不存在重复索引写入冲突；不同专家是在外层 `for` 循环中依次累加到 `output[0, rows]` 的，因此同一个 token 行的 Top-2 贡献会被准确相加。
-3. **为什么 `S25` 请求 #1 的 `ttft_ms` 是 `80 秒`，而请求 #2 和 #3 的 `ttft_ms` 也有 `73–79 秒`？是不是网络太慢？**
-   不是！查看 `responses.jsonl` 的 `queue_ms` 就一目了然：因为 `workload.yaml` 设了 `max_active: 1`（串行执行），请求 #1 的 80 秒冷启动（8 进程首次共享 GPU 编译 CUDA（Compute Unified Device Architecture，统一计算设备架构）算子）把请求 #2 和 #3 挡在了入口队列里，致使它们的 `queue_ms` 就占了 `72.5 s` 与 `78.7 s`；扣掉排队后，热态请求 #2 和 #3 的真实活跃 Prefill 仅 **`1.28 s` 和 `0.89 s`**（8 专家 `TinyMoE` 甚至低至 **`0.28–0.47 s`**）。
+3. **为什么 `S25` 请求 #1 的 `ttft_ms` 是 `75 秒`，而请求 #2 和 #3 的 `ttft_ms` 也有 `64.5–67.9 秒`？是不是网络太慢？**
+   不是！查看 `responses.jsonl` 的 `queue_ms` 就一目了然：因为 `workload.yaml` 设了 `max_active: 1`（串行执行），请求 #1 的 75 秒冷启动（8 进程首次共享 GPU 编译 CUDA（Compute Unified Device Architecture，统一计算设备架构）算子）把请求 #2 和 #3 挡在了入口队列里，致使它们的 `queue_ms` 就占了 `63.9 s` 与 `67.4 s`；扣掉排队后，热态请求 #2 和 #3 的真实活跃 Prefill 仅 **`0.67 s` 和 `0.44 s`**（8 专家 `TinyMoE` 请求 #3 甚至低至 **`0.37 s`**）。

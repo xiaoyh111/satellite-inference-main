@@ -55,13 +55,13 @@
 1. **`partition_ring_subnets(grid, num_subnets)`（L123–L141，对应论文式 17）**：
    - 将 $N_x \times N_y$ 圆柱网格沿同轨环方向（$y$ 轴）均分为 `num_subnets` 个互不相交的环形子网，每块宽度 $y_\Delta = \lfloor N_y / \text{num\_subnets} \rfloor$；
    - 第 $l$ 个子网包含所有轨道面 $x \in [0, N_x-1]$ 中 $y \in [(l-1)y_\Delta, l y_\Delta - 1]$ 的卫星。
-   - **48 星示例推演**：
-     - `TinyMixtral`（`layers=[4,4,1,3]`，4 阶段）：$N_y=6, \text{num\_subnets}=4 \Rightarrow y_\Delta = 1$，4 个子网分别占 $y=0, 1, 2, 3$，每块 8 颗星；
-     - `TinyMoE-8e`（`layers=[4,1,5]`，3 阶段）：$N_y=6, \text{num\_subnets}=3 \Rightarrow y_\Delta = 2$，3 个子网分别占 $y \in \{0,1\}, \{2,3\}, \{4,5\}$，每块 16 颗星！
+   - **48 星（`6×8`）示例推演**：
+     - `TinyMixtral`（`layers=[4,4,1,3]`，4 阶段）：$N_y=8, \text{num\_subnets}=4 \Rightarrow y_\Delta = 2$，4 个子网分别占 $y \in \{0,1\}, \{2,3\}, \{4,5\}, \{6,7\}$，每块 12 颗星；
+     - `TinyMoE-8e`（`layers=[4,1,5]`，3 阶段）：$N_y=8, \text{num\_subnets}=3 \Rightarrow y_\Delta = \lfloor 8/3 \rfloor = 2$，3 个子网分别占 $y \in \{0,1\}, \{2,3\}, \{4,5\}$，每块 12 颗星！
 2. **`central_gateway_in_subnet(grid, subnet_idx, y_delta)`（L144–L150，对应论文式 18）**：
    - 闭式坐标 $\phi_l^\star = \left(\lfloor N_x/2 \rfloor, (l-1)y_\Delta + \lfloor (y_\Delta - 1)/2 \rfloor\right)$。
    - **为什么选 $x_c = \lfloor N_x / 2 \rfloor$？** 因为 `seam=True` 时 $x=0$ 与 $x=N_x-1$ 之间是接缝（无跨缝链路），选在轨道面正中央可最大化向左右两侧对称扩展的 1 跳/2 跳邻轨专家候选池，同时所有阶段的网关落在同一轨道面 $x_c$ 上，段间主干传输只需沿稳定的同轨链路推进！
-   - **48 星精确落点**：$N_x=8 \Rightarrow x_c = 4$，`TinyMixtral` 的 4 个阶段星为 `(4,0),(4,1),(4,2),(4,3)` 即 **`[25, 26, 27, 28]`**；`TinyMoE-8e` 的 3 个阶段星为 `(4,0),(4,2),(4,4)` 即 **`[25, 27, 29]`**！
+   - **48 星精确落点**：$N_x=6 \Rightarrow x_c = 3$，`TinyMixtral` 的 4 个阶段星为 `(3,0),(3,2),(3,4),(3,6)` 即 **`[25, 27, 29, 31]`**（沿 8 星同轨环均匀各隔 2 跳！）；`TinyMoE-8e` 的 3 个阶段星为 `(3,0),(3,2),(3,4)` 即 **`[25, 27, 29]`**！
 3. **`graph_medoid_gateway()`（L153–L172）**：当输入是非圆柱网格的自定义图拓扑时，自动回退为最小化到全部候选节点期望距离之和的图中心点。
 
 ### 3.4 与真实 Linux 内核路由对齐的期望路径时延：`_ip_fib_expected_decode_ms()`（L547–L591）
@@ -80,7 +80,7 @@
    - `rand_place`：从全星座 $1 \dots N$ 随机无放回抽样 `stage_count + num_experts` 颗星；
    - `spacemoe` / `rand_intra_cg`：所有阶段星取各环形子网中心星 `central_gateway_in_subnet()`；
    - `rand_intra`：每个环形子网内随机选 1 颗阶段星；
-   - **候选池溢出扩展（L664–L671）**：优先取网关所在子网的空闲卫星；若子网太窄导致空闲星少于 `num_experts`（例如 `TinyMixtral` 网关子网 8 星减 1 个网关剩 7 星够用；而 `TinyMoE-8e` 网关子网 16 星减 1 个网关剩 15 星也绰绰有余），自动向外扩展至相邻合并子网乃至全星座。
+   - **候选池溢出扩展（L664–L671）**：优先取网关所在子网的空闲卫星；若子网太窄导致空闲星少于 `num_experts`（在 `6×8` 网格中，`TinyMixtral` 与 `TinyMoE-8e` 网关子网均为 12 星减 1 个网关剩 11 颗空闲星，覆盖 4 专家与 8 专家均绰绰有余），自动向外扩展至相邻合并子网乃至全星座。
 4. **计算每颗候选星的综合路径时延（L693–L696）**：
    $$\bar{\tau}(s) = \text{expected\_xfer}[\text{gateway}, s] + \text{cmp\_ms}(s) + \text{expected\_xfer}[s, \text{join}]$$
 5. **定理 1 专家—卫星映射：`solve_intra_layer_experts()`（L206–L246，L698–L707）**：
@@ -95,16 +95,18 @@
 
 ## 4. 实际运行效果与真实产物样例
 
-以 48 星 `TinyMixtral-4x248M-MoE`（`180 s` 窗口，第 9 层概率 `[0.7077, 0.7291, 0.2549, 0.3084]`）为例，`plan_pipeline_spacemoe()` 在不到 1 秒内为四组策略输出如下精确放置方案：
+以 48 星（`6×8, H=550 km, raan_span_deg=90°`）`TinyMixtral-4x248M-MoE`（`180 s` 窗口，第 9 层概率 `[0.7077, 0.7291, 0.2549, 0.3084]`）为例，`plan_pipeline_spacemoe()` 在不到 1 秒内为四组策略输出如下精确放置方案：
 
 | 策略 | `stage_order` | 专家映射 `[E0, E1, E2, E3]` | `surrogate_moe_layer_ms` | `backbone_ring_decode_ms` | 规划总路由 `estimated_token_route_ms` | 48 星实测稳态 TPOT（Time Per Output Token，单 token 生成时延） |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `spacemoe` | `[25, 26, 27, 28]` | **`[33, 21, 39, 15]`** | **84.89 ms** | **137.49 ms** | **222.38 ms** | **282.1 ms** |
-| `rand_intra_cg` | `[25, 26, 27, 28]` | `[39, 3, 45, 15]` | 148.58 ms | 137.49 ms | 286.07 ms | 381.0 ms |
-| `rand_intra` | `[7, 2, 27, 22]` | `[9, 45, 3, 33]` | 148.19 ms | 227.05 ms | 375.24 ms | 394.2 ms |
-| `rand_place` | `[41, 8, 2, 18]` | `[16, 15, 9, 7]` | 128.64 ms | 262.32 ms | 390.96 ms | 473.2 ms |
+| `spacemoe` | `[25, 27, 29, 31]` | **`[22, 30, 37, 21]`** | **47.71 ms** | **110.45 ms** | **158.16 ms** | **213.7 ms** |
+| `rand_intra_cg` | `[25, 27, 29, 31]` | `[46, 6, 5, 21]` | 68.40 ms | 110.45 ms | 178.85 ms | 270.2 ms |
+| `rand_intra` | `[41, 4, 5, 48]` | `[22, 21, 45, 14]` | 84.81 ms | 116.90 ms | 201.71 ms | 276.2 ms |
+| `rand_place` | `[41, 8, 2, 18]` | `[16, 15, 9, 7]` | 113.02 ms | 124.93 ms | 237.95 ms | 305.5 ms |
 
-而在 8 专家 `TinyMoE-100m-2x8-ultrachat`（第 5 层最热 E7 概率 `0.7155`）上，因为 `stage_order = [25, 27, 29]` 中网关 `S27` 与合并星 `S29` 在同轨之间恰好隔着空闲卫星 **`S28`**，`spacemoe` 自动算得 `S28` 期望路径仅 `63.36 ms`（全池最短），毫不犹豫地把最热专家 E7 放到了 `S28` 上，把整层代理时延从 `rand_intra_cg` 的 `165.33 ms` 压至 `100.49 ms`！
+可以看到，在 `6×8` 网格下两款模型均触发了精妙的**“同轨零绕路桥接星”效应**：
+- 在 4 专家 `TinyMixtral`（`[25, 27, 29, 31]`）上，网关 `S29` 与合并星 `S31` 之间正好夹着空闲星 **`S30`**（路径 `35.67 ms`，全池最短），`spacemoe` 直接把最热专家 E1（`p = 0.7291`）放到 `S30` 上，并把次热 E0 放到邻轨仅 1 短跳外的 `S22`（`45.41 ms`）；
+- 在 8 专家 `TinyMoE-100m-2x8-ultrachat`（`[25, 27, 29]`，第 5 层最热 E7 概率 `0.7155`）上，网关 `S27` 与合并星 `S29` 之间恰好隔着空闲卫星 **`S28`**，`spacemoe` 自动算得 `S28` 期望路径仅 **`38.29 ms`**（全池最短），把最热专家 E7 精准放到了 `S28` 上，把整层代理时延从 `rand_intra_cg` 的 `67.87 ms` 压至 **`48.62 ms`**（相对 `rand_place` 的 `132.20 ms` 降低 **`2.72×`**）！
 
 ---
 

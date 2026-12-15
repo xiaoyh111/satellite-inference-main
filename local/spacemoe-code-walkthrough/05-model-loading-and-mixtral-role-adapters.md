@@ -2,7 +2,7 @@
 
 ## 1. 模块定位与执行时机
 
-在模块四把 48 个容器和 90 条虚拟激光链路全部拉起并连通网络后，[`deployment.py:start_workers()`](../../satellite-inference-main/satlab/orchestration/deployment.py#L32-L68) 立即接管，只在**活跃计算卫星**（`TinyMixtral` 为 8 颗、`TinyMoE-8e` 为 11 颗）容器内通过 `docker exec -d` 启动 `python -u -m satlab.inference.worker <node>`，完全跳过 40（或 37）颗 `relay` 纯中继星。
+在模块四把 48 个容器和 88 条虚拟激光链路全部拉起并连通网络后，[`deployment.py:start_workers()`](../../satellite-inference-main/satlab/orchestration/deployment.py#L32-L68) 立即接管，只在**活跃计算卫星**（`TinyMixtral` 为 8 颗、`TinyMoE-8e` 为 11 颗）容器内通过 `docker exec -d` 启动 `python -u -m satlab.inference.worker <node>`，完全跳过 40（或 37）颗 `relay` 纯中继星。
 
 每个工作进程启动后，在 `Worker.__init__()`（[`worker.py:L57-L58`](../../satellite-inference-main/satlab/inference/worker.py#L57-L58)）中按如下顺序完成本地模型分片构建与 GPU（Graphics Processing Unit，图形处理器）显存加载：
 
@@ -84,10 +84,10 @@ deployment.py:start_workers() ──(docker exec -d，仅活跃星)──► wor
 
 | 角色类（行号） | 承担角色 | 加载的权重子集 | `step` 输入 → 输出 | 维护 KV（Key-Value，键值）缓存？ |
 | --- | --- | --- | --- | :---: |
-| **`MixtralStage`**（L92–L150） | 普通连续流水线段（`pipeline`），如 `S25`(L1–L4)、`S26`(L5–L8) | 区间 `self.indices` 内的完整 `MixtralLayer`；若 `rank==1` 额外加载 `embed_tokens`；若 `rank==last` 额外加载 `norm` + `lm_head` | 首段收 token ID 列表；中间段收原始 `uint8` 字节流 → 非末段返回 `uint8` 字节流；末段返回贪心 `argmax` 整型 token ID | 是（`self.cache[rid] = (pos, DynamicCache)`） |
-| **`MixtralRouterStage`**（L153–L204） | 拆分层网关星（`gateway`），如 `S27`(仅 L9) | 仅加载第 `moe.layer - 1` 层的 `self_attn`、`input_layernorm`、`post_attention_layernorm` 与 `block_sparse_moe.gate`（**不加载任何专家权重**） | 收上一阶段隐藏态字节流 → 执行自注意力与残差相加得 `hidden`，再过 `post_attention_layernorm` 得 `z`，送入 `gate` 得 `(scores, indices)`，返回四元组 `(hidden, z, scores, indices)` | 是（保存拆分层注意力 KV） |
-| **`MixtralExpertStage`**（L264–L282） | 专家星（`expert`），如 `S33/S21/S39/S15`（单专家） | 仅加载 `model.layers.{layer}.block_sparse_moe.experts.{expert}` 的单个 `MixtralExpertMLP`（`TinyMixtral` 单专家仅约 **`24 MiB`**！） | `expert_step(data, count, hidden)` 收 `[count, hidden]` 字节流 → 执行 `self.mlp(x)` → 返回同形状字节流 | **否**（专家 FFN（Feed-Forward Network，前馈网络）无状态） |
-| **`MixtralJoinStage`**（L207–L261） | 合并与后段延续星（`join`），如 `S28`(L10–L12) | 加载 `gateway` 之后的连续若干个完整 `MixtralLayer`；若为末段（如 48 星示例中的 `S28` / `S29`）同时加载 `norm` + `lm_head` | `join_step(rid, pos, n, x)` 直接接收模块六合并好的 GPU 张量 `x = hidden + Σ w·y` → 顺序执行后续解码层 → 若为末段直接返回下一个贪心 token ID | 是（保存后段解码层 KV） |
+| **`MixtralStage`**（L92–L150） | 普通连续流水线段（`pipeline`），如 `S25`(L1–L4)、`S27`(L5–L8) | 区间 `self.indices` 内的完整 `MixtralLayer`；若 `rank==1` 额外加载 `embed_tokens`；若 `rank==last` 额外加载 `norm` + `lm_head` | 首段收 token ID 列表；中间段收原始 `uint8` 字节流 → 非末段返回 `uint8` 字节流；末段返回贪心 `argmax` 整型 token ID | 是（`self.cache[rid] = (pos, DynamicCache)`） |
+| **`MixtralRouterStage`**（L153–L204） | 拆分层网关星（`gateway`），如 `S29`(仅 L9) | 仅加载第 `moe.layer - 1` 层的 `self_attn`、`input_layernorm`、`post_attention_layernorm` 与 `block_sparse_moe.gate`（**不加载任何专家权重**） | 收上一阶段隐藏态字节流 → 执行自注意力与残差相加得 `hidden`，再过 `post_attention_layernorm` 得 `z`，送入 `gate` 得 `(scores, indices)`，返回四元组 `(hidden, z, scores, indices)` | 是（保存拆分层注意力 KV） |
+| **`MixtralExpertStage`**（L264–L282） | 专家星（`expert`），如 `S22/S30/S37/S21`（单专家） | 仅加载 `model.layers.{layer}.block_sparse_moe.experts.{expert}` 的单个 `MixtralExpertMLP`（`TinyMixtral` 单专家仅约 **`24 MiB`**！） | `expert_step(data, count, hidden)` 收 `[count, hidden]` 字节流 → 执行 `self.mlp(x)` → 返回同形状字节流 | **否**（专家 FFN（Feed-Forward Network，前馈网络）无状态） |
+| **`MixtralJoinStage`**（L207–L261） | 合并与后段延续星（`join`），如 `S31`(L10–L12) | 加载 `gateway` 之后的连续若干个完整 `MixtralLayer`；若为末段（如 48 星示例中的 `S31` / `S29`）同时加载 `norm` + `lm_head` | `join_step(rid, pos, n, x)` 直接接收模块六合并好的 GPU 张量 `x = hidden + Σ w·y` → 顺序执行后续解码层 → 若为末段直接返回下一个贪心 token ID | 是（保存后段解码层 KV） |
 
 #### 值得注意的细节实现
 - **字节流零拷贝序列化（L136, L150, L280, L282）**：因为 NumPy 原生不支持 `bfloat16`，张量在转网络字节前先做 `.contiguous().view(torch.uint8).cpu().numpy().tobytes()`；接收端用 `torch.frombuffer(bytearray(data), dtype=self.dtype).reshape(...)` 按位原样还原为 `bfloat16`，全程零精度损失！
@@ -98,26 +98,26 @@ deployment.py:start_workers() ──(docker exec -d，仅活跃星)──► wor
 
 ## 4. 实际运行效果与真实产物样例
 
-在 48 星 `TinyMixtral-4x248M-MoE` 真实运行（`20261209T105016Z-48s-b2a1e8f4`）中，8 颗活跃卫星加载完毕后上报的 `ready` 事件权重分布如下（40 颗 `relay` 无进程、无 `ready` 事件）：
+在 48 星 `TinyMixtral-4x248M-MoE` 真实运行（`20261215T092826Z-48s-edb85e62`）中，8 颗活跃卫星加载完毕后上报的 `ready` 事件权重分布如下（40 颗 `relay` 无进程、无 `ready` 事件）：
 
 | 卫星 | 角色 | 承载层 / 专家 | `weight_bytes`（精确加载权重） | 容器 `cgroup` 实测（`cpu.max` / `memory.max` / 核 / 线程） |
 | --- | --- | --- | ---: | --- |
-| `S25` | `pipeline` (rank 1) | `embed` + L1–L4 | `~449 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
-| `S26` | `pipeline` (rank 2) | L5–L8 | `~385 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
-| `S27` | `gateway` (rank 3) | 仅 L9 `attn + gate` | `~6 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
-| `S33, S21, S39, S15` | `expert` (E0–E3) | 各仅 1 个 L9 FFN | **各 `24.0 MiB`**（`25165824 B`） | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
-| `S28` | `join` (rank 4, last) | L10–L12 + `norm + head` | `~401 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
+| `S25` | `pipeline` (rank 1) | `embed` + L1–L4 | `466.55 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
+| `S27` | `pipeline` (rank 2) | L5–L8 | `404.05 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
+| `S29` | `gateway` (rank 3) | 仅 L9 `attn + gate` | `5.01 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
+| `S22, S30, S37, S21` | `expert` (E0–E3) | 各仅 1 个 L9 FFN | **各 `24.00 MiB`**（`25165824 B`） | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
+| `S31` | `join` (rank 4, last) | L10–L12 + `norm + head` | `365.54 MiB` | `5050 / 5000`, `2 GiB`, 1 核, `1` 线程 |
 | 其余 40 颗星 | `relay` | 无 | **`0 B`** | 未启动 worker，`128 MiB` 容器上限，`0 MiB` 显存 |
 
-- **总权重合计**：`1337.2 MiB`（与单份模型完全一致，零重复加载）；
-- **单步实测算力**：热态解码阶段每个专家星 `expert_step` 计算中位耗时仅 **`0.77–1.75 ms`**，4 层流水线段前向仅 **`6.9–10.0 ms`**。
+- **总权重合计**：`1337.16 MiB`（与单份模型完全一致，零重复加载）；
+- **单步实测算力**：热态解码阶段每个专家星 `expert_step` 计算中位耗时仅 **`0.58 ms`**（区间 `0.49–0.89 ms`），流水线段前向仅 **`4.99–7.85 ms`**。
 
 ---
 
 ## 5. 常见疑问解答（FAQ）
 
-1. **为什么 8 个活跃进程总权重才 `1.31 GiB`，但 `nvidia-smi` 显示总显存占用了 `5.3 GiB`？**
-   因为每个独立的 Linux 容器进程都会初始化一份自己的 CUDA 上下文、PyTorch 算子库与缓存池（在 RTX 5060 + PyTorch 2.13 + `CUDA_MODULE_LOADING=LAZY` 下每个进程固定基础开销约 `450–500 MiB`）。`8 × 480 MiB + 1.31 GiB ≈ 5.15 GiB`，再加上 KV 缓存与激活缓冲区恰为实测的 `5.3–5.4 GiB`。这也反向说明：如果没有模块四的零显存 `relay` 设计，48 个进程单是 CUDA 上下文就会消耗 `~23 GiB` 显存，远超 8 GB 物理上限。
+1. **为什么 8 个活跃进程总权重才 `1.31 GiB`，但 `nvidia-smi` 显示总显存占用了 `~4.95 GiB`（`4946–4960 MiB`）？**
+   因为每个独立的 Linux 容器进程都会初始化一份自己的 CUDA 上下文、PyTorch 算子库与缓存池（在 RTX 5060 + PyTorch 2.13 + `CUDA_MODULE_LOADING=LAZY` 下每个进程固定基础开销约 `450 MiB`）。`8 × 450 MiB + 1.31 GiB ≈ 4.9 GiB`，再加上 KV 缓存与激活缓冲区恰为实测的 `~4.95 GiB`。这也反向说明：如果没有模块四的零显存 `relay` 设计，48 个进程单是 CUDA 上下文就会消耗 `~22 GiB` 显存，远超 8 GB 物理上限。
 2. **为什么 `MixtralStage` 里 `layers` 参数和 `ready` 事件中的 `layers` 是从 0 开始，而配置文件 `moe.layer` 是从 1 开始？**
    配置文件和论文习惯用 1-based（例如 12 层模型的第 9 层写 `moe.layer: 9`）；PyTorch 内部权重键 `model.layers.8.*` 是 0-based。因此适配器在构造时做 `self.layer = cfg["moe"]["layer"] - 1`，而在上报 `ready` 事件的 `layer` 字段时（[`worker.py:L318-L319`](../../satellite-inference-main/satlab/inference/worker.py#L318-L319)）会再 `+1` 转回 1-based 以便与 `partition-plan.json` 严格对齐。
 3. **为什么不直接用 `transformers` 里的 `MixtralForCausalLM` 整类而是自己拼 `MixtralLayer`？**

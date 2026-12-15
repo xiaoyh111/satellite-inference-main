@@ -85,10 +85,10 @@
 
 ## 4. 实际运行效果与真实产物样例
 
-1. **48 星 `TinyMixtral` 归档执行 `./satctl verify runtime/runs/20261209T105016Z-48s-b2a1e8f4` 真实输出**：
+1. **48 星 `TinyMixtral` 归档执行 `./satctl verify runtime/runs/20261215T092826Z-48s-edb85e62` 真实输出**：
    ```json
    {
-     "run": "20261209T105016Z-48s-b2a1e8f4",
+     "run": "20261215T092826Z-48s-edb85e62",
      "satellites": 48,
      "experts": 4,
      "requests": 3,
@@ -102,17 +102,17 @@
      "relay_satellites": 40
    }
    ```
-   验算逻辑一目了然：`3 个请求 × 16 token = 48 token`；3 个非网关阶段（`S25, S26, S28`）× `48 = 144` 次 `forward_events`；网关 `S27` 恰好 `48` 次 `moe_routes`；合并星 `S28` 恰好 `48` 次 `moe_combines`；`3 次 Prefill × 4 专家 + 45 次 Decode × 2 专家 = 12 + 90 = 102` 次 `expert_forward_events`！
+   验算逻辑一目了然：`3 个请求 × 16 token = 48 token`；3 个非网关阶段（`S25, S27, S31`）× `48 = 144` 次 `forward_events`；网关 `S29` 恰好 `48` 次 `moe_routes`；合并星 `S31` 恰好 `48` 次 `moe_combines`；`3 次 Prefill × 4 专家 + 45 次 Decode × 2 专家 = 12 + 90 = 102` 次 `expert_forward_events`！
 2. **逐 token 数值等价实测**：
-   - 48 星 `TinyMixtral`（`20261209T105016Z-48s-b2a1e8f4`）：`OK: 3 prompt(s) match token-for-token (mixtral)`；
-   - 48 星 8 专家 `TinyMoE`（`20261209T110431Z-48s-b801ee6e`）：`OK: 3 prompt(s) match token-for-token (mixtral)`；
+   - 48 星 `TinyMixtral`（`20261215T092826Z-48s-edb85e62`）：`OK: 3 prompt(s) match token-for-token (mixtral)`；
+   - 48 星 8 专家 `TinyMoE`（`20261215T094240Z-48s-22a01509`）：`OK: 3 prompt(s) match token-for-token (mixtral)`；
    - 历史 7 星稠密（`20261130T022052Z-7s-c597c0f1`）与 9 星 MoE（Mixture of Experts，混合专家）归档均零改动通过 `verify`。
 
 ---
 
 ## 5. 常见疑问解答（FAQ）
 
-1. **为什么跨 Docker 容器可以直接拿 `S25` 的 `ns` 去减 `S28` 的 `ns` 算传输耗时？不用担心容器间时钟不同步吗？**
+1. **为什么跨 Docker 容器可以直接拿 `S25` 的 `ns` 去减 `S31` 的 `ns` 算传输耗时？不用担心容器间时钟不同步吗？**
    不会！Docker 容器共享宿主机的同一个 Linux 内核，所有容器内调用 `time.monotonic_ns()` 读的都是同一块宿主机硬件单调时钟计数器，时钟偏差为 **0 纳秒**。
 2. **为什么 3 个请求共 48 个 token，而 `expert_forward_events` 在 4 专家模型上是 `102`，在 8 专家模型上是 `114`？**
    因为每个请求的第 1 步是长序列 Prefill（41–49 个 token 同时进来，几乎所有专家都会被至少 1 个 token 命中：4 专家模型 `3 × 4 = 12` 次调用，8 专家模型 `3 × 8 = 24` 次调用），随后 15 步单 token Decode 每步按 Top-2 精准只触发 `2` 颗专家星（`3 × 15 × 2 = 90` 次调用）。合计：`12 + 90 = 102`、`24 + 90 = 114`，精确到每一次调用！

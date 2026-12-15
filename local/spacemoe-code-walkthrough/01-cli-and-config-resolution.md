@@ -95,7 +95,7 @@ WSL:     satctl (Shell 包装器)  ──►  python -B -m satlab.cli  ──►
 1. **字段白名单校验（L75–L78）**：严格核对 `cfg.keys()` 必须全部落在 46 个合法顶层字段集合内，拼错任意字段名（例如把 `max_los_angular_rate_deg_s` 拼成 `max_los_rate`）立刻抛出 `ValueError`，杜绝静默失效。
 2. **从 `constellation_grid` 自动推导星座规模（L79–L88）**：
    - 调用 `parse_constellation_grid()` 校验 `planes`、`sats_per_plane`、`phasing`、`altitude_km`、`inclination_deg`、`raan_span_deg`、`seam`；
-   - 若用户未显式写 `satellite_count`，自动推导 `n = planes * sats_per_plane`（48 星示例中为 `8 × 6 = 48`）；若同时写了两者但不一致，立即报错。
+   - 若用户未显式写 `satellite_count`，自动推导 `n = planes * sats_per_plane`（48 星示例中为 `6 × 8 = 48`）；若同时写了两者但不一致，立即报错。
    - 调用 `satellite_count(n)` 检查 `2 <= n <= 8192`。
 3. **模型元数据预检与容器路径映射（L93–L116）**：
    - 读取模型目录 `config.json`（只读几 KB 的文本，不加载权重），调用 `adapter_type(meta)` 验证 `model_type` 属于 `qwen3` / `qwen3_moe` / `mixtral`；
@@ -111,7 +111,7 @@ WSL:     satctl (Shell 包装器)  ──►  python -B -m satlab.cli  ──►
      - 强制校验 `moe.gateway`、`moe.experts`、`moe.join` 均已显式填写且互不重叠，校验 `gateway` 独占 `moe.layer`、`join` 紧跟 `gateway`。
 5. **构建候选边、圆轨道与空间链路物理参数（L233–L279）**：
    - 调用 `make_edges(cfg, n)`（L233）与 `make_orbits(cfg, n)`（L244）——详见模块二；
-   - 校验并换算角速率门限（L260–L267）：`max_los_angular_rate_deg_s` 与 `max_los_angular_rate_rad_s` 二选一互斥，若给了 `_deg_s`（如 `0.09`），同时自动计算并保存 `max_los_angular_rate_rad_s = math.radians(0.09) ≈ 0.0015708`；
+   - 校验并换算角速率门限（L260–L267）：`max_los_angular_rate_deg_s` 与 `max_los_angular_rate_rad_s` 二选一互斥，若给了 `_deg_s`（如 `0.10`），同时自动计算并保存 `max_los_angular_rate_rad_s = math.radians(0.10) ≈ 0.0017453`；
    - 校验 `space_weather_survival_prob ∈ [0.0, 1.0]` 与非负整数 `space_weather_seed`；
    - 校验 `resource_policy ∈ ("allow", "warn", "forbid")`。
 
@@ -130,36 +130,36 @@ WSL:     satctl (Shell 包装器)  ──►  python -B -m satlab.cli  ──►
 
 ## 4. 实际运行效果与真实产物样例
 
-对 [`examples/local-rtx4060-spacemoe-48sat/experiment.yaml`](../../satellite-inference-main/examples/local-rtx4060-spacemoe-48sat/experiment.yaml) 执行 `./satctl plan --config ... --strategy spacemoe` 时，6 个分散的 YAML 文件被本模块折叠为如下核心字段（摘自真实运行归档 `20261209T105016Z-48s-b2a1e8f4/scenario.json`）：
+对 [`examples/local-rtx4060-spacemoe-48sat/experiment.yaml`](../../satellite-inference-main/examples/local-rtx4060-spacemoe-48sat/experiment.yaml) 执行 `./satctl plan --config ... --strategy spacemoe` 时，6 个分散的 YAML 文件被本模块折叠为如下核心字段（摘自真实运行归档 `20261215T092826Z-48s-edb85e62/scenario.json`）：
 
 ```json
 {
   "satellites": 48,
   "stage_count": 4,
   "layers": [4, 4, 1, 3],
-  "stage_order": [25, 26, 27, 28],
-  "pipeline_nodes": [25, 26, 27, 28],
+  "stage_order": [25, 27, 29, 31],
+  "pipeline_nodes": [25, 27, 29, 31],
   "trace_window_s": 180,
   "trace_step_s": 5,
-  "max_los_angular_rate_deg_s": 0.09,
-  "max_los_angular_rate_rad_s": 0.0015707963267948967,
+  "max_los_angular_rate_deg_s": 0.1,
+  "max_los_angular_rate_rad_s": 0.0017453292519943296,
   "space_weather_survival_prob": 0.95,
   "space_weather_seed": 2026,
   "moe": {
     "layer": 9,
-    "gateway": 27,
-    "experts": [33, 21, 39, 15],
-    "join": 28,
+    "gateway": 29,
+    "experts": [22, 30, 37, 21],
+    "join": 31,
     "num_experts": 4,
     "top_k": 2
   },
   "gpus": ["", "", ..., "0", ..., ""],
-  "roles": {"1": "relay", ..., "15": "expert", "21": "expert", "25": "pipeline", "26": "pipeline", "27": "gateway", "28": "join", "33": "expert", "39": "expert", ..., "48": "relay"}
+  "roles": {"1": "relay", ..., "21": "expert", "22": "expert", "25": "pipeline", "27": "pipeline", "29": "gateway", "30": "expert", "31": "join", "37": "expert", ..., "48": "relay"}
 }
 ```
 
 可以看到：
-- 48 项的 `gpus` 数组中，**恰好只有 8 个索引位置为 `"0"`**（对应 `S15, S21, S25, S26, S27, S28, S33, S39`），其余 40 个位置全部为空字符串 `""`；
+- 48 项的 `gpus` 数组中，**恰好只有 8 个索引位置为 `"0"`**（对应 `S21, S22, S25, S27, S29, S30, S31, S37`），其余 40 个位置全部为空字符串 `""`；
 - 在 [`examples/local-rtx4060-spacemoe-48sat/experiment-tinymoe-8e.yaml`](../../satellite-inference-main/examples/local-rtx4060-spacemoe-48sat/experiment-tinymoe-8e.yaml) 中，无需修改任何代码，仅把 `model` 指向 `model-tinymoe-8e.yaml`、`layers` 改为 `[4, 1, 5]`、`moe.layer` 改为 `5`，同一套解析器就自动产出 **11 个 `"0"` + 37 个 `""`** 的配置。
 
 ---
@@ -168,7 +168,7 @@ WSL:     satctl (Shell 包装器)  ──►  python -B -m satlab.cli  ──►
 
 1. **为什么 `config.py` 里要对 `selectors()` 和 `resolve_satellite_limits()` 调用两次？**
    因为 SpaceMoE 规划器 `plan_pipeline_spacemoe()` 需要先知道每条边的带宽和时延（`resolved_links`）才能算出期望最短路，而 `resolved_links` 又依赖 `satellite_limits`；但只有等规划器算完后，我们才知道哪 40 颗星是 `relay` 角色。因此第一遍用 `roles=None` 跑通链路默认值，规划完再用真实 `roles` 做第二遍精确回填。
-2. **为什么带 `relay` 卫星的星座允许入口卫星不是 `S1`（例如 `stage_order = [25, 26, 27, 28]`）？**
-   在早期的 7 星/9 星配置里，`order_for()` 强制要求 `stage_order[0] == 1`；但在 48 星极轨圆柱网格上，SpaceMoE 的层间环形子网中心星位于中间轨道面（$x_c = \lfloor 8/2 \rfloor = 4$，对应 `S25–S28`），远离接缝（$x=0$ 与 $x=7$）。因此 [`config.py:L201-L202`](../../satellite-inference-main/satlab/config.py#L201-L202) 与 [`plan.py:L1-L9`](../../satellite-inference-main/satlab/planning/plan.py#L1-L9) 引入了 `require_s1 = not has_relays`，只要存在中继星就放开入口卫星编号限制。
+2. **为什么带 `relay` 卫星的星座允许入口卫星不是 `S1`（例如 `stage_order = [25, 27, 29, 31]`）？**
+   在早期的 7 星/9 星配置里，`order_for()` 强制要求 `stage_order[0] == 1`；但在 48 星（`6×8`）极轨圆柱网格上，SpaceMoE 的层间环形子网中心星位于中央轨道面（$x_c = \lfloor 6/2 \rfloor = 3$，对应 `S25, S27, S29, S31`），远离接缝（$x=0$ 与 $x=5$）。因此 [`config.py:L201-L202`](../../satellite-inference-main/satlab/config.py#L201-L202) 与 [`plan.py:L1-L9`](../../satellite-inference-main/satlab/planning/plan.py#L1-L9) 引入了 `require_s1 = not has_relays`，只要存在中继星就放开入口卫星编号限制。
 3. **为什么不直接把 `partition.strategy` 改在 YAML 里，而是经常用 `--strategy rand_place` 覆写？**
    通过 `cli.py:L66-L69` 的命令行覆写，4 组对照策略可以共享**完全同一份** `experiment.yaml`、`constellation.yaml`、`network.yaml` 和 `requests.jsonl`，从根源上保证实验对照的唯一变量只有放置算法。

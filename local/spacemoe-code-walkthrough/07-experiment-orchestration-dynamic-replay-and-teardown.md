@@ -14,7 +14,7 @@ execute(args, cfg)
   │         ├─ 3. 若已有旧部署：复用(仅 up 且哈希一致) 或 stop_deployment() 清理
   │         ├─ 4. 原子创建 runtime/runs/<UTC>-48s-<hex>/ 并更新 active-run 指针
   │         ├─ 5. instance_spec.configure(cfg, state)      ← 生成 satellite.json
-  │         └─ 6. deployment.start_workers(controller)     ← 拉起 48 容器 + 90 链路 + 活跃星 worker
+  │         └─ 6. deployment.start_workers(controller)     ← 拉起 48 容器 + 88 链路 + 活跃星 worker
   ├─ [cmd == "run"]
   │    └─ run_workload(ctrl)
   │         ├─ 1. 强校验 topology-trace.jsonl 哈希，立即应用 t=0 初始动态链路快照
@@ -59,14 +59,14 @@ execute(args, cfg)
    - 重新调用模块二 `snapshots(cfg, window_s, step_s)` 写出 `topology-trace.jsonl`（L62–L66），立即校验其摘要与 `plan["trace_sha256"]` 完全一致（L67–L69）——若有人修改了轨道或空间天气参数会当场拦截；
    - 写出 `partition-plan.json`、`resource-map.json`、`scenario.json`、`resolved-config.yaml`，最后对所有冻结文件统一生成 `input-hashes.json` 并创建 `logs/` 目录。
 3. **原子部署切换：`provision(cfg, fresh=False)`（L87–L118）**：
-   - 注意 `cmd == "run"` 传 `fresh=True`，强制每次 `run` 都建立独立的新运行目录 `<UTC>-<N>s-<8位随机hex>`（如 `20261209T105016Z-48s-b2a1e8f4`），绝不覆写历史实验归档；而 `cmd == "up"` 传 `fresh=False`，若旧部署 `input-hashes.json` 字节完全相同且有 `online` 标记，可直接秒级复用已启动容器；
+   - 注意 `cmd == "run"` 传 `fresh=True`，强制每次 `run` 都建立独立的新运行目录 `<UTC>-<N>s-<8位随机hex>`（如 `20261215T092826Z-48s-edb85e62`），绝不覆写历史实验归档；而 `cmd == "up"` 传 `fresh=False`，若旧部署 `input-hashes.json` 字节完全相同且有 `online` 标记，可直接秒级复用已启动容器；
    - 通过写 `.tmp` 后 `replace()` 原子更新 `runtime/active-run` 指针（L111–L113）；最后只有当全部容器与活跃 worker 就绪后才创建 `online` 标记文件（L117）。
 
 ### 3.2 双线程池并发执行：[`run_workload()`](../../satellite-inference-main/satlab/orchestration/experiment.py#L154-L175) & [`replay.py`](../../satellite-inference-main/satlab/simulation/replay.py#L1-L32)
 
 1. **初始快照先行生效（L157–L164）**：
    - `planned_trace(state)` 再次校验 `topology-trace.jsonl` 与 `input-hashes.json` 一致；
-   - 读取首行 `t_s == 0` 快照，通过 `controller.apply(link_state(first), cfg["hold_ms"])` 把第 0 秒的动态空间链路（例如 90 条边中生效的 80 条）真实落入内核；
+   - 读取首行 `t_s == 0` 快照，通过 `controller.apply(link_state(first), cfg["hold_ms"])` 把第 0 秒的动态空间链路（例如 88 条边中生效的 80 条）真实落入内核；
    - 紧接着采样 `origin = time.monotonic_ns()` 并写入 `network-events.jsonl` 的 `workload_origin` 事件——**这标志着 $t = 0$ 正式发令枪响**。
 2. **并发回放线程（`replay.py:replay()` L17–L32）**：
    - 单工作线程 `network` 执行 `replay(controller, trace, hold_ms, origin, skip_initial=True)`；
@@ -82,7 +82,7 @@ execute(args, cfg)
 每 5 秒被回放线程触发一次：
 1. 从 `links.json` 读出上一快照状态 `old`，校验新状态 `active` 全部边合法且延时非负、带宽为正；
 2. 创建 `network-update.pending` 中断检测标记；
-3. 遍历全部 90 条链路调用 `self.set_edge(row, old.get(edge), active.get(edge), force=interrupted)`——**增量优化**：`set_edge()` 首行判定 `if old == new and not force: return`，未发生变化的同轨链路直接跳过（免去无谓的 SDK（Software Development Kit，软件开发工具包）调用与 `tc` 重配）；有变化的链路则通过 OpenSN SDK 下发新参数并轮询内核 `ip link`/`tc qdisc` 验证生效；
+3. 遍历全部 88 条链路调用 `self.set_edge(row, old.get(edge), active.get(edge), force=interrupted)`——**增量优化**：`set_edge()` 首行判定 `if old == new and not force: return`，未发生变化的同轨链路直接跳过（免去无谓的 SDK（Software Development Kit，软件开发工具包）调用与 `tc` 重配）；有变化的链路则通过 OpenSN SDK 下发新参数并轮询内核 `ip link`/`tc qdisc` 验证生效；
 4. 若边集合发生变化且配置了 `hold_ms > 0`，短暂保持模拟路由收敛延迟；
 5. 调用模块四 `install_routes()` 用 12 线程并发刷新 48 个容器转发表；
 6. 原子覆写 `links.json`、删除 `network-update.pending`，并向 `network-events.jsonl` 追加一条 `routes` 事件，同时记录 `planned_ns`、`start_ns`、`links_applied_ns`、`routes_installed_ns` 与完整 `links` 列表（精确量化每轮切换的控制面延迟）。
@@ -107,8 +107,8 @@ execute(args, cfg)
 ## 4. 实际运行效果与真实产物样例
 
 1. **完整 180 秒动态轨迹精准对齐**：
-   - 在全部 7 次 `180 s` 正式 48 星运行中，`network-events.jsonl` 均准确记录了 `1` 条 `workload_origin`、`37` 条 `routes`（对应 `t = 0, 5, ..., 180 s`）以及数百条 `effective: true` 的 `link_parameters` 内核核验记录；
-   - 48 星单次全网路由切换中位耗时 `274–436 ms`，每 5 秒稳定推进，期间正在传输的 8–11 个活跃容器 TCP（Transmission Control Protocol，传输控制协议）长连接零中断。
+   - 在全部 7 次 `6×8, 550 km`（`180 s` 窗口）正式 48 星运行中，`network-events.jsonl` 均准确记录了 `1` 条 `workload_origin`、`37` 条 `routes`（对应 `t = 0, 5, ..., 180 s`）以及数百条 `effective: true` 的 `link_parameters` 内核核验记录；
+   - 48 星单次全网路由切换中位耗时 **`259.9–298.7 ms`**，每 5 秒稳定推进，期间正在传输的 8–11 个活跃容器 TCP（Transmission Control Protocol，传输控制协议）长连接零中断。
 2. **回收速度提升对比**：
    - 修复前（未加批量 `docker kill`）：48 容器回收触发 OpenSN `parallel_num=4` × `12 批 × 10 s = 120 s`，直接报 `TimeoutError: stop containers`；
    - 修复后（提交 `83ed13e`）：全部 13 次 48 星实验回收耗时稳定在 **`12–13 秒`**，零残留容器与零残留虚拟网卡。
