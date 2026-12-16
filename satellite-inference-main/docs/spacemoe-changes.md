@@ -5,6 +5,7 @@
 - **改造前基线提交**：`52f8e72`（仓库级约定与九星异构资源核验基线）
 - **核心实现提交序列**：`730f5f8`、`e0fa1eb`、`0d06477`、`c88d162`、`1c1c102`、`83ed13e`、`ad5fd2e`、`9ab3632`、`bbd91a4`；**48 星 `550 km` 区域轨道对齐提交**：`4b5150d`（由初版 `8×6, H=1200 km, raan_span_deg=360°` 调整为与原论文同高度的 `6×8, H=550 km, i=87.0°, raan_span_deg=90°` 并补充全周期零地球遮挡校验）
 - **关联实验详细记录与分析**：[SpaceMoE 实验记录与深度分析](spacemoe-test-record.md)
+- **后续演进（连续多拆分层、并发刷新与路线 4 全层拆分）**：[实验总览（精简版）](spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](spacemoe-multilayer-route4-test-record.md)
 - **关联原理与方案调研目录**：仓库上层 [`local/spacemoe/`](../../local/spacemoe/README.md)
 
 ---

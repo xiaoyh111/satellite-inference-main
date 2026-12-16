@@ -84,8 +84,18 @@ moe:
 
 - 激活概率文件由 [`tools/profile_moe_activations.py`](../tools/profile_moe_activations.py) 在真实提示上统计生成；Top-K 路由下各专家的边缘激活概率之和为 K。
 - 星座总数大于 `len(layers) + 专家数` 时，其余卫星自动成为 `relay` 中继星。中继星不挂载 GPU（Graphics Processing Unit，图形处理器）、不启动推理进程、不占 VRAM（Video Random Access Memory，显存），只做内核转发；其 CPU 与主存由 `host.yaml` 的 `relay_limits` 指定（示例为 `200M` CPU、`128M` 主存、`cpuset: unpinned`）。
-- `trace_window_s` 结束后回放保持最后一个快照。若冷启动使请求晚于窗口才解码，规划所依据的拓扑就与解码时的实际拓扑不一致，因此 48 星示例把窗口设为 180 秒。
+- `trace_window_s` 结束后默认回放保持最后一个快照；当多数据集评测时长超过单个规划窗口时，可开启 `trace_loop: true` 按窗口长度循环取模重放动态轨迹。
 
-完整用例见 [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/)。
+### 连续多拆分层、可切换并发刷新与路线 4 共享单 GPU 代理
+
+在单拆分层基础上，平台进一步支持连续多拆分层（含全层闭环拆分）、角色化内存配额、可切换动态网络刷新及路线 4 共享单 GPU 代理模式，详见 [多拆分层与路线 4 改造说明](spacemoe-multilayer-route4-changes.md) 与 [实验总览（精简版）](spacemoe-multilayer-route4-summary.md)：
+
+- **多拆分层与全层拆分（`moe.layers` / `layers: auto`）**：`moe.layers` 支持传入连续层号列表（如 `[8, 9]`）或 `"all"`（拆分全部解码层，无未拆分普通流水线段，可配合 `layers: auto`），同时保持对旧标量字段 `moe.layer` 100% 向下兼容；相邻拆分层之间自动分配链式 `gateway_join` 角色。
+- **角色化配额与工作环境变量（`role_limits` / `proxy_limits` / `worker_env`）**：在 `host.yaml` 中可通过 `role_limits` 为 `pipeline`/`gateway`/`gateway_join`/`join`/`expert` 分别设定精细的 `memory_byte` 与 `nano_cpu` 配额（优先级高于 `container_limits`、低于逐星 `node_limits`）；通过 `worker_env` 向推理工作进程注入统一环境变量（如 `CUBLAS_WORKSPACE_CONFIG=:16:8`、`PYTORCH_ALLOC_CONF`）。
+- **循环回放与顺序评测控制（`trace_loop` / `workload_pacing` / `submit_timeout_s`）**：`trace_loop: true` 启用周期取模循环动态拓扑回放；`workload_pacing: sequential` 令请求按顺序逐条提交以消除排队干扰；`submit_timeout_s` 控制单请求控制面超时（默认 `480` 秒）。
+- **可切换动态网络刷新模式（`network_apply_mode`）**：在 `network.yaml` 或命令行 `--network-apply-mode {serial,concurrent}` 中选择动态拓扑刷新实现。默认为 `serial`（兼容历史基线）；设为 `concurrent` 时采用异步批量链路更新 + 宿主机 `nsenter` 单次校验与并发 `ip -batch -` 内核转发表安装，可将 48–140 星单次动态刷新耗时提速 `8×`–`12×`。
+- **路线 4 共享单 GPU 代理执行模式（`execution_mode: shared_gpu_proxy`）**：在 `host.yaml` 中启用后，宿主机常驻单进程共享 GPU 推理服务（按卫星编号逻辑隔离权重子模块与 KV（Key-Value，键值）缓存，多线程并发流，**只算不转发**），卫星容器不挂载 `/dev/dxg` 且仅运行纯 Python 标准库网络与 UDS（Unix Domain Socket，Unix 域套接字）IPC（Inter-Process Communication，进程间通信）代理（通过 `proxy_limits` 限额，实测单容器内存 `< 30 MiB`）。完整 120/140 星全层拆分示例见 [`examples/local-rtx4060-spacemoe-fullsplit/`](../examples/local-rtx4060-spacemoe-fullsplit/)。
+
+完整用例见 [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/) 与 [`examples/local-rtx4060-spacemoe-fullsplit/`](../examples/local-rtx4060-spacemoe-fullsplit/)。
 
 `configs/templates/` 为需要填写的模板。复制到新场景时调整 `extends` 路径并提供请求文件。可从 `examples/` 的完整用例开始替换参数。

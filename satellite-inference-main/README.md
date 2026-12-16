@@ -103,6 +103,14 @@ PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.
 
 模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md)、[SpaceMoE 改造说明](docs/spacemoe-changes.md) 和 [SpaceMoE 实验记录与深度分析](docs/spacemoe-test-record.md)。
 
+### 连续两层拆分、并发刷新与路线 4 全层拆分（48 星 / 120 星 / 140 星）
+
+在 48 星单拆分层基线上，平台进一步支持连续多拆分层（链式 `gateway_join` 角色）、论文 8 个标准基准数据集防泄漏评测、`network_apply_mode: serial | concurrent` 可切换并发刷新加速，以及路线 4 共享单 GPU 代理模式（`execution_mode: shared_gpu_proxy`，宿主机单进程共享 GPU 只算不转发 + 卫星容器纯 Python 标准库代理）下的 120/140 星全层闭环拆分：
+
+- **48 星连续两层拆分**：`examples/local-rtx4060-spacemoe-48sat/experiment-2layer-tinymixtral.yaml`（L8–L9，12 活跃 + 36 中继）与 `experiment-2layer-tinymoe-8e.yaml`（L5–L6，20 活跃 + 28 中继）；
+- **120/140 星路线 4 全层闭环拆分**：[`examples/local-rtx4060-spacemoe-fullsplit/`](examples/local-rtx4060-spacemoe-fullsplit/README.md)（`5×24=120` 星 `TinyMixtral` 全 12 层与 `7×20=140` 星 `TinyMoE` 全 10 层，$y_\Delta = 2$，零地球遮挡）。
+- **文档导航**：[实验总览（精简版）](docs/spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](docs/spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](docs/spacemoe-multilayer-route4-test-record.md)。
+
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 
 ```bash
