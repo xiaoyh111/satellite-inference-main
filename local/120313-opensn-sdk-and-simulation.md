@@ -1,12 +1,14 @@
 # SDK 是什么？——从通识，到 OpenSN，到本项目的卫星仿真
 
+**文档生成日期**：2026-12-03 13时 ｜ **最后一次修改日期**：2026-12-03 13时
+
 > 这份文档分三部分：
 > **第一部分（§0–§8）脱离本项目**，只讲 SDK 这个东西本身：它是什么、解决什么问题、里面装了什么、有哪两种截然不同的形态、和 API/库/框架怎么区分、什么时候该用它、什么时候该绕开它。
 > **第二部分（§9–§12）**用第一部分的框架去定位 `third_party/opensn/TopoConfigurators/`，说清它和 OpenSN 的关系。
 > **第三部分（§13–§15）**回到「这个项目怎么仿真卫星」，以及「导师那句话该怎么读」。
 >
 > 路径约定：以本文件所在目录 `local/` 为起点，项目本体写作 `../satellite-inference-main/...`。
-> 相关阅读：[orbit-topology.md](orbit-topology.md)（轨道→拓扑的完整推导）、[repository-analysis.md](repository-analysis.md)（仓库全貌）。
+> 相关阅读：[120118-orbit-topology.md](120118-orbit-topology.md)（轨道→拓扑的完整推导）、[113021-repository-analysis.md](113021-repository-analysis.md)（仓库全貌）。
 
 ---
 
@@ -277,7 +279,7 @@ OpenSN
 └──────────────────────────────────────────────────────────────┘
 ```
 
-宿主机 = 一个 OpenSN **Node**；每颗卫星 = 一个 **Instance**；每条星间链路 = 一个 **vlink**（veth pair + bridge）。这些术语在 `docs/opensn-integration.md:3` 有说明。
+宿主机 = 一个 OpenSN **Node**；每颗卫星 = 一个 **Instance**；每条星间链路 = 一个 **vlink**（veth pair + bridge）。这些术语在 `docs/113010-opensn-integration.md:3` 有说明。
 
 ---
 
@@ -684,8 +686,8 @@ grep link_parameters "$run_dir/network-events.jsonl" | head -3
 | 本项目回放 | `../satellite-inference-main/satlab/simulation/replay.py` |
 | 本项目 SDK 调用点 | `../satellite-inference-main/satlab/simulation/opensn_controller.py:46-107` |
 | 本项目路由 | `../satellite-inference-main/satlab/simulation/routing_policy.py` |
-| 官方对 SDK 的说明 | `../satellite-inference-main/docs/opensn-integration.md` |
-| 轨道→拓扑的完整推导 | [orbit-topology.md](orbit-topology.md) |
+| 官方对 SDK 的说明 | `../satellite-inference-main/docs/113010-opensn-integration.md` |
+| 轨道→拓扑的完整推导 | [120118-orbit-topology.md](120118-orbit-topology.md) |
 
 ## 参考
 

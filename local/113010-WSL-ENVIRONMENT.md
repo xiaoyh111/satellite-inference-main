@@ -1,5 +1,7 @@
 # satellite-inference 本机运行环境（已配置完成）
 
+**文档生成日期**：2026-11-30 10时 ｜ **最后一次修改日期**：2026-12-03 13时
+
 本机为 Windows 11 + RTX 5060。项目要求的运行环境（WSL2 / Ubuntu / systemd / Docker / GPU 直通 / 控制器与 worker 虚拟环境 / OpenSN / 模型权重）已经全部装好，并跑通了 `plan → run → verify` 全流程。
 
 ## 1. 环境放在哪里
@@ -22,7 +24,7 @@ WSL 发行版名：`Ubuntu-26.04`，默认用户 `satlab`（免密 sudo，已加
 仓库里只有两类内容：
 
 - `satellite-inference-main/`：项目源码、配置、文档与 OpenSN 第三方源码（实验运行的对象）
-- `local/`：与项目代码和实验结果无关的本机文档——本说明与 `learning-path.md` 等；`satlab.ps1` 已移到 `satellite-inference-main/scripts/`
+- `local/`：与项目代码和实验结果无关的本机文档——本说明与 `113011-learning-path.md` 等；`satlab.ps1` 已移到 `satellite-inference-main/scripts/`
 
 模型、Python 环境和 `runtime/runs` 运行记录只存在于 WSL，不进仓库。
 

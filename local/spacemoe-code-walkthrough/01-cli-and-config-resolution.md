@@ -1,5 +1,7 @@
 # 模块一：命令行入口、实验配置加载与全局参数解析
 
+**文档生成日期**：2026-12-14 19时 ｜ **最后一次修改日期**：2026-12-15 18时
+
 ## 1. 模块定位与执行时机
 
 本模块是每一次 SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）实验的**第一道入口**。无论用户在 Windows PowerShell 侧运行 `.\satellite-inference-main\scripts\satlab.ps1 spacemoe-run`，还是在 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）终端直接执行 `./satctl plan` / `sudo ./satctl run`，代码都严格按以下链路启动：

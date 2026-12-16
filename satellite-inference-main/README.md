@@ -10,7 +10,7 @@
 
 ### 获取代码和模型
 
-克隆私有工程后，在工程根目录执行下面的**一行模型下载命令**。命令使用复现环境所需的 uv，从 Hugging Face 镜像获取 Qwen 官方固定版本的权重、分词器、配置和许可证。七星示例直接读取 `models/Qwen3-0.6B/`。[uv 安装与宿主准备](docs/reproduction.md#1-准备宿主机) · [Qwen 官方模型版本](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca)
+克隆私有工程后，在工程根目录执行下面的**一行模型下载命令**。命令使用复现环境所需的 uv，从 Hugging Face 镜像获取 Qwen 官方固定版本的权重、分词器、配置和许可证。七星示例直接读取 `models/Qwen3-0.6B/`。[uv 安装与宿主准备](docs/113010-reproduction.md#1-准备宿主机) · [Qwen 官方模型版本](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca)
 
 ```bash
 git clone https://github.com/Hongjw393/satellite-inference.git
@@ -21,7 +21,7 @@ cd satellite-inference
 HF_ENDPOINT=https://hf-mirror.com HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 uv tool run --python 3.12 --from huggingface-hub==1.33.0 hf download Qwen/Qwen3-0.6B --revision c1899de289a04d12100db370d81485cdf75e47ca --local-dir models/Qwen3-0.6B
 ```
 
-下载后可执行 `sha256sum -c examples/local-rtx4060-qwen3-7sat/checkpoint.sha256`，核对权重及推理需要的配置和分词文件。本地模型目录已加入 Git 忽略规则。已有旧版克隆的用户如需复用权重，可在更新代码前把模型目录复制到工程外，更新后放回原位置并执行校验。[从零复现步骤](docs/reproduction.md)
+下载后可执行 `sha256sum -c examples/local-rtx4060-qwen3-7sat/checkpoint.sha256`，核对权重及推理需要的配置和分词文件。本地模型目录已加入 Git 忽略规则。已有旧版克隆的用户如需复用权重，可在更新代码前把模型目录复制到工程外，更新后放回原位置并执行校验。[从零复现步骤](docs/113010-reproduction.md)
 
 ### 在已配置的 WSL 主机上运行端到端测试
 
@@ -62,11 +62,11 @@ bash deploy/wsl/setup.sh
 bash deploy/opensn/install.sh
 ```
 
-第一条命令安装隔离的控制器与 worker 环境，并实际执行 GPU 运算、打开模型权重和加载分词器。第二条命令从随工程固定的 OpenSN 源码构建宿主服务。七星示例的权重和 worker 路径随检出目录解析。原生 Linux 可使用含 CUDA、PyTorch 的基础镜像构建 worker 镜像，在主机配置中设置 `reuse_wsl_runtime: false`、镜像名及镜像内的 Python 路径。[新主机复现步骤与实测版本](docs/reproduction.md) · [Worker Dockerfile](deploy/worker/Dockerfile) · [OpenSN 接入](docs/opensn-integration.md)
+第一条命令安装隔离的控制器与 worker 环境，并实际执行 GPU 运算、打开模型权重和加载分词器。第二条命令从随工程固定的 OpenSN 源码构建宿主服务。七星示例的权重和 worker 路径随检出目录解析。原生 Linux 可使用含 CUDA、PyTorch 的基础镜像构建 worker 镜像，在主机配置中设置 `reuse_wsl_runtime: false`、镜像名及镜像内的 Python 路径。[新主机复现步骤与实测版本](docs/113010-reproduction.md) · [Worker Dockerfile](deploy/worker/Dockerfile) · [OpenSN 接入](docs/113010-opensn-integration.md)
 
 ## 配置实验
 
-一个实验由 `experiment.yaml` 引用各组件文件。`extends` 继承公共配置，相对路径从声明它的文件所在目录解析。需要新场景时，可在 `examples/` 下复制七星目录并修改对应组件，或填写通用模板。[配置模板](configs/templates/) · [配置字段与轨道输入格式](docs/configuration.md) · [卫星资源分配分析](docs/satellite-resource-allocation.md)
+一个实验由 `experiment.yaml` 引用各组件文件。`extends` 继承公共配置，相对路径从声明它的文件所在目录解析。需要新场景时，可在 `examples/` 下复制七星目录并修改对应组件，或填写通用模板。[配置模板](configs/templates/) · [配置字段与轨道输入格式](docs/113010-configuration.md) · [卫星资源分配分析](docs/120318-satellite-resource-allocation.md)
 
 | 要改变的实验条件 | 文件 | 关键字段与行为 |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ run_dir="runtime/runs/$(cat runtime/active-run)"
 ./satctl verify "$run_dir"
 ```
 
-T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [MoE 专家并行设计](docs/moe-expert-parallel-design.md)；逐文件改动见 [MoE 专家并行改造说明](docs/moe-expert-parallel-changes.md)；本轮测试结果见 [MoE 专家并行测试记录](docs/moe-expert-parallel-test-record.md)。
+T2-12 使用 `experiment-dynamic.yaml` 和 `requests-switch.jsonl`（含一条 95 秒到达的长请求）。详细拓扑、配置和限制见 [MoE 专家并行设计](docs/120315-moe-expert-parallel-design.md)；逐文件改动见 [MoE 专家并行改造说明](docs/120313-moe-expert-parallel-changes.md)；本轮测试结果见 [MoE 专家并行测试记录](docs/120316-moe-expert-parallel-test-record.md)。
 
 ### SpaceMoE 大规模星座放置（48 星真实容器与 1056 星离线评估）
 
@@ -101,7 +101,7 @@ sudo bash scripts/spacemoe_matrix.sh "$cfg"
 PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.py --sweep all
 ```
 
-模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md)、[SpaceMoE 改造说明](docs/spacemoe-changes.md) 和 [SpaceMoE 实验记录与深度分析](docs/spacemoe-test-record.md)。
+模型下载、算法细节、48 星真实容器实测数据与 1056 星参数扫描结果见 [48 星示例说明](examples/local-rtx4060-spacemoe-48sat/README.md)、[SpaceMoE 改造说明](docs/121011-spacemoe-changes.md) 和 [SpaceMoE 实验记录与深度分析](docs/121011-spacemoe-test-record.md)。
 
 ### 连续两层拆分、并发刷新与路线 4 全层拆分（48 星 / 120 星 / 140 星）
 
@@ -109,7 +109,7 @@ PYTHONPATH=. runtime/worker/python/bin/python tools/eval_spacemoe_constellation.
 
 - **48 星连续两层拆分**：`examples/local-rtx4060-spacemoe-48sat/experiment-2layer-tinymixtral.yaml`（L8–L9，12 活跃 + 36 中继）与 `experiment-2layer-tinymoe-8e.yaml`（L5–L6，20 活跃 + 28 中继）；
 - **120/140 星路线 4 全层闭环拆分**：[`examples/local-rtx4060-spacemoe-fullsplit/`](examples/local-rtx4060-spacemoe-fullsplit/README.md)（`5×24=120` 星 `TinyMixtral` 全 12 层与 `7×20=140` 星 `TinyMoE` 全 10 层，$y_\Delta = 2$，零地球遮挡）。
-- **文档导航**：[实验总览（精简版）](docs/spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](docs/spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](docs/spacemoe-multilayer-route4-test-record.md)。
+- **文档导航**：[实验总览（精简版）](docs/121621-spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](docs/121621-spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](docs/121621-spacemoe-multilayer-route4-test-record.md)。
 
 例如，沿用七星示例的模型和 GPU，对八颗卫星做离线规划，或在同一七星场景比较两种切分方案。
 
@@ -120,7 +120,7 @@ cfg=examples/local-rtx4060-qwen3-7sat/experiment.yaml
 ./satctl plan --config "$cfg" --strategy orbit_aware
 ```
 
-`evaluate` 给当前层分配和节点顺序计分。`orbit_aware` 根据预测拓扑、节点耗时和显存约束搜索连续层区间及承载卫星。计划中的时间为估算值，端到端实测指标由 `run` 产生。[切分算法、代价模型与对照实验](docs/partitioning.md)
+`evaluate` 给当前层分配和节点顺序计分。`orbit_aware` 根据预测拓扑、节点耗时和显存约束搜索连续层区间及承载卫星。计划中的时间为估算值，端到端实测指标由 `run` 产生。[切分算法、代价模型与对照实验](docs/113010-partitioning.md)
 
 ## 交互式运行
 
@@ -174,7 +174,7 @@ runtime/runs/             按运行编号归档的输入、日志与结果
 runtime/legacy/layout-v1/ 迁移前的代码与六星记录
 ```
 
-开发新切分算法时，从 `satlab/planning/strategies/` 接入 `planner.py`，输出流水段顺序、层区间和卫星编号。新增模型架构时，在 `satlab/models/adapters/` 实现阶段执行，并在 `satlab/models/registry.py` 注册。OpenSN 接入集中在 `satlab/simulation/opensn_controller.py`。宿主机对应 OpenSN Node，卫星容器对应 Instance。控制器通过生命周期 API 建网和启停实例，通过官方 Python SDK 更新链路，通过内核状态核对更新结果。[系统架构与数据流](docs/architecture.md) · [OpenSN 集成边界](docs/opensn-integration.md) · [OpenSN 上游许可证](third_party/opensn/LICENSE)
+开发新切分算法时，从 `satlab/planning/strategies/` 接入 `planner.py`，输出流水段顺序、层区间和卫星编号。新增模型架构时，在 `satlab/models/adapters/` 实现阶段执行，并在 `satlab/models/registry.py` 注册。OpenSN 接入集中在 `satlab/simulation/opensn_controller.py`。宿主机对应 OpenSN Node，卫星容器对应 Instance。控制器通过生命周期 API 建网和启停实例，通过官方 Python SDK 更新链路，通过内核状态核对更新结果。[系统架构与数据流](docs/113010-architecture.md) · [OpenSN 集成边界](docs/113010-opensn-integration.md) · [OpenSN 上游许可证](third_party/opensn/LICENSE)
 
 ## 故障排查
 

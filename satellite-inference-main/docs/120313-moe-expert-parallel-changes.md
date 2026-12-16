@@ -334,11 +334,11 @@ satellite-inference-main/examples/local-rtx4060-moe-9sat-ep/
 
 文档：
 
-- `docs/moe-expert-parallel-design.md`：设计、拓扑、运行、限制；
+- `docs/120315-moe-expert-parallel-design.md`：设计、拓扑、运行、限制；
 - `README.md`：增加 MoE 九星入口；
-- `docs/configuration.md`：增加 `moe` 配置说明；
-- `docs/partitioning.md`：说明 MoE 只适用 `manual/balanced`；
-- `docs/reproduction.md`：增加 Huihui-MoE 模型下载命令。
+- `docs/113010-configuration.md`：增加 `moe` 配置说明；
+- `docs/113010-partitioning.md`：说明 MoE 只适用 `manual/balanced`；
+- `docs/113010-reproduction.md`：增加 Huihui-MoE 模型下载命令。
 
 测试/工具（不再放 `local/`）：
 
@@ -385,10 +385,10 @@ satellite-inference-main/scripts/satlab.ps1
 | 文件 | 变更 |
 | --- | --- |
 | `examples/local-rtx4060-moe-9sat-ep/*` | 新增 T1-12/T2-12 示例、请求、拓扑、校验和 |
-| `docs/moe-expert-parallel-design.md` | 新增设计/运行/实测文档 |
-| `docs/configuration.md` | 增加 `moe` 字段说明 |
-| `docs/partitioning.md` | 说明专家粒度不适用高级规划 |
-| `docs/reproduction.md` | 增加 Huihui-MoE 下载 |
+| `docs/120315-moe-expert-parallel-design.md` | 新增设计/运行/实测文档 |
+| `docs/113010-configuration.md` | 增加 `moe` 字段说明 |
+| `docs/113010-partitioning.md` | 说明专家粒度不适用高级规划 |
+| `docs/113010-reproduction.md` | 增加 Huihui-MoE 下载 |
 | `README.md` | 增加九星 MoE 入口 |
 
 ### 4.3 测试、工具、脚本
@@ -407,7 +407,7 @@ satellite-inference-main/scripts/satlab.ps1
 
 ## 5. 实验与验证
 
-> 最新一轮重跑数据见 [MoE 专家并行测试记录](moe-expert-parallel-test-record.md)；本节保留改造完成时的首轮数据。
+> 最新一轮重跑数据见 [MoE 专家并行测试记录](120316-moe-expert-parallel-test-record.md)；本节保留改造完成时的首轮数据。
 
 ### 5.1 L14 数值等价
 
@@ -565,8 +565,8 @@ PYTHONPATH=. runtime/worker/python/bin/python tools/analyze_moe_run.py runtime/r
 
 ## 9. 相关文档
 
-- [MoE 专家并行设计](moe-expert-parallel-design.md)
-- [MoE 专家并行测试记录](moe-expert-parallel-test-record.md)
+- [MoE 专家并行设计](120315-moe-expert-parallel-design.md)
+- [MoE 专家并行测试记录](120316-moe-expert-parallel-test-record.md)
 - [九星示例 README](../examples/local-rtx4060-moe-9sat-ep/README.md)
 - [手动校验脚本说明](../tests/moe/README.md)
-- [MoE 规划演进记录](../../local/moe-expert-parallel-plan.md)
+- [MoE 规划演进记录](../../local/120221-moe-expert-parallel-plan.md)

@@ -1,5 +1,7 @@
 # 02 — 现有项目代码逐模块对照与差异分析
 
+**文档生成日期**：2026-12-08 21时 ｜ **最后一次修改日期**：2026-12-08 21时
+
 本文逐模块对比 SpaceMoE 论文需求与当前仓库 `satellite-inference-main` 的代码实现，明确哪些机制已经具备、哪些存在语义差异、哪些需要新增扩展，以及本机硬件环境对运行规模的约束。
 
 ---
@@ -55,14 +57,14 @@ $$\bar{T}_{\ell, s}^{\text{rou}} = \text{costs}[\phi_\ell, s]_{\text{decode}} + 
 
 - 论文实验使用 LLaMA-MoE-3.5B（32 层、8 专家/层、Top-2，FP16 权重约 13.4 GB）。
 - 当前项目使用 `huihui-ai/Huihui-MoE-1B-A0.6B-SFT`（基于 `Qwen3MoeForCausalLM` 的 SFT（Supervised Fine-Tuning，监督微调）检查点，28 层、3 专家/层、Top-1，BF16 权重约 2.25 GB）。
-- 更重要的是，在项目此前的九星 T2-12 实测（见 [`moe-expert-parallel-changes.md`](../../satellite-inference-main/docs/moe-expert-parallel-changes.md) 第 5.4 节）中已经观测到：**真实输入请求在 L14 上的三个专家激活次数为 `85 : 51 : 34`（对应经验激活概率 $P_0 = 0.50, P_1 = 0.30, P_2 = 0.20$），呈现显著异构性**！
+- 更重要的是，在项目此前的九星 T2-12 实测（见 [`120313-moe-expert-parallel-changes.md`](../../satellite-inference-main/docs/120313-moe-expert-parallel-changes.md) 第 5.4 节）中已经观测到：**真实输入请求在 L14 上的三个专家激活次数为 `85 : 51 : 34`（对应经验激活概率 $P_0 = 0.50, P_1 = 0.30, P_2 = 0.20$），呈现显著异构性**！
 - 此前九星配置 `moe.experts: [4, 5, 6]` 是按卫星 ID（Identifier，标识符）硬编码顺序绑定 `expert 0 → S4, expert 1 → S5, expert 2 → S6`，完全没有考虑各候选卫星在动态断链（T2-12 中 S5 经断链绕行达 4 跳 8.13 ms）或异构资源（`experiment-hetero.yaml` 中 `5-7` 固定延时 8 ms、`6-7` 叠加延时 6 ms，且 S5/S6 CPU（Central Processing Unit，中央处理器）配额仅 `500M`）下的期望路径时延差异！一旦接入 SpaceMoE 的定理 1 排序放置，就能在真实容器推理中把高频专家（50% 激活）自动放入低时延高算力卫星、把低频专家（20% 激活）放到慢路径卫星上，直接产出可实测对比的 TTFT（Time To First Token，首 token 延迟）、TPOT（Time Per Output Token，单 token 生成时延）与 `moe_combine.wait_ms` 收益。
 
 ---
 
 ## 3. 本机硬件边界与运行规模核算
 
-根据 [`satellite-resource-heterogeneity-changes.md`](../../satellite-inference-main/docs/satellite-resource-heterogeneity-changes.md) 实测记录，本机 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2 运行环境的物理上限为：
+根据 [`120820-satellite-resource-heterogeneity-changes.md`](../../satellite-inference-main/docs/120820-satellite-resource-heterogeneity-changes.md) 实测记录，本机 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2 运行环境的物理上限为：
 
 - **CPU 与主存**：AMD Ryzen 5 9600X（12 逻辑核），WSL 可用主存约 **15 GiB RAM（Random Access Memory，随机存取存储器）**；
 - **GPU（Graphics Processing Unit，图形处理器）与显存**：单张 NVIDIA GeForce RTX 5060，**8 GB VRAM（Video Random Access Memory，显存）**（宿主机桌面已占约 1.5–1.6 GB，WSL 内多容器共享可用约 6.4–6.6 GB），不支持硬件级拆分，所有容器通过 `gpu_mode: shared` 共享同一张物理卡；

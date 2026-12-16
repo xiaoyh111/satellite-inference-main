@@ -1,5 +1,7 @@
 # 06 — 纯 Python 卫星拓扑生成与 STK（Systems Tool Kit，系统工具包）导出拓扑对比及对接方案
 
+**文档生成日期**：2026-12-09 17时 ｜ **最后一次修改日期**：2026-12-09 17时
+
 本文专门说明当前项目 `satellite-inference-main` 中卫星网络拓扑的真实生成与执行机制，系统对比**“纯 Python 解析拓扑生成”**与**“使用 STK（航天工业标准仿真分析软件）进行网络仿真并导出拓扑”**在物理保真度、系统分工和实验效率上的核心区别，并给出在当前项目中零核心代码改动直接导入 STK 拓扑的标准对接方案。
 
 ---
@@ -33,7 +35,7 @@
 
 ## 3. 当前项目原生对接 STK 导出拓扑的两条标准路径
 
-查看 [`satlab/simulation/trace.py`](../../satellite-inference-main/satlab/simulation/trace.py)（第 10–58 行）与 [`docs/partitioning.md`](../../satellite-inference-main/docs/partitioning.md)（第 11–33 行），当前项目在架构设计时**已经原生内置了 `orbit_source` 外部轨迹接口**，支持两种对接 STK 导出 CSV（Comma-Separated Values，逗号分隔值）报表的方式：
+查看 [`satlab/simulation/trace.py`](../../satellite-inference-main/satlab/simulation/trace.py)（第 10–58 行）与 [`docs/113010-partitioning.md`](../../satellite-inference-main/docs/113010-partitioning.md)（第 11–33 行），当前项目在架构设计时**已经原生内置了 `orbit_source` 外部轨迹接口**，支持两种对接 STK 导出 CSV（Comma-Separated Values，逗号分隔值）报表的方式：
 
 ### 3.1 方式 A：导入 STK 高精度星历位置（`orbit_source.kind: "positions"`）
 

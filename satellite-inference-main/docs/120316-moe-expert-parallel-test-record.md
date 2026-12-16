@@ -224,7 +224,7 @@ T2 的 128-token 长请求也逐 token 一致。
 
 ## 8. 相关文档
 
-- [MoE 专家并行设计](moe-expert-parallel-design.md)
-- [MoE 专家并行改造说明](moe-expert-parallel-changes.md)
+- [MoE 专家并行设计](120315-moe-expert-parallel-design.md)
+- [MoE 专家并行改造说明](120313-moe-expert-parallel-changes.md)
 - [手动校验脚本说明](../tests/moe/README.md)
 - [九星示例 README](../examples/local-rtx4060-moe-9sat-ep/README.md)

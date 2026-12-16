@@ -1,7 +1,9 @@
 # satellite-inference 仓库构成与运作机制分析
 
+**文档生成日期**：2026-11-30 21时 ｜ **最后一次修改日期**：2026-12-03 13时
+
 > 本文面向第一次上手本项目的同学，目标是「看懂这个仓库是怎么组织的、它运行时到底在做什么」。
-> 不追求逐行解释代码，而是建立一张可随时对照代码的地图。配套的**学习清单**见 [learning-path.md](learning-path.md)，**本机运行环境**见 [WSL-ENVIRONMENT.md](WSL-ENVIRONMENT.md)。
+> 不追求逐行解释代码，而是建立一张可随时对照代码的地图。配套的**学习清单**见 [113011-learning-path.md](113011-learning-path.md)，**本机运行环境**见 [113010-WSL-ENVIRONMENT.md](113010-WSL-ENVIRONMENT.md)。
 > 文中所有相对路径均以本文件所在目录 `local/` 为起点，项目本体一律以 `../satellite-inference-main/...` 表示。
 
 ---
@@ -29,7 +31,7 @@ E:\Git\projects\satellite-inference-main\
 ```
 
 - **`satellite-inference-main/`** 是与上游（`github.com/Hongjw393/satellite-inference`）保持一致的**项目本体**，实验运行的对象就是它。
-- **`local/`** 是**只属于本机、不属于上游**的文档目录：本分析文档、`learning-path.md`（学习清单）、`WSL-ENVIRONMENT.md`（环境说明）。测试、分析工具和 Windows 便捷脚本已移到 `satellite-inference-main/tests/`、`tools/` 和 `scripts/`。
+- **`local/`** 是**只属于本机、不属于上游**的文档目录：本分析文档、`113011-learning-path.md`（学习清单）、`113010-WSL-ENVIRONMENT.md`（环境说明）。测试、分析工具和 Windows 便捷脚本已移到 `satellite-inference-main/tests/`、`tools/` 和 `scripts/`。
 - 外层 `.gitattributes` 统一了行尾（源码 `LF`、`.ps1` 用 `CRLF`），`.gitignore` 排除了 `runtime/`、`models/`、`__pycache__/` 等运行时产物。项目本体内部还有一份更细的 `.gitignore`（同样排除 `runtime/` 与模型权重）。
 
 > 理解这一分层很重要：**改项目本身 → 改 `satellite-inference-main/`；记文档/笔记 → 放 `local/`；测试、工具和可执行脚本 → 放 `satellite-inference-main/tests/`、`tools/`、`scripts/`。** 模型权重、Python 环境、运行记录只存在于 WSL 内，不进仓库。
@@ -276,7 +278,7 @@ satellite-inference-main/
 | **Go + etcd** | 构建 NodeDaemon 及其状态存储 | Go 1.26.8、etcd 3.5.16 |
 | **sgp4 / huggingface-hub / etcd3 / grpcio** | 控制器环境依赖（`deploy/wsl/controller-py312.txt`） | 版本锁定 |
 
-OpenSN 的接入细节见 [`../satellite-inference-main/docs/opensn-integration.md`](../satellite-inference-main/docs/opensn-integration.md)：宿主机 = 一个 OpenSN Node，每个卫星容器 = 一个 Instance；平台通过生命周期 API 建网/启停实例、通过 Python SDK 更新链路、通过内核状态核对结果。
+OpenSN 的接入细节见 [`../satellite-inference-main/docs/113010-opensn-integration.md`](../satellite-inference-main/docs/113010-opensn-integration.md)：宿主机 = 一个 OpenSN Node，每个卫星容器 = 一个 Instance；平台通过生命周期 API 建网/启停实例、通过 Python SDK 更新链路、通过内核状态核对结果。
 
 ---
 
@@ -304,7 +306,7 @@ satctl run --config <experiment.yaml>
 
 ## 9. 上手建议（衔接学习清单）
 
-本机环境已装好、全流程已跑通（见 [WSL-ENVIRONMENT.md](WSL-ENVIRONMENT.md)）。建议按这个顺序把「概念地图」落成「肌肉记忆」：
+本机环境已装好、全流程已跑通（见 [113010-WSL-ENVIRONMENT.md](113010-WSL-ENVIRONMENT.md)）。建议按这个顺序把「概念地图」落成「肌肉记忆」：
 
 1. **跑一遍建立体感**：`.\satellite-inference-main\scripts\satlab.ps1 plan`（看 28 层怎么分给 7 星）→ `.\satellite-inference-main\scripts\satlab.ps1 demo`（up → 两次 generate → down，对比冷/热 TTFT）。
 2. **按数据流读代码**（与本文第 5 节一一对应）：
@@ -312,7 +314,7 @@ satctl run --config <experiment.yaml>
 3. **三个小实验**：改卫星数（`plan --satellites 5`）、改请求并发、`cut/restore` 断链对比延迟。
 4. **读一次运行结果**：`runtime/runs/<run-id>/` 下的 `metrics.json / responses.jsonl / network-events.jsonl / inference-events.jsonl / partition-plan.json`。
 
-完整的知识清单（计算机系统 / asyncio / LLM 推理 / 分布式 / 网络 / Docker / 轨道 / OpenSN）见 [learning-path.md](learning-path.md)，其中明确标注了「可以先不学的」（Go 源码、CUDA kernel、SGP4 推导等先当黑盒）。
+完整的知识清单（计算机系统 / asyncio / LLM 推理 / 分布式 / 网络 / Docker / 轨道 / OpenSN）见 [113011-learning-path.md](113011-learning-path.md)，其中明确标注了「可以先不学的」（Go 源码、CUDA kernel、SGP4 推导等先当黑盒）。
 
 ---
 

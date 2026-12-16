@@ -6,8 +6,8 @@
 
 - **改造前基线提交**：`52f8e72`（仓库级约定与九星异构资源核验基线）
 - **核心实现提交序列**：`730f5f8`、`e0fa1eb`、`0d06477`、`c88d162`、`1c1c102`、`83ed13e`、`ad5fd2e`、`9ab3632`、`bbd91a4`；**48 星 `550 km` 区域轨道对齐提交**：`4b5150d`（由初版 `8×6, H=1200 km, raan_span_deg=360°` 调整为与原论文同高度的 `6×8, H=550 km, i=87.0°, raan_span_deg=90°` 并补充全周期零地球遮挡校验）
-- **关联实验详细记录与分析**：[SpaceMoE 实验记录与深度分析](spacemoe-test-record.md)
-- **后续演进（连续多拆分层、并发刷新与路线 4 全层拆分）**：[实验总览（精简版）](spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](spacemoe-multilayer-route4-test-record.md)
+- **关联实验详细记录与分析**：[SpaceMoE 实验记录与深度分析](121011-spacemoe-test-record.md)
+- **后续演进（连续多拆分层、并发刷新与路线 4 全层拆分）**：[实验总览（精简版）](121621-spacemoe-multilayer-route4-summary.md) · [多拆分层与路线 4 改造说明](121621-spacemoe-multilayer-route4-changes.md) · [多拆分层与路线 4 详细实验记录](121621-spacemoe-multilayer-route4-test-record.md)
 - **关联原理与方案调研目录**：仓库上层 [`local/spacemoe/`](../../local/spacemoe/README.md)
 
 ---
@@ -191,8 +191,8 @@ moe:
 | [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/README.md) | 新增 | 48 星（6×8 极轨 LEO 550 km、`raan_span_deg=90°` 区域圆柱网格，88 条候选边且全程零地球遮挡）完整可复现实验套件：含 `TinyMixtral-4x248M-MoE` 主配置（`experiment.yaml`）、`TinyMoE-100m-2x8-ultrachat` 8 专家扩展配置（`experiment-tinymoe-8e.yaml`）、实测激活概率文件与权重 SHA-256 校验清单 |
 | [`scripts/spacemoe_matrix.sh`](../scripts/spacemoe_matrix.sh) | 新增 | 在 WSL 内按策略顺序自动执行 48 星 `run`、`verify`、`analyze_moe_run.py`、`down` 并输出 TSV（Tab-Separated Values，制表符分隔值）汇总表 |
 | [`scripts/satlab.ps1`](../scripts/satlab.ps1) | 修改 | 新增 `spacemoe-plan`、`spacemoe-run`、`spacemoe-run-8e`、`spacemoe-eval` 四个快捷子命令 |
-| [`docs/spacemoe-changes.md`](spacemoe-changes.md) | 新增 | 本正式修改说明文档 |
-| [`docs/configuration.md`](configuration.md)、[`docs/partitioning.md`](partitioning.md)、[`README.md`](../README.md) | 修改 | 同步补充圆柱网格星座、空间链路门限、`relay_limits`、`mixtral` 适配器与 SpaceMoE 四策略文档说明 |
+| [`docs/121011-spacemoe-changes.md`](121011-spacemoe-changes.md) | 新增 | 本正式修改说明文档 |
+| [`docs/113010-configuration.md`](113010-configuration.md)、[`docs/113010-partitioning.md`](113010-partitioning.md)、[`README.md`](../README.md) | 修改 | 同步补充圆柱网格星座、空间链路门限、`relay_limits`、`mixtral` 适配器与 SpaceMoE 四策略文档说明 |
 
 ---
 
@@ -276,7 +276,7 @@ moe:
 | `rand_intra_cg` | `20261215T094611Z-48s-1b60d610` | `[25, 27, 29]` / `[44, 4, 3, 19, 43, 28, 20, 36]` | `67.87` / `107.46` / `175.33` | 56244.7 | 333.0 | 256.0 | 14.1 / 68.8 | 86.1 ms | 4046 |
 | `rand_place` | `20261215T094938Z-48s-16a84885` | `[41, 8, 2]` / `[18, 16, 15, 9, 7, 35, 6, 38]` | `132.20` / `97.97` / `230.17` | 58179.7 | 378.7 | 297.4 | 110.2 / 124.4 | 182.3 ms | 4060 |
 
-在 8 专家 Top-2 场景下，`spacemoe` 同样将最热专家 E7（128 token）直接部署在网关 `S27` 与合并星 `S29` 正中间的同轨桥接星 `S28` 上（`38.29 ms`），并将次热 E6、E2 紧贴 1 跳短邻轨星 `S19`、`S35`（`44.26–46.11 ms`），将解码合并等待中位数压至 **`9.5 ms`**（较 `rand_place` 的 `110.2 ms` **降低 `11.6×`**）、热态合并等待均值压至 **`36.0 ms`**（较 `rand_intra_cg` 的 `68.8 ms` **降低 `1.91×`**），全部平均 TPOT（`320.0 < 333.0 < 378.7 ms`）与稳态 TPOT（`217.9 < 256.0 < 297.4 ms`）均保持严格单调优势（较 `rand_intra_cg` 稳态 **加速 `1.17×`**，较 `rand_place` 稳态 **加速 `1.36×`**）。与此前 `8×6, H=1200 km` 版本的完整对比见 [SpaceMoE 实验记录与深度分析](spacemoe-test-record.md#5-轨道演进对比68-550-km-vs-原-86-1200-km与-180-s-窗口方法论)。
+在 8 专家 Top-2 场景下，`spacemoe` 同样将最热专家 E7（128 token）直接部署在网关 `S27` 与合并星 `S29` 正中间的同轨桥接星 `S28` 上（`38.29 ms`），并将次热 E6、E2 紧贴 1 跳短邻轨星 `S19`、`S35`（`44.26–46.11 ms`），将解码合并等待中位数压至 **`9.5 ms`**（较 `rand_place` 的 `110.2 ms` **降低 `11.6×`**）、热态合并等待均值压至 **`36.0 ms`**（较 `rand_intra_cg` 的 `68.8 ms` **降低 `1.91×`**），全部平均 TPOT（`320.0 < 333.0 < 378.7 ms`）与稳态 TPOT（`217.9 < 256.0 < 297.4 ms`）均保持严格单调优势（较 `rand_intra_cg` 稳态 **加速 `1.17×`**，较 `rand_place` 稳态 **加速 `1.36×`**）。与此前 `8×6, H=1200 km` 版本的完整对比见 [SpaceMoE 实验记录与深度分析](121011-spacemoe-test-record.md#5-轨道演进对比68-550-km-vs-原-86-1200-km与-180-s-窗口方法论)。
 
 #### 4.3.4 闭环审计、逐 token 一致性与既有归档回归
 

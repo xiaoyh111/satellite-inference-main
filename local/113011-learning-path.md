@@ -1,5 +1,7 @@
 # 学习路径：从零理解 satellite-inference
 
+**文档生成日期**：2026-11-30 11时 ｜ **最后一次修改日期**：2026-12-03 13时
+
 面向第一次接触本项目的同学。目标不是背知识点，而是能回答三个问题：**请求怎么走、时延从哪来、改什么会影响结果**。
 
 ## 0. 先用三句话理解项目
@@ -85,7 +87,7 @@
 - [ ] NodeDaemon（REST 18080）+ etcd（12379）
 - [ ] 官方 Python SDK 动态改链路参数
 
-对应：[opensn-integration.md](../satellite-inference-main/docs/opensn-integration.md)、`third_party/opensn/`
+对应：[113010-opensn-integration.md](../satellite-inference-main/docs/113010-opensn-integration.md)、`third_party/opensn/`
 
 ### I. 实验方法与可观测性（研究素养）
 
@@ -149,7 +151,7 @@ Go 与 NodeDaemon 源码、CUDA kernel、Triton、SGP4 数学推导、iptables �
 6. [worker.py](../satellite-inference-main/satlab/inference/worker.py) — 每颗星的收发循环
 7. [scheduler.py](../satellite-inference-main/satlab/inference/scheduler.py) — 排队、prefill、逐 token 生成
 
-配套文档：[architecture.md](../satellite-inference-main/docs/architecture.md) → [configuration.md](../satellite-inference-main/docs/configuration.md) → [partitioning.md](../satellite-inference-main/docs/partitioning.md)。
+配套文档：[113010-architecture.md](../satellite-inference-main/docs/113010-architecture.md) → [113010-configuration.md](../satellite-inference-main/docs/113010-configuration.md) → [113010-partitioning.md](../satellite-inference-main/docs/113010-partitioning.md)。
 
 ### 第 3 步：三个小实验（各 5 分钟）
 

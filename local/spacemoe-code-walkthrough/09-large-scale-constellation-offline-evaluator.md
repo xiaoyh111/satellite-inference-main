@@ -1,5 +1,7 @@
 # 模块九：1056 星千星级离线评测器、四维参数扫描与单元测试体系
 
+**文档生成日期**：2026-12-14 19时 ｜ **最后一次修改日期**：2026-12-15 18时
+
 ## 1. 模块定位与执行时机
 
 受限于单台宿主机 8 GB GPU（Graphics Processing Unit，图形处理器）与 32 GB RAM（Random Access Memory，随机存取存储器），真实 Docker 容器实验在 48 星规模（单拆分层）完成系统闭环验证；而为了**完整复现 SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）论文中 1056 星（33×32）、全部 $L=32$ 个 MoE（Mixture of Experts，混合专家）层、以及四维网络参数扫描（论文图 7）的大规模结论**，本模块作为独立离线支路，直接复用模块二的空间物理层与模块三的求解器在纯 CPU（Central Processing Unit，中央处理器）上运行大规模仿真与全套单元测试：
@@ -79,7 +81,7 @@ tools/eval_spacemoe_constellation.py
 
 ## 4. 实际运行效果与真实产物样例
 
-在 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）中运行 `eval_spacemoe_constellation.py --slots 60 --samples 400 --sweep all`（共 17 个场景 × 4 策略 = 68 次大规模求解与蒙特卡洛评估，总耗时仅 **`61.2 秒`**），代表性实测产出如下（完整 17 点全表见 [SpaceMoE 实验记录与深度分析](../../satellite-inference-main/docs/spacemoe-test-record.md#61-基准与四维扫描数据全表)）：
+在 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）中运行 `eval_spacemoe_constellation.py --slots 60 --samples 400 --sweep all`（共 17 个场景 × 4 策略 = 68 次大规模求解与蒙特卡洛评估，总耗时仅 **`61.2 秒`**），代表性实测产出如下（完整 17 点全表见 [SpaceMoE 实验记录与深度分析](../../satellite-inference-main/docs/121011-spacemoe-test-record.md#61-基准与四维扫描数据全表)）：
 
 | 典型场景 | 星座参数 | RandPlace (s) | RandIntra (s) | RandIntra-CG (s) | **SpaceMoE (s)** | DP 代理误差 | 相对 RandPlace 加速 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

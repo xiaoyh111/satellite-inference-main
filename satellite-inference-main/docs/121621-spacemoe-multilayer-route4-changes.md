@@ -10,9 +10,9 @@
 - **改造前基线提交**：`bbbba2f`（48 星 `6×8, H=550 km, raan_span_deg=90°` 单拆分层基线及文档）
 - **核心代码提交序列**：`4d420ca`、`537edfd`、`4dd4add`、`5829f4a`、`c961e56`、`df90a24`、`f2c2148`（详见第 5 节）
 - **关联文档**：
-  - 快速阅读总览：[多拆分层与路线 4 实验总览（精简版）](spacemoe-multilayer-route4-summary.md)
-  - 完整实测与现象记录：[多拆分层与路线 4 详细实验记录与现象分析](spacemoe-multilayer-route4-test-record.md)
-  - 前期单拆分层基线：[SpaceMoE 改造说明](spacemoe-changes.md) · [配置字段手册](configuration.md)
+  - 快速阅读总览：[多拆分层与路线 4 实验总览（精简版）](121621-spacemoe-multilayer-route4-summary.md)
+  - 完整实测与现象记录：[多拆分层与路线 4 详细实验记录与现象分析](121621-spacemoe-multilayer-route4-test-record.md)
+  - 前期单拆分层基线：[SpaceMoE 改造说明](121011-spacemoe-changes.md) · [配置字段手册](113010-configuration.md)
 
 ---
 
@@ -189,13 +189,13 @@ $$d_{\max} = 2\sqrt{r^2 - R_E^2} \approx 5402.8\text{ km}$$
 | [`tests/moe/check_end_to_end_tokens.py`](../tests/moe/check_end_to_end_tokens.py) | 修改 | 自动在 `import torch` 之前继承归档 `scenario.json["worker_env"]["CUBLAS_WORKSPACE_CONFIG"]`，保证单进程参考模型与分布式容器使用一致的 cuBLAS 核 |
 | [`examples/local-rtx4060-spacemoe-48sat/`](../examples/local-rtx4060-spacemoe-48sat/) | 新增 7 文件 | `activation-profile-tinymixtral-8bench.json`、`activation-profile-tinymoe-8bench.json`、`host-2layer-tinymixtral.yaml`、`host-2layer-tinymoe.yaml`、`experiment-2layer-tinymixtral.yaml`、`experiment-2layer-tinymoe-8e.yaml`、`workload-8bench-16tok.yaml` |
 | [`examples/local-rtx4060-spacemoe-fullsplit/`](../examples/local-rtx4060-spacemoe-fullsplit/) | **新增目录（8 文件）** | `host-proxy.yaml`、`constellation-5x24-120sat.yaml`、`constellation-7x20-140sat.yaml`、`network.yaml`、`workload-8bench-12tok.yaml`、`experiment-tinymixtral-120sat.yaml`、`experiment-tinymoe-140sat.yaml`、`README.md` |
-| [`docs/spacemoe-multilayer-route4-*.md`](spacemoe-multilayer-route4-summary.md) | **新增 3 文档** | 精简总览（`summary.md`）、本改造说明（`changes.md`）与详细实验记录（`test-record.md`），并同步更新 [`docs/configuration.md`](configuration.md)、[`docs/spacemoe-changes.md`](spacemoe-changes.md) 与 [`README.md`](../README.md) |
+| [`docs/spacemoe-multilayer-route4-*.md`](121621-spacemoe-multilayer-route4-summary.md) | **新增 3 文档** | 精简总览（`summary.md`）、本改造说明（`changes.md`）与详细实验记录（`test-record.md`），并同步更新 [`docs/113010-configuration.md`](113010-configuration.md)、[`docs/121011-spacemoe-changes.md`](121011-spacemoe-changes.md) 与 [`README.md`](../README.md) |
 
 ---
 
 ## 4. 验证与实测结果摘要
 
-全部离线单测、历史回归与真实容器端到端实验均在 WSL 2（Ubuntu 26.04 + RTX 5060）通过验证（详表见 [详细实验记录](spacemoe-multilayer-route4-test-record.md)）：
+全部离线单测、历史回归与真实容器端到端实验均在 WSL 2（Ubuntu 26.04 + RTX 5060）通过验证（详表见 [详细实验记录](121621-spacemoe-multilayer-route4-test-record.md)）：
 
 1. **离线单元测试（6/6 全部通过）**：
    - `tests/spacemoe/check_mixtral_adapter.py`：单层、2 层链式、4 层全闭环均实现 `max_abs_diff = 0.0`；

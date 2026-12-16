@@ -1,5 +1,7 @@
 # 模块五：模型检查点读取、Mixtral Top-2 角色化分片加载与张量前向计算
 
+**文档生成日期**：2026-12-14 19时 ｜ **最后一次修改日期**：2026-12-15 18时
+
 ## 1. 模块定位与执行时机
 
 在模块四把 48 个容器和 88 条虚拟激光链路全部拉起并连通网络后，[`deployment.py:start_workers()`](../../satellite-inference-main/satlab/orchestration/deployment.py#L32-L68) 立即接管，只在**活跃计算卫星**（`TinyMixtral` 为 8 颗、`TinyMoE-8e` 为 11 颗）容器内通过 `docker exec -d` 启动 `python -u -m satlab.inference.worker <node>`，完全跳过 40（或 37）颗 `relay` 纯中继星。

@@ -1,5 +1,7 @@
 # 04 — SpaceMoE 完整落地路线详解（总体目标、四阶段方案与验证体系）
 
+**文档生成日期**：2026-12-08 21时 ｜ **最后一次修改日期**：2026-12-09 17时
+
 本文对在 `satellite-inference-main` 项目中实现 SpaceMoE 算法（*SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks*，arXiv:2605.00515v2）的**总体目标、明确边界、四个实施阶段的详细目标与具体技术方案、数据流闭环及四层验证矩阵**做出完整书面说明，作为后续编码、测试与验收的执行基准。
 
 ---
@@ -45,7 +47,7 @@ Phase 2：Mixtral Top-2 少层数模型适配 + 真实激活概率校准 + role=
 Phase 3：gateway_join 复合网关角色 + 多层环向连续子网闭环推理（如 48/64 星圆柱星座 × 3~4 个环向子网）
    │
    ▼
-Phase 4：四层自动化验证（数学穷举 + 数值等价 + 容器实测 + 旧版回归）+ 正式项目文档 docs/spacemoe-changes.md
+Phase 4：四层自动化验证（数学穷举 + 数值等价 + 容器实测 + 旧版回归）+ 正式项目文档 docs/121011-spacemoe-changes.md
 ```
 
 ---
@@ -164,8 +166,8 @@ Phase 4：四层自动化验证（数学穷举 + 数值等价 + 容器实测 + �
    - 原封不动运行既有 7 星稠密示例（`examples/local-rtx4060-qwen3-7sat/experiment.yaml`）与既有 9 星单层 MoE 示例（`T1-12`、`T2-12`、`experiment-hetero.yaml`）的 `satctl plan` 及历史运行归档 `satctl verify`，确认 100% 向下兼容。
 2. **编写项目正式文档与快捷脚本**（遵循仓库根目录 [`AGENTS.md`](../../AGENTS.md) 第 1–2 节强制规范）：
    - 在 `satellite-inference-main/scripts/satlab.ps1` 中补充 SpaceMoE 模型下载、激活校准、千星评估与容器对照实验的快捷子命令；
-   - 新增正式修改说明文档 `satellite-inference-main/docs/spacemoe-changes.md`（完整涵盖：目标与不做范围、架构与配置语法变化、逐文件改动清单、千星仿真结果表与 48 星 OpenSN 容器实测指标表、兼容回归记录、一键复现命令与对应 Git 提交号）；
-   - 同步更新 `satellite-inference-main/docs/configuration.md`、`satellite-inference-main/docs/partitioning.md` 与 `satellite-inference-main/README.md`。
+   - 新增正式修改说明文档 `satellite-inference-main/docs/121011-spacemoe-changes.md`（完整涵盖：目标与不做范围、架构与配置语法变化、逐文件改动清单、千星仿真结果表与 48 星 OpenSN 容器实测指标表、兼容回归记录、一键复现命令与对应 Git 提交号）；
+   - 同步更新 `satellite-inference-main/docs/113010-configuration.md`、`satellite-inference-main/docs/113010-partitioning.md` 与 `satellite-inference-main/README.md`。
 
 ---
 

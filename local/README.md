@@ -1,5 +1,7 @@
 # local/ — 本机文档与笔记
 
+**文档生成日期**：2026-11-30 11时 ｜ **最后一次修改日期**：2026-12-14 19时
+
 本目录只放**文档、笔记和问题记录**，不再放测试/工具代码。测试与辅助脚本已经移到项目目录：
 
 | 内容 | 位置 |
@@ -10,14 +12,14 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [WSL-ENVIRONMENT.md](WSL-ENVIRONMENT.md) | 本机 WSL 运行环境的安装、验证与排障 |
-| [learning-path.md](learning-path.md) | 从零理解项目的学习清单与上手顺序 |
-| [repository-analysis.md](repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
-| [orbit-topology.md](orbit-topology.md) | 卫星轨道与拓扑的生成原理、完整分析与使用方法 |
-| [opensn-analysis.md](opensn-analysis.md) | 第三方仿真框架 OpenSN 的原理、作用与使用方法 |
-| [moe-expert-parallel-plan.md](moe-expert-parallel-plan.md) | 九星 MoE（Mixture of Experts，混合专家）专家并行的规划与演进记录 |
-| [network-routing-and-moe-router.md](network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
-| [shared-gpu-distributed-inference.md](shared-gpu-distributed-inference.md) | 单张共享 GPU（Graphics Processing Unit，图形处理器）下多容器模型切分、通信接力与并行推理原理 |
+| [113010-WSL-ENVIRONMENT.md](113010-WSL-ENVIRONMENT.md) | 本机 WSL 运行环境的安装、验证与排障 |
+| [113011-learning-path.md](113011-learning-path.md) | 从零理解项目的学习清单与上手顺序 |
+| [113021-repository-analysis.md](113021-repository-analysis.md) | 仓库构成与端到端运作机制的详细分析 |
+| [120118-orbit-topology.md](120118-orbit-topology.md) | 卫星轨道与拓扑的生成原理、完整分析与使用方法 |
+| [120313-opensn-analysis.md](120313-opensn-analysis.md) | 第三方仿真框架 OpenSN 的原理、作用与使用方法 |
+| [120221-moe-expert-parallel-plan.md](120221-moe-expert-parallel-plan.md) | 九星 MoE（Mixture of Experts，混合专家）专家并行的规划与演进记录 |
+| [120321-network-routing-and-moe-router.md](120321-network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
+| [120819-shared-gpu-distributed-inference.md](120819-shared-gpu-distributed-inference.md) | 单张共享 GPU（Graphics Processing Unit，图形处理器）下多容器模型切分、通信接力与并行推理原理 |
 | [spacemoe/](spacemoe/README.md) | SpaceMoE 论文算法拆解、代码库差异映射与分阶段实现方案（含圆柱星座、定理 1 排序放置与双后端设计） |
 | [spacemoe-code-walkthrough/](spacemoe-code-walkthrough/README.md) | SpaceMoE 实验代码全链路分模块深度解析（按真实执行顺序拆分 9 大模块，逐函数剖析功能、实现与实测效果） |
 

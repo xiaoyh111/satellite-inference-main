@@ -14,7 +14,7 @@
 | 构建与源码 | Go 1.26.8，etcd 3.5.16，OpenSN 提交 `548b243355c61d62ef06d7cca53c018b1ec8ac00` |
 | Python 与推理 | CPython 3.12.15，uv 0.12.23，PyTorch 2.13.0+cu130，CUDA 13.0，Transformers 5.17.0，safetensors 0.8.0 |
 
-控制器和 GPU worker 各自使用独立的虚拟环境。参考用例的 Linux/Python 依赖按版本锁定，Go 模块由上游 `go.mod` 和 `go.sum` 描述。迁移到原生 Linux、多卡或 MIG 时，还需按目标主机准备推理镜像及设备配置。[控制器依赖](../deploy/wsl/controller-py312.txt) · [worker 依赖](../deploy/wsl/worker-cu130-py312.txt) · [资源配置](configuration.md)
+控制器和 GPU worker 各自使用独立的虚拟环境。参考用例的 Linux/Python 依赖按版本锁定，Go 模块由上游 `go.mod` 和 `go.sum` 描述。迁移到原生 Linux、多卡或 MIG 时，还需按目标主机准备推理镜像及设备配置。[控制器依赖](../deploy/wsl/controller-py312.txt) · [worker 依赖](../deploy/wsl/worker-cu130-py312.txt) · [资源配置](113010-configuration.md)
 
 ## 1. 准备宿主机
 

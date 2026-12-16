@@ -40,4 +40,4 @@ python3 tools/analyze_spacemoe_benchmark.py "$run_dir"
 ./runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py "$run_dir"
 ```
 
-更多架构细节与完整 8 数据集实测数据见 [多拆分层与路线 4 实验总览（精简版）](../../docs/spacemoe-multilayer-route4-summary.md)、[改造说明](../../docs/spacemoe-multilayer-route4-changes.md) 与 [详细实验记录](../../docs/spacemoe-multilayer-route4-test-record.md)。
+更多架构细节与完整 8 数据集实测数据见 [多拆分层与路线 4 实验总览（精简版）](../../docs/121621-spacemoe-multilayer-route4-summary.md)、[改造说明](../../docs/121621-spacemoe-multilayer-route4-changes.md) 与 [详细实验记录](../../docs/121621-spacemoe-multilayer-route4-test-record.md)。

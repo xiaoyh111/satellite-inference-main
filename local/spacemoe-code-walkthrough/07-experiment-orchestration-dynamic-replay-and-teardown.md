@@ -1,5 +1,7 @@
 # 模块七：实验全生命周期编排、动态拓扑并发回放与大规模容器秒级回收
 
+**文档生成日期**：2026-12-14 19时 ｜ **最后一次修改日期**：2026-12-15 18时
+
 ## 1. 模块定位与执行时机
 
 本模块是整个 SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）实验的**总指挥中枢**，由 [`cli.py:L97`](../../satellite-inference-main/satlab/cli.py#L97) 调用 [`experiment.py:execute(args, cfg)`](../../satellite-inference-main/satlab/orchestration/experiment.py#L177-L219) 进入，负责把前面模块一到模块六严密串联成一个可复现、防篡改、无并发冲突的单宿主机实验闭环：

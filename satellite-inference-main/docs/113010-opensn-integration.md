@@ -8,4 +8,4 @@
 
 `deploy/opensn/instance_spec.py` 在构建 OpenSN 时通过 Go overlay 添加模型、计算包、状态目录和 GPU 的挂载。上游源码保持原样。编排器在已创建的容器中启动模型进程。容器内 `/app/satlab` 为只读代码，`/model` 为模型只读挂载，`/state` 为当次运行目录。
 
-宿主控制环境位于 `runtime/opensn/python/`。在新检出的 WSL 工程内以普通用户执行 `bash deploy/wsl/setup.sh` 和 `bash deploy/opensn/install.sh`。前者锁定 Python 及 SDK 依赖，包括 etcd3 所需的 protobuf 版本；后者从随工程的源码构建宿主程序。系统服务由 `service.sh` 管理。原生 CUDA 推理镜像使用 `deploy/worker/Dockerfile` 构建，`BASE_IMAGE` 需包含 CUDA 和 PyTorch。[WSL 复现环境与验收](reproduction.md)
+宿主控制环境位于 `runtime/opensn/python/`。在新检出的 WSL 工程内以普通用户执行 `bash deploy/wsl/setup.sh` 和 `bash deploy/opensn/install.sh`。前者锁定 Python 及 SDK 依赖，包括 etcd3 所需的 protobuf 版本；后者从随工程的源码构建宿主程序。系统服务由 `service.sh` 管理。原生 CUDA 推理镜像使用 `deploy/worker/Dockerfile` 构建，`BASE_IMAGE` 需包含 CUDA 和 PyTorch。[WSL 复现环境与验收](113010-reproduction.md)

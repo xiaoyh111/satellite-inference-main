@@ -748,6 +748,6 @@ MIG（Multi-Instance GPU，多实例 GPU）是硬件级切分。它把一张支�
 | [emulate_handler.go](../third_party/opensn/daemon/pkg/handler/emulate_handler.go) | CPU/内存字符串解析 |
 | [deployment.py](../satlab/orchestration/deployment.py) | worker 环境、`CUDA_VISIBLE_DEVICES`、启动 |
 | [node_profiles.yaml](../examples/local-rtx4060-moe-9sat-ep/node_profiles.yaml) | 规划用节点性能/显存预算 |
-| [satellite-resource-heterogeneity-changes.md](satellite-resource-heterogeneity-changes.md) | 卫星计算/主存/网络异构改造说明与实测记录 |
-| [configuration.md](configuration.md) | 配置字段总览 |
-| [architecture.md](architecture.md) | 系统架构与数据流 |
+| [120820-satellite-resource-heterogeneity-changes.md](120820-satellite-resource-heterogeneity-changes.md) | 卫星计算/主存/网络异构改造说明与实测记录 |
+| [113010-configuration.md](113010-configuration.md) | 配置字段总览 |
+| [113010-architecture.md](113010-architecture.md) | 系统架构与数据流 |

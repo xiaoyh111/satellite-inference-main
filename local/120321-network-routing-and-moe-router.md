@@ -1,5 +1,7 @@
 # 网络路由与 MoE Router 实现分析
 
+**文档生成日期**：2026-12-03 21时 ｜ **最后一次修改日期**：2026-12-08 19时
+
 本文只分析现有实现和可扩展方式，不修改代码。这里的“路由”有两层，先分开：
 
 | 层 | 由谁决定 | 决定什么 | 当前实现 |
@@ -335,7 +337,7 @@ routing:
 
 ## 6. 相关文档
 
-- [MoE 专家并行设计](../satellite-inference-main/docs/moe-expert-parallel-design.md)
-- [MoE 专家并行改造说明](../satellite-inference-main/docs/moe-expert-parallel-changes.md)
-- [MoE 专家并行测试记录](../satellite-inference-main/docs/moe-expert-parallel-test-record.md)
-- [MoE 规划演进记录](moe-expert-parallel-plan.md)
+- [MoE 专家并行设计](../satellite-inference-main/docs/120315-moe-expert-parallel-design.md)
+- [MoE 专家并行改造说明](../satellite-inference-main/docs/120313-moe-expert-parallel-changes.md)
+- [MoE 专家并行测试记录](../satellite-inference-main/docs/120316-moe-expert-parallel-test-record.md)
+- [MoE 规划演进记录](120221-moe-expert-parallel-plan.md)

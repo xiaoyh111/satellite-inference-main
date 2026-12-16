@@ -1,5 +1,7 @@
 # 01 — SpaceMoE 论文数学模型与算法完整拆解
 
+**文档生成日期**：2026-12-08 21时 ｜ **最后一次修改日期**：2026-12-08 21时
+
 本文对论文 ***SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks***（arXiv:2605.00515v2）中的网络模型、MoE（Mixture of Experts，混合专家）概率激活模型、两级放置架构以及最优专家放置定理进行系统梳理，并给出工程实现可直接落地的数值计算公式。
 
 ---

@@ -95,8 +95,8 @@ link_limits:
 | [`examples/local-rtx4060-moe-9sat-ep/experiment-hetero.yaml`](../examples/local-rtx4060-moe-9sat-ep/experiment-hetero.yaml) | 新增 | 九星不超卖异构对照实验（合计 10 核 ≤ 12 核、13.5 GiB ≤ 15 GiB RAM（Random Access Memory，随机存取存储器），`resource_policy: forbid`，链路 40–200 Mbps） |
 | [`tests/resources/check_hetero_limits.py`](../tests/resources/check_hetero_limits.py) | 新增 | 无 GPU 单元测试：单位解析、互斥/越界校验、`cpuset` 分配、三种超卖策略、链路计算及篡改内存/配额/核数的 `verify` 拦截测试 |
 | [`scripts/satlab.ps1`](../scripts/satlab.ps1) | 修改 | 新增 `rebuild-opensn` 与 `moe-hetero` 快捷子命令 |
-| [`docs/configuration.md`](../docs/configuration.md) | 修改 | 补充 `node_limits`、`link_limits`、`resource_policy` 说明 |
-| [`docs/satellite-resource-allocation.md`](../docs/satellite-resource-allocation.md) | 修改 | 更新现状结论表与第 11.1 节落地说明 |
+| [`docs/113010-configuration.md`](../docs/113010-configuration.md) | 修改 | 补充 `node_limits`、`link_limits`、`resource_policy` 说明 |
+| [`docs/120318-satellite-resource-allocation.md`](../docs/120318-satellite-resource-allocation.md) | 修改 | 更新现状结论表与第 11.1 节落地说明 |
 | [`examples/local-rtx4060-moe-9sat-ep/README.md`](../examples/local-rtx4060-moe-9sat-ep/README.md) | 修改 | 在文件索引表中登记 `experiment-hetero.yaml` |
 
 ---

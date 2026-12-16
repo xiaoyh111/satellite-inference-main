@@ -1,8 +1,10 @@
 # 卫星轨道与拓扑：生成原理与使用方法
 
+**文档生成日期**：2026-12-01 18时 ｜ **最后一次修改日期**：2026-12-01 19时
+
 > 本文单独讲清楚一件事：**卫星轨道和星间拓扑是怎么生成的，又是如何真正作用于推理延迟的**。
 > 分三部分：先简要解释（建立直觉），再完整分析（落到源码与公式），最后给使用方法（怎么改、怎么跑）。
-> 项目整体结构见 [repository-analysis.md](repository-analysis.md)，学习清单见 [learning-path.md](learning-path.md)。
+> 项目整体结构见 [113021-repository-analysis.md](113021-repository-analysis.md)，学习清单见 [113011-learning-path.md](113011-learning-path.md)。
 > 文中相对路径以本文件所在目录 `local/` 为起点，项目源码一律写作 `../satellite-inference-main/...`。
 
 ---

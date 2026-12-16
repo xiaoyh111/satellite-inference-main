@@ -1,5 +1,7 @@
 # OpenSN 分析与使用指南
 
+**文档生成日期**：2026-12-03 13时 ｜ **最后一次修改日期**：2026-12-03 13时
+
 > 本文解释 `satellite-inference` 所依赖的第三方仿真框架 **OpenSN**：它是什么、内部怎么运作、在本项目里起什么作用、以及怎么用它。
 > 源码位置：`../satellite-inference-main/third_party/opensn/`（固定在上游 commit `548b243355c61d62ef06d7cca53c018b1ec8ac00`，MIT License）。
 > 阅读建议：先看「一、简要解释」建立直觉，再按需读「三、完整分析」与「四、如何使用」。

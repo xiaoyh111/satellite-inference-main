@@ -1,8 +1,10 @@
 # SpaceMoE 算法调研与项目落地说明
 
+**文档生成日期**：2026-12-08 21时 ｜ **最后一次修改日期**：2026-12-09 17时
+
 本目录用于存放论文 ***SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks***（Zhanwei Wang 等，arXiv:2605.00515v2，2026 年 5 月）的算法原理拆解、与当前项目 `satellite-inference-main` 的逐模块映射分析，以及在当前项目中的分阶段实现方案。
 
-> **目录分工说明**：按照仓库根目录 [`AGENTS.md`](../../AGENTS.md) 与 [`local/README.md`](../README.md) 约定，`local/spacemoe/` 存放实施前的算法调研、架构设计与实施蓝图；待代码改造在 `satellite-inference-main/` 落地并完成验证后，还将在 `satellite-inference-main/docs/` 下同步编写正式的 `spacemoe-changes.md` 与 `spacemoe-design.md`。
+> **目录分工说明**：按照仓库根目录 [`AGENTS.md`](../../AGENTS.md) 与 [`local/README.md`](../README.md) 约定，`local/spacemoe/` 存放实施前的算法调研、架构设计与实施蓝图；待代码改造在 `satellite-inference-main/` 落地并完成验证后，还将在 `satellite-inference-main/docs/` 下同步编写正式的 `121011-spacemoe-changes.md` 与 `spacemoe-design.md`。
 
 ---
 

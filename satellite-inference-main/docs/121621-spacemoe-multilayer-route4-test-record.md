@@ -7,8 +7,8 @@
 2. 任务一（48 星独立 PyTorch GPU（Graphics Processing Unit，图形处理器）容器连续两层拆分）的资源峰值标定、宿主内存冲顶现象诊断、**动态刷新改造前（`serial`）与改造后（`concurrent`）完整对照**、分 8 数据集明细及“纯拆分两层”剥离分析；
 3. 任务二（路线 4 `shared_gpu_proxy` 全层闭环拆分 + $y_\Delta = 2$ 新星座 `120` 星/`140` 星）的压测熔断触发与并发刷新修复对比、完整 8 数据集逐数据集与逐层明细、三笔账时延分解、极区长尾事件溯源及全套回归核验。
 
-- **精简快速总览**：[多拆分层与路线 4 实验总览（精简版）](spacemoe-multilayer-route4-summary.md)
-- **架构与代码改造说明**：[多拆分层与路线 4 改造说明](spacemoe-multilayer-route4-changes.md)
+- **精简快速总览**：[多拆分层与路线 4 实验总览（精简版）](121621-spacemoe-multilayer-route4-summary.md)
+- **架构与代码改造说明**：[多拆分层与路线 4 改造说明](121621-spacemoe-multilayer-route4-changes.md)
 
 ---
 

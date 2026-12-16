@@ -1,5 +1,7 @@
 # 模块三：专家激活概率校准与 SpaceMoE 双层放置求解器
 
+**文档生成日期**：2026-12-14 19时 ｜ **最后一次修改日期**：2026-12-15 20时
+
 ## 1. 模块定位与执行时机
 
 本模块是论文 ***SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks*** 核心算法的数学大脑，包含**离线预校准**与**在线规划求解**两个先后衔接的阶段：

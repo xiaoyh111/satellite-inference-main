@@ -19,7 +19,7 @@
 - **`link_limits`**：按候选边（如 `"3-7"`、`"5-7"`）覆盖每条星间链路的 `link_mbps`、附加时延 `extra_delay_ms`（在轨道传播时延上叠加）或固定单向时延 `delay_ms`（二者互斥）。未在 `link_limits` 中指定的边，其带宽取两端 `node_limits` 带宽的最小值，附加时延取两端附加时延之和。
 - **`resource_policy`**：宿主机容量超卖策略，支持 `allow`、`warn`（默认，告警但放行以兼容旧配置）与 `forbid`（总核数或总内存超过宿主机时直接拒绝启动）；单颗星超出宿主机上限或显式 `cpuset` 核号越界时一律报错。
 
-模型权重使用 HF 缓存快照时，部署器挂载对应缓存仓库，使快照内的权重符号链接也能在容器中解析。容器级 CPU、主存、GPU、存储与网络的完整分配流程见 [卫星资源分配分析](satellite-resource-allocation.md)。
+模型权重使用 HF 缓存快照时，部署器挂载对应缓存仓库，使快照内的权重符号链接也能在容器中解析。容器级 CPU、主存、GPU、存储与网络的完整分配流程见 [卫星资源分配分析](120318-satellite-resource-allocation.md)。
 
 普通共享选 `gpu_mode: shared`。MPS 使用外部配置好的服务，设置 `gpu_mode: mps`、`mps_percent`，并向宿主部署命令传入 `CUDA_MPS_PIPE_DIRECTORY`。原生 Linux 的 A100 可使用已分配的 MIG UUID、`gpu_mode: mig` 和 `reuse_wsl_runtime: false`。GPU 选择器和规划器的逻辑显存预算分别配置，普通共享模式不提供显存硬隔离。
 
@@ -45,11 +45,11 @@ moe:
 - 专家星不在 `stage_order` 中；`moe.experts` 的顺序对应模型的 expert 0/1/2。
 - 使用 `moe` 时，手工方案只支持 `manual` 或 `balanced` 分层，当前 9 星示例使用 `manual`；由规划器自动放置 gateway 与专家时，使用下一节的 SpaceMoE 系列策略。
 
-完整用例见 [`examples/local-rtx4060-moe-9sat-ep/`](../examples/local-rtx4060-moe-9sat-ep/) 和 [MoE 专家并行设计](moe-expert-parallel-design.md)。
+完整用例见 [`examples/local-rtx4060-moe-9sat-ep/`](../examples/local-rtx4060-moe-9sat-ep/) 和 [MoE 专家并行设计](120315-moe-expert-parallel-design.md)。
 
 ### SpaceMoE 多卫星放置（圆柱网格、Top-2、纯中继卫星）
 
-本节字段对应论文 *SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks* 的放置算法，逐文件改动与实测见 [SpaceMoE 改造说明](spacemoe-changes.md)。
+本节字段对应论文 *SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks* 的放置算法，逐文件改动与实测见 [SpaceMoE 改造说明](121011-spacemoe-changes.md)。
 
 **星座与链路。** `constellation_grid` 生成极轨 LEO（Low Earth Orbit，低地球轨道）Walker 星座，并替代 `orbit_elements`：
 
@@ -90,7 +90,7 @@ moe:
 
 ### 连续多拆分层、可切换并发刷新与路线 4 共享单 GPU 代理
 
-在单拆分层基础上，平台进一步支持连续多拆分层（含全层闭环拆分）、角色化内存配额、可切换动态网络刷新及路线 4 共享单 GPU 代理模式，详见 [多拆分层与路线 4 改造说明](spacemoe-multilayer-route4-changes.md) 与 [实验总览（精简版）](spacemoe-multilayer-route4-summary.md)：
+在单拆分层基础上，平台进一步支持连续多拆分层（含全层闭环拆分）、角色化内存配额、可切换动态网络刷新及路线 4 共享单 GPU 代理模式，详见 [多拆分层与路线 4 改造说明](121621-spacemoe-multilayer-route4-changes.md) 与 [实验总览（精简版）](121621-spacemoe-multilayer-route4-summary.md)：
 
 - **多拆分层与全层拆分（`moe.layers` / `layers: auto`）**：`moe.layers` 支持传入连续层号列表（如 `[8, 9]`）或 `"all"`（拆分全部解码层，无未拆分普通流水线段，可配合 `layers: auto`），同时保持对旧标量字段 `moe.layer` 100% 向下兼容；相邻拆分层之间自动分配链式 `gateway_join` 角色。
 - **角色化配额与工作环境变量（`role_limits` / `proxy_limits` / `worker_env`）**：在 `host.yaml` 中可通过 `role_limits` 为 `pipeline`/`gateway`/`gateway_join`/`join`/`expert` 分别设定精细的 `memory_byte` 与 `nano_cpu` 配额（优先级高于 `container_limits`、低于逐星 `node_limits`）；通过 `worker_env` 向推理工作进程注入统一环境变量（如 `CUBLAS_WORKSPACE_CONFIG=:16:8`、`PYTORCH_ALLOC_CONF`）。
