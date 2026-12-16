@@ -1,6 +1,6 @@
 extends: ../../configs/base.yaml
 components:
-  host: host-2layer.yaml
+  host: host-2layer-tinymixtral.yaml
   model: model.yaml
   constellation: constellation.yaml
   network: network.yaml

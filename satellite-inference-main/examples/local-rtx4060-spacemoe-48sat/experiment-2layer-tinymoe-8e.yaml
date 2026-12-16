@@ -1,6 +1,6 @@
 extends: ../../configs/base.yaml
 components:
-  host: host-2layer.yaml
+  host: host-2layer-tinymoe.yaml
   model: model-tinymoe-8e.yaml
   constellation: constellation.yaml
   network: network.yaml

@@ -4,23 +4,24 @@ reuse_wsl_runtime: true
 venv: ../../runtime/worker/python
 gpu_mode: shared
 gpu_pool: ["0"]
+# Calibrated from WSL cgroup v2 memory.peak probe (12 active + 36 relay = 17.25 GiB <= 23.47 GiB host RAM)
 container_limits:
   nano_cpu: "1G"
-  memory_byte: "1536M"
+  memory_byte: "1664M"
 role_limits:
   pipeline:
-    memory_byte: "1536M"
+    memory_byte: "1664M"
   join:
-    memory_byte: "1536M"
+    memory_byte: "1664M"
   gateway:
-    memory_byte: "1280M"
+    memory_byte: "1408M"
   gateway_join:
-    memory_byte: "1280M"
+    memory_byte: "1408M"
   expert:
-    memory_byte: "1280M"
+    memory_byte: "1152M"
 relay_limits:
   nano_cpu: "200M"
-  memory_byte: "128M"
+  memory_byte: "64M"
   cpuset: "unpinned"
 worker_env:
   CUBLAS_WORKSPACE_CONFIG: ":16:8"
