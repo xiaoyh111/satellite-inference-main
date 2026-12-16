@@ -72,7 +72,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","execution_mode","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","trace_loop","workload_pacing","submit_timeout_s","worker_env","max_new_tokens","hold_ms","container_limits","relay_limits","proxy_limits","role_limits","node_limits","link_limits","resource_policy","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","execution_mode","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","network_apply_mode","requests_file","trace_window_s","trace_step_s","trace_loop","workload_pacing","submit_timeout_s","worker_env","max_new_tokens","hold_ms","container_limits","relay_limits","proxy_limits","role_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -103,6 +103,10 @@ def resolve(raw, directory, *, plan=True):
         raise ValueError("This deployment backend supports one physical host")
     if cfg.get("routing_mode", "centralized") != "centralized":
         raise ValueError("Supported route mode: centralized")
+    net_apply_mode = cfg.get("network_apply_mode", "serial")
+    if net_apply_mode not in ("serial", "concurrent"):
+        raise ValueError("network_apply_mode must be 'serial' or 'concurrent'")
+    cfg["network_apply_mode"] = net_apply_mode
     if "model_id" in cfg:
         if "model_path" in cfg:
             raise ValueError("Choose model_path or model_id")

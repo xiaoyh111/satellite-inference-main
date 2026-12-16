@@ -27,6 +27,11 @@ def parse():
                 choices=("manual","balanced","evaluate","profiled","orbit_aware","spacemoe","rand_intra_cg","rand_intra","rand_place"),
                 help="override the research partition strategy",
             )
+            p.add_argument(
+                "--network-apply-mode",
+                choices=("serial","concurrent"),
+                help="override dynamic link/route refresh mode (serial or concurrent)",
+            )
         if cmd=="configure": p.add_argument("--out",required=True,type=Path)
         if cmd=="orbit":
             p.add_argument("--duration",type=int,default=1800)
@@ -67,6 +72,8 @@ def read_scenario(args):
         raw.setdefault("partition", {})
         raw["partition"]["strategy"]=args.strategy
         if args.strategy=="evaluate": raw["partition"].pop("candidate_orders",None)
+    if getattr(args,"network_apply_mode",None):
+        raw["network_apply_mode"]=args.network_apply_mode
     if getattr(args,"elements",None):
         raw["orbit_elements"]=json.loads(args.elements.read_text())
     return raw,resolve(raw,path.parent,plan=args.command!="orbit")

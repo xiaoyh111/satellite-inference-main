@@ -12,7 +12,7 @@ from satlab.inference.transport import ip
 from satlab.observability.verify import verify
 from satlab.planning.plan import deployment_plan
 from satlab.resources.placement import resource_map
-from satlab.simulation.opensn_controller import bus
+from satlab.simulation.opensn_controller import bus, matches_shape, parse_all_qdiscs
 from satlab.simulation.orbits import make_orbits, position, sid_to_grid
 from satlab.simulation.topology import geometry, make_edges
 from satlab.simulation.trace import snapshots
@@ -445,6 +445,17 @@ def test_48sat_two_layer_chained_plan_role_limits_and_cyclic_verify():
         (run_dir / "network-events.jsonl").write_text("".join(json.dumps(r) + "\n" for r in net_evs), encoding="utf-8")
         summary = verify(run_dir)
         assert summary["active_satellites"] == 12 and summary["experts"] == 8 and summary["route_snapshots"] == 5
+        assert cfg["network_apply_mode"] == "serial"
+        raw_conc = dict(raw, network_apply_mode="concurrent")
+        assert resolve(raw_conc, root, plan=False)["network_apply_mode"] == "concurrent"
+        sample_tc = (
+            "qdisc netem 1: dev v1-0 root refcnt 2 limit 1000 delay 12.5ms\n"
+            "qdisc tbf 2: dev v1-0 parent 1:1 rate 100Mbit burst 16Kb lat 50ms\n"
+            "qdisc netem 1: dev v1-1 root refcnt 2 limit 1000 delay 12.5ms\n"
+            "qdisc tbf 2: dev v1-1 parent 1:1 rate 100Mbit burst 16Kb lat 50ms\n"
+        )
+        grouped = parse_all_qdiscs(sample_tc)
+        assert matches_shape(grouped["v1-0"], 12500, 100.0) and matches_shape(grouped["v1-1"], 12500, 100.0)
 
 
 if __name__ == "__main__":

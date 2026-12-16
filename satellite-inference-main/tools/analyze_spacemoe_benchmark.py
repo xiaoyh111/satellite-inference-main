@@ -56,6 +56,7 @@ def analyze_run(run_dir: Path):
         "run": run_dir.name,
         "strategy": plan.get("strategy", "manual"),
         "execution_mode": scenario.get("execution_mode", "container_gpu"),
+        "network_apply_mode": scenario.get("network_apply_mode", "serial"),
         "satellites": plan.get("active_satellites", 0) + plan.get("relay_satellites", 0),
         "active_satellites": plan.get("active_satellites"),
         "relay_satellites": plan.get("relay_satellites"),
@@ -254,6 +255,10 @@ def analyze_run(run_dir: Path):
         (e["routes_installed_ns"] - e["start_ns"]) / 1e6
         for e in net_events if e.get("event") == "routes" and e.get("start_ns") and e.get("routes_installed_ns")
     ]
+    links_apply_ms = [
+        (e["links_applied_ns"] - e["start_ns"]) / 1e6
+        for e in net_events if e.get("event") == "routes" and e.get("start_ns") and e.get("links_applied_ns")
+    ]
     fib_install_ms = [
         (e["routes_installed_ns"] - e["links_applied_ns"]) / 1e6
         for e in net_events if e.get("event") == "routes" and e.get("links_applied_ns") and e.get("routes_installed_ns")
@@ -274,8 +279,10 @@ def analyze_run(run_dir: Path):
             "ipc_queue_ms": _stats(all_ipc_queue_ms),
         } if all_ipc_ms else None,
         "network_refresh": {
+            "network_apply_mode": scenario.get("network_apply_mode", "serial"),
             "route_snapshots": len(route_apply_ms),
             "apply_total_ms": _stats(route_apply_ms),
+            "links_apply_ms": _stats(links_apply_ms),
             "fib_install_ms": _stats(fib_install_ms),
         },
         "cgroup_memory_peak_mib_by_role": {

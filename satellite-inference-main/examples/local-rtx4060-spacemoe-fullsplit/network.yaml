@@ -1,4 +1,5 @@
 routing_mode: centralized
+network_apply_mode: concurrent
 link_mbps: 100
 delay_us: 10000
 return_delay_us: 10000
