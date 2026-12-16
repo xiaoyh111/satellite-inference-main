@@ -1,0 +1,22 @@
+extends: ../../configs/base.yaml
+components:
+  host: host-proxy.yaml
+  model: ../local-rtx4060-spacemoe-48sat/model.yaml
+  constellation: constellation-5x24-120sat.yaml
+  network: network.yaml
+  workload: workload-8bench-12tok.yaml
+trace_window_s: 180
+trace_step_s: 5
+trace_loop: true
+workload_pacing: sequential
+submit_timeout_s: 900
+partition:
+  strategy: spacemoe
+  window_s: 180
+  step_s: 5
+  outage_penalty_ms: 500
+  placement_seed: 42
+layers: auto
+moe:
+  layers: all
+  activation_profile: ../local-rtx4060-spacemoe-48sat/activation-profile-tinymixtral-8bench.json

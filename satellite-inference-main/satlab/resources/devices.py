@@ -2,6 +2,9 @@
 def selectors(cfg, n, roles=None):
     if "gpus" in cfg and "gpu_pool" in cfg:
         raise ValueError("Choose gpu_pool or explicit per-stage gpus")
+    if cfg.get("execution_mode") == "shared_gpu_proxy":
+        # Containers never mount GPU devices in Route 4; only the single host GPU proxy service uses the GPU.
+        return [""] * n
     has_relays = isinstance(roles, dict) and "relay" in roles.values()
     active_ids = ([i for i in range(1, n + 1) if roles.get(str(i)) != "relay"]
                   if has_relays else list(range(1, n + 1)))
@@ -51,6 +54,10 @@ def validate_mode(cfg):
     mode = cfg.get("gpu_mode", "shared")
     if mode not in ("shared", "mps", "mig"):
         raise ValueError("Unknown GPU sharing mode")
+    if cfg.get("execution_mode") == "shared_gpu_proxy":
+        if not str(cfg.get("proxy_gpu", "")).strip():
+            raise ValueError("shared_gpu_proxy mode requires a non-empty proxy_gpu selector")
+        return mode
     active_gpus = [d for d in cfg["gpus"] if d]
     if not active_gpus:
         raise ValueError("At least one active compute satellite must have a GPU selector")

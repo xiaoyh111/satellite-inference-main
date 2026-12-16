@@ -73,6 +73,13 @@ def verify(directory: Path):
             raise ValueError(f"{directory.name}: pipeline peer failed")
 
     check(not (relay_nodes & set(ready)), "relay satellite unexpectedly started a model worker")
+    exec_mode = scenario.get("execution_mode", "container_gpu")
+    if exec_mode == "shared_gpu_proxy":
+        check((directory / "gpu-proxy.ready").is_file() or any(ev.get("execution_mode") == "shared_gpu_proxy" for ev in ready.values()),
+              "missing shared_gpu_proxy ready metadata")
+        for node, ev in ready.items():
+            check(ev.get("execution_mode") == "shared_gpu_proxy", f"S{node} missing execution_mode=shared_gpu_proxy")
+            check(ev.get("proxy_stdlib_only") is True, f"S{node} did not confirm pure-stdlib proxy execution")
     for node, layers in expected_layers.items():
         check(node in ready, f"missing ready event for S{node}")
         check(ready[node].get("layers") == layers, f"loaded layers differ for S{node}")

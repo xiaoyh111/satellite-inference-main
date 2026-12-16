@@ -3,13 +3,17 @@ def resource_map(cfg):
     limits = cfg.get("satellite_limits", {})
     roles = cfg.get("roles", {})
     mapping = {}
+    exec_mode = cfg.get("execution_mode", "container_gpu")
     for node, device in enumerate(cfg["gpus"], start=1):
         role = roles.get(str(node), "pipeline")
+        mode = ("none" if role == "relay" else
+                ("shared_gpu_proxy" if exec_mode == "shared_gpu_proxy" else (cfg["gpu_mode"] if device else "none")))
         entry = {
             "host": cfg.get("host", "localhost"),
             "role": role,
+            "execution_mode": exec_mode,
             "gpu": device if device else None,
-            "mode": cfg["gpu_mode"] if device else "none",
+            "mode": mode,
         }
         node_limit = limits.get(str(node))
         if node_limit:

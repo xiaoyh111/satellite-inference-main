@@ -72,7 +72,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","trace_loop","workload_pacing","submit_timeout_s","worker_env","max_new_tokens","hold_ms","container_limits","relay_limits","role_limits","node_limits","link_limits","resource_policy","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","execution_mode","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","trace_loop","workload_pacing","submit_timeout_s","worker_env","max_new_tokens","hold_ms","container_limits","relay_limits","proxy_limits","role_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -86,6 +86,19 @@ def resolve(raw, directory, *, plan=True):
     n = satellite_count(cfg.get("satellites", inferred_n))
     if grid is not None and n != grid["planes"] * grid["sats_per_plane"]:
         raise ValueError("satellite_count differs from constellation_grid planes * sats_per_plane")
+    execution_mode = cfg.get("execution_mode", "container_gpu")
+    if execution_mode not in ("container_gpu", "shared_gpu_proxy"):
+        raise ValueError("execution_mode must be 'container_gpu' or 'shared_gpu_proxy'")
+    cfg["execution_mode"] = execution_mode
+    if execution_mode == "shared_gpu_proxy":
+        pool = cfg.get("gpu_pool")
+        raw_gpus = cfg.get("gpus")
+        if isinstance(pool, list) and pool:
+            cfg["proxy_gpu"] = str(pool[0])
+        elif isinstance(raw_gpus, list) and any(str(g).strip() for g in raw_gpus):
+            cfg["proxy_gpu"] = next(str(g) for g in raw_gpus if str(g).strip())
+        else:
+            cfg["proxy_gpu"] = "0"
     if cfg.get("host", "localhost") != "localhost":
         raise ValueError("This deployment backend supports one physical host")
     if cfg.get("routing_mode", "centralized") != "centralized":

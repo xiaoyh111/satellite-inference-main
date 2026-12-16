@@ -141,7 +141,7 @@ class OpenSNController:
             api("emulation/update",{"satellite":{"image":self.cfg["image"],"container_envs":{},"resource_limit":self.cfg["container_limits"]}})
             api("emulation/topology", self.topology_spec())
         names,links = self.inventory()
-        wait(lambda: all(run("docker","inspect","-f","{{.Id}}",n,check=False) for n in names.values()),"OpenSN container creation")
+        wait(lambda: all(run("docker","inspect","-f","{{.Id}}",n,check=False) for n in names.values()),"OpenSN container creation", timeout=300)
         if not all(run("docker","inspect","-f","{{.State.Running}}",n)=="true" for n in names.values()):
             api("emulation/start",{})
         def _init_node(item):
@@ -231,3 +231,4 @@ class OpenSNController:
             if any(m["Destination"]=="/state" and m["Source"]==str(self.state) for m in info["Mounts"]):
                 run("docker","rm","-f",cid)
         (self.state/"submit.sock").unlink(missing_ok=True)
+        (self.state/"gpu-proxy.sock").unlink(missing_ok=True)

@@ -1,0 +1,11 @@
+# 140-satellite polar LEO cylindrical mesh (7 planes x 20 sats/plane, y_delta=2 for 10-layer TinyMoE full split)
+# H=550 km, i=87.0 deg, RAAN span=105.0 deg (dOmega=15.0 deg), F=2, seam=true, 260 static ISLs, 100% zero Earth occlusion.
+constellation_grid:
+  planes: 7
+  sats_per_plane: 20
+  phasing: 2
+  altitude_km: 550.0
+  inclination_deg: 87.0
+  raan_span_deg: 105.0
+  seam: true
+topology: cylindrical_grid

@@ -100,6 +100,7 @@ def provision(cfg, fresh=False):
                         and (previous/"online").exists()):
                     deployment.start_workers(previous_controller)
                     return previous
+                deployment.stop_gpu_proxy(previous)
                 previous_controller.stop_deployment()
             ACTIVE.unlink()
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -219,6 +220,7 @@ def execute(args, cfg=None):
             with locked(state/"control.lock"):
                 if cmd == "status": return deployment.status(ctrl)
                 if cmd == "down":
+                    deployment.stop_gpu_proxy(state)
                     ctrl.stop_deployment()
                     ACTIVE.unlink()
                     keep = RUNTIME/"state"

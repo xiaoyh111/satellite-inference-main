@@ -1,0 +1,4 @@
+requests_file: ../../runtime/datasets/spacemoe-8bench/eval/all_8datasets_eval_12tok.jsonl
+max_active: 1
+max_pending: 80
+max_new_tokens: 12

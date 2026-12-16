@@ -122,6 +122,18 @@ def resolve_satellite_limits(cfg, n, roles=None):
     if parse_bin_number(relay_mem_str, "relay_limits.memory_byte") < MIN_MEMORY_BYTES:
         raise ValueError(f"relay_limits.memory_byte must be >= {MIN_MEMORY_BYTES}")
 
+    use_proxy_defaults = (cfg.get("execution_mode") == "shared_gpu_proxy")
+    proxy_cfg = cfg.get("proxy_limits", {"nano_cpu": "200M", "memory_byte": "128M", "cpuset": "unpinned"})
+    if not isinstance(proxy_cfg, dict) or (set(proxy_cfg) - {"nano_cpu", "memory_byte", "cpuset"}):
+        raise ValueError("proxy_limits accepts nano_cpu, memory_byte, and cpuset")
+    proxy_nano_str = proxy_cfg.get("nano_cpu", "200M")
+    proxy_mem_str = proxy_cfg.get("memory_byte", "128M")
+    proxy_cpuset_str = parse_cpuset(proxy_cfg.get("cpuset", "unpinned"))
+    if parse_dec_number(proxy_nano_str, "proxy_limits.nano_cpu") < MIN_NANO_CPU:
+        raise ValueError(f"proxy_limits.nano_cpu must be >= {MIN_NANO_CPU}")
+    if parse_bin_number(proxy_mem_str, "proxy_limits.memory_byte") < MIN_MEMORY_BYTES:
+        raise ValueError(f"proxy_limits.memory_byte must be >= {MIN_MEMORY_BYTES}")
+
     default_mbps = float(number(cfg["link_mbps"], "link_mbps", MIN_LINK_MBPS))
     if default_mbps > MAX_LINK_MBPS:
         raise ValueError(f"link_mbps must be <= {MAX_LINK_MBPS}")
@@ -165,9 +177,9 @@ def resolve_satellite_limits(cfg, n, roles=None):
         role_spec = role_overrides.get(role, {})
         spec = dict(role_spec)
         spec.update(overrides.get(sid, {}))
-        base_nano = relay_nano_str if is_relay else default_nano_str
-        base_mem = relay_mem_str if is_relay else default_mem_str
-        base_cpuset = relay_cpuset_str if is_relay else "auto"
+        base_nano = relay_nano_str if is_relay else (proxy_nano_str if use_proxy_defaults else default_nano_str)
+        base_mem = relay_mem_str if is_relay else (proxy_mem_str if use_proxy_defaults else default_mem_str)
+        base_cpuset = relay_cpuset_str if is_relay else (proxy_cpuset_str if use_proxy_defaults else "auto")
         nano_str = spec.get("nano_cpu", base_nano)
         nano_int = parse_dec_number(nano_str, f"node_limits[{sid}].nano_cpu")
         if nano_int < MIN_NANO_CPU:
