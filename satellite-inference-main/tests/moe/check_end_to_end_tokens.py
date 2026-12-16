@@ -1,8 +1,17 @@
 """Compare distributed greedy token IDs with a single-process full model."""
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
+
+# Inherit cuBLAS workspace config from scenario.json before CUDA initialization so GEMM kernels match identically.
+if len(sys.argv) in (2, 3):
+    _scen_file = Path(sys.argv[1]) / "scenario.json"
+    if _scen_file.is_file():
+        _wenv = json.loads(_scen_file.read_text(encoding="utf-8")).get("worker_env") or {}
+        if "CUBLAS_WORKSPACE_CONFIG" in _wenv and "CUBLAS_WORKSPACE_CONFIG" not in os.environ:
+            os.environ["CUBLAS_WORKSPACE_CONFIG"] = str(_wenv["CUBLAS_WORKSPACE_CONFIG"])
 
 import torch
 from transformers import AutoTokenizer
