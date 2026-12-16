@@ -1,0 +1,22 @@
+extends: ../../configs/base.yaml
+components:
+  host: host-2layer.yaml
+  model: model-tinymoe-8e.yaml
+  constellation: constellation.yaml
+  network: network.yaml
+  workload: workload-8bench-16tok.yaml
+trace_window_s: 180
+trace_step_s: 5
+trace_loop: true
+workload_pacing: sequential
+submit_timeout_s: 900
+partition:
+  strategy: spacemoe
+  window_s: 180
+  step_s: 5
+  outage_penalty_ms: 500
+  placement_seed: 42
+layers: [4, 1, 1, 4]
+moe:
+  layers: [5, 6]
+  activation_profile: activation-profile-tinymoe-8bench.json

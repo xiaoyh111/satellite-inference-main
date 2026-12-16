@@ -1,0 +1,22 @@
+extends: ../../configs/base.yaml
+components:
+  host: host-2layer.yaml
+  model: model.yaml
+  constellation: constellation.yaml
+  network: network.yaml
+  workload: workload-8bench-16tok.yaml
+trace_window_s: 180
+trace_step_s: 5
+trace_loop: true
+workload_pacing: sequential
+submit_timeout_s: 900
+partition:
+  strategy: spacemoe
+  window_s: 180
+  step_s: 5
+  outage_penalty_ms: 500
+  placement_seed: 42
+layers: [7, 1, 1, 3]
+moe:
+  layers: [8, 9]
+  activation_profile: activation-profile-tinymixtral-8bench.json
