@@ -1,5 +1,7 @@
 # SpaceMoE 多层拆分、并发刷新与路线 4 全层拆分实验总览（精简版）
 
+**文档生成日期**：2026-12-16 21时 ｜ **最后一次修改日期**：2026-12-16 21时
+
 本文档面向快速查阅，汇总本轮基于 `6×8, H=550 km` SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）基线完成的两大阶段改造与全部真实容器实验核心结论。完整工程改造细节见 [多拆分层与路线 4 架构改造说明](spacemoe-multilayer-route4-changes.md)，逐数据集与逐层详细实测数据见 [多拆分层与路线 4 详细实验记录](spacemoe-multilayer-route4-test-record.md)。
 
 > **测试平台固定条件**：单张 NVIDIA GeForce RTX 5060（`8151 MiB` VRAM（Video Random Access Memory，显存），共享模式）、AMD Ryzen 5 9600X CPU（Central Processing Unit，中央处理器，6 核 12 逻辑线程）、WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2 可用 RAM（Random Access Memory，随机存取存储器）`24 GiB`（Windows 宿主可用 `30.9 GB`）。

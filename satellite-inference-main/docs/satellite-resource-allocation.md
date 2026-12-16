@@ -1,5 +1,7 @@
 # 卫星资源分配分析
 
+**文档生成日期**：2026-12-03 18时 ｜ **最后一次修改日期**：2026-12-08 20时
+
 本文分析当前实现如何把“卫星数量”变成容器数量，以及每个容器实际拿到哪些 CPU（Central Processing Unit，中央处理器）、内存、GPU（Graphics Processing Unit，图形处理器）、存储和网络资源。
 
 结论先说：**卫星数量决定容器数量；CPU、主存和网络链路带宽/延时支持通过 `node_limits`、`link_limits` 与 `resource_policy` 做逐星和逐边异构配置（未配置时回落到全局 `container_limits` 与 `link_mbps`）；GPU 统一保持单卡共享；存储主要是共享只读挂载，不是每容器独立配额。**

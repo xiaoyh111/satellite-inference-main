@@ -1,5 +1,7 @@
 # SpaceMoE 分布式混合专家放置与大规模星座推理改造说明
 
+**文档生成日期**：2026-12-10 11时 ｜ **最后一次修改日期**：2026-12-16 21时
+
 本文档记录在既有七星稠密流水线与九星单层 MoE（Mixture of Experts，混合专家）EP（Expert Parallelism，专家并行）基线之上，完整实现论文 ***SpaceMoE: Realizing Distributed Mixture-of-Experts Inference over Space Networks***（arXiv:2605.00515v2）核心放置算法、极轨圆柱网格空间链路物理模型、`MixtralForCausalLM` Top-2 角色化适配器、零 VRAM（Video Random Access Memory，显存）纯中继卫星角色（`role: "relay"`）、48 星真实容器对照实验矩阵及 1056 星离线参数扫描工具的全部工程改动与实测结果。
 
 - **改造前基线提交**：`52f8e72`（仓库级约定与九星异构资源核验基线）

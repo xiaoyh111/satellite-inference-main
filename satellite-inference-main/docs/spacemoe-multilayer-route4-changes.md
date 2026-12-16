@@ -1,5 +1,7 @@
 # SpaceMoE 连续多拆分层、可切换并发刷新与路线 4 全层拆分改造说明
 
+**文档生成日期**：2026-12-16 21时 ｜ **最后一次修改日期**：2026-12-16 21时
+
 本文档记录在 48 星单拆分层 SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）基线之上完成的三大核心工程演进：
 1. **任务一**：独立 PyTorch GPU（Graphics Processing Unit，图形处理器）容器架构升级为支持**连续多拆分层**（链式 `gateway_join` 角色）、角色化 `cgroup`（Control Group，控制组）v2 内存配额标定、轨道动态轨迹循环取模回放（`trace_loop`）、论文 8 个标准基准数据集防泄漏接入，以及“剥离未拆分层、仅统计拆分两层”的专用观测工具；
 2. **动态网络刷新加速（可切换）**：新增 `network_apply_mode: serial | concurrent` 配置与 CLI（Command-Line Interface，命令行接口）覆盖参数，在 100% 保留原有串行刷新口径的同时，提供异步批量链路参数下发 + `nsenter` 并发 `ip -batch -` 内核转发表安装模式，解决百星级动态刷新超周期失真问题；

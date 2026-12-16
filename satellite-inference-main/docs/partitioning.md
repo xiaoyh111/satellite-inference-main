@@ -1,5 +1,7 @@
 # 用轨道和节点性能研究模型切分
 
+**文档生成日期**：2026-11-30 10时 ｜ **最后一次修改日期**：2026-12-10 10时
+
 > 单层 MoE（Mixture of Experts，混合专家）专家并行可以用 `partition.strategy: manual` 固定分层和专家位置，也可以用 `spacemoe`、`rand_intra_cg`、`rand_intra`、`rand_place` 由规划器在大星座中放置 gateway 与专家（见文末「SpaceMoE 放置策略」）。`evaluate/profiled/orbit_aware` 目前按整层计费，不适用于专家粒度。见 [MoE 专家并行设计](moe-expert-parallel-design.md)。
 
 ## 内置参数的来源

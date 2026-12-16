@@ -1,5 +1,7 @@
 # 路线 4：共享单 GPU 代理全层拆分示例（120 星 / 140 星）
 
+**文档生成日期**：2026-12-16 21时 ｜ **最后一次修改日期**：2026-12-16 21时
+
 本目录提供 SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）**路线 4（`execution_mode: shared_gpu_proxy`）**的完整配置，用于在一张 8 GB 消费级显卡与 24 GiB WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）内存内运行与论文第 IV 节 100% 同构的**模型全层闭环拆分**（所有解码层全部拆分，不存在未拆分普通流水线段）。
 
 ## 架构要点与实验纪律

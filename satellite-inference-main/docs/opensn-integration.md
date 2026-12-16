@@ -1,5 +1,7 @@
 # OpenSN 接入
 
+**文档生成日期**：2026-11-30 10时 ｜ **最后一次修改日期**：2026-11-30 10时
+
 上游固定在 `548b243355c61d62ef06d7cca53c018b1ec8ac00`。源码位于 `third_party/opensn/`，Python SDK 在其 `TopoConfigurators/opensn/` 子目录。一个 OpenSN Node 对应宿主机，每个卫星容器对应一个 Instance。
 
 `simulation/opensn_controller.py` 通过官方生命周期 API 导入拓扑、启停实例，使用 Python SDK 的 `EmulatorOperator.put_link_parameter` 提交完整的 connect、delay、bandwidth、loss 字典。delay 采用微秒，当前固定版本的 Go 实现将 bandwidth 直接赋给 netlink TBF 的字节每秒速率。每次写入后读取桥的管理状态和两个 veth 上的内核 qdisc；记录由宿主机观察到的时间，实际生效时刻位于上一次观测与本次观测之间。观测超时将报告失败。平台自己安装容器内的 IP 地址和集中式最短路，路由保持时间由场景给定。
