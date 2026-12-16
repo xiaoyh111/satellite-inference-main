@@ -21,6 +21,8 @@ def verify(directory: Path):
             raise ValueError(f"{directory.name}: {message}")
 
     plan = json.loads((directory / "partition-plan.json").read_text())
+    scenario_path = directory / "scenario.json"
+    scenario = json.loads(scenario_path.read_text()) if scenario_path.is_file() else {}
     metrics = json.loads((directory / "metrics.json").read_text())
     responses = list(records("responses.jsonl"))
     prompts = Counter(row["prompt"] for row in records("workload.jsonl"))
@@ -28,6 +30,14 @@ def verify(directory: Path):
     check(metrics["requests"] == len(responses), "metrics request count differs")
 
     moe = plan.get("moe")
+    moe_splits = []
+    if moe:
+        if moe.get("splits"):
+            moe_splits = list(moe["splits"])
+        elif "layer" in moe:
+            moe_splits = [{"layer": moe["layer"], "gateway": moe.get("gateway"),
+                           "experts": moe.get("experts", []), "join": moe.get("join")}]
+    full_split = bool((moe or {}).get("full_split", False))
     roles_map = plan.get("roles") or {}
     relay_nodes = {int(k) for k, v in roles_map.items() if v == "relay"}
     expert_stages = {row["node"]: row for row in plan.get("expert_stages", [])}
@@ -35,6 +45,7 @@ def verify(directory: Path):
     expected_layers = {node: list(range(stage["begin"], stage["end"]))
                        for node, stage in assigned.items()}
     stage_roles = {node: stage.get("role", "pipeline") for node, stage in assigned.items()}
+    stage_ranks = {node: stage.get("rank") for node, stage in assigned.items()}
 
     forward_steps, route_steps, combine_steps = Counter(), Counter(), Counter()
     route_expert, expert_tokens = Counter(), Counter()
@@ -133,6 +144,11 @@ def verify(directory: Path):
         for node, role in stage_roles.items():
             if role == "gateway":
                 expected_route[rid, node] = count
+            elif role == "gateway_join":
+                expected_route[rid, node] = count
+                expected_combine[rid, node] = count
+                if full_split and stage_ranks.get(node) == 1:
+                    expected_forward[rid, node] = count
             else:
                 expected_forward[rid, node] = count
                 if role == "join":
@@ -145,10 +161,11 @@ def verify(directory: Path):
     check(route_steps == expected_route, "MoE router execution counts differ")
     check(combine_steps == expected_combine, "MoE combine counts differ")
     if expert_stages:
+        split_count = max(1, len(moe_splits))
         for rid, count in token_by_request.items():
-            # The MoE layer runs on the prefill (prompt_tokens) and on every
-            # subsequent decode step (count-1). Each step routes n*top_k rows.
-            expected_moe_tokens = (prompt_by_request[rid] + count - 1) * (moe or {}).get("top_k", 1)
+            # Each split MoE layer runs on the prefill (prompt_tokens) and on every
+            # subsequent decode step (count-1), routing n*top_k rows per split layer.
+            expected_moe_tokens = split_count * (prompt_by_request[rid] + count - 1) * (moe or {}).get("top_k", 1)
             check(sum(value for (request, _), value in expert_tokens.items() if request == rid) == expected_moe_tokens,
                   f"expert token total differs for {rid}")
             for expert in expert_stages:
@@ -161,11 +178,21 @@ def verify(directory: Path):
                 check(event["effective"], "kernel did not confirm a link update")
             elif event["event"] == "routes":
                 yield {(a, b): (d, bw) for a, b, d, bw in event["links"]}
+    trace_rows = list(records("topology-trace.jsonl"))
     frames = 0
-    for actual, snapshot in zip_longest(installed_routes(), records("topology-trace.jsonl")):
-        check(actual is not None and snapshot is not None, "incomplete or extra route snapshots")
-        check(actual == link_state(snapshot), "applied links differ from trace")
-        frames += 1
+    if scenario.get("trace_loop"):
+        check(bool(trace_rows), "empty trace")
+        cycle_rows = trace_rows[:-1] if (len(trace_rows) > 1 and trace_rows[-1]["t_s"] > 0) else trace_rows
+        expected_cycle = [link_state(row) for row in cycle_rows]
+        for actual in installed_routes():
+            check(actual == expected_cycle[frames % len(expected_cycle)],
+                  f"applied cyclic links differ from trace at frame {frames}")
+            frames += 1
+    else:
+        for actual, snapshot in zip_longest(installed_routes(), trace_rows):
+            check(actual is not None and snapshot is not None, "incomplete or extra route snapshots")
+            check(actual == link_state(snapshot), "applied links differ from trace")
+            frames += 1
     check(frames > 0, "empty trace")
     total_sats = len(roles_map) if roles_map else (len(assigned) + len(expert_stages))
     summary = {"run": directory.name, "satellites": total_sats,

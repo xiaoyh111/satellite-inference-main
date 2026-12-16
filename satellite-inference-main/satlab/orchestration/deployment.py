@@ -49,6 +49,8 @@ def start_workers(controller):
         env = dict(PYTHONPATH="/app", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", OMP_NUM_THREADS=threads, MKL_NUM_THREADS=threads,
                    OPENBLAS_NUM_THREADS=threads, SATLAB_CPU_THREADS=threads, HF_HUB_OFFLINE="1", HF_HOME="/tmp/hf", HOME="/tmp", CUDA_MODULE_LOADING="LAZY",
                    TOKENIZERS_PARALLELISM="false", TRITON_CACHE_DIR="/state/triton-cache", PYTORCH_ALLOC_CONF="expandable_segments:False")
+        if CFG.get("worker_env"):
+            env.update(CFG["worker_env"])
         if CFG["reuse_wsl_runtime"]:
             env.update(CUDA_VISIBLE_DEVICES=CFG["gpus"][n-1], LD_LIBRARY_PATH="/usr/lib/wsl/lib")
         if CFG["gpu_mode"]=="mps":
@@ -67,11 +69,14 @@ def start_workers(controller):
     wait(ready,f"Workers loading or connecting; inspect {STATE}/S*.log",600)
     print(json.dumps(names))
 
-def submit(state, prompts, tokens):
+def submit(state, prompts, tokens, timeout_s=480, meta=None):
     with socket.socket(socket.AF_UNIX) as client:
-        client.settimeout(480)
+        client.settimeout(timeout_s)
         client.connect(str(state/"submit.sock"))
-        client.sendall((json.dumps(dict(prompts=prompts,max_new_tokens=tokens))+"\n").encode())
+        body = dict(prompts=prompts, max_new_tokens=tokens)
+        if meta is not None:
+            body["meta"] = meta
+        client.sendall((json.dumps(body)+"\n").encode())
         with client.makefile("rb") as stream:
             line = stream.readline()
             if not line:

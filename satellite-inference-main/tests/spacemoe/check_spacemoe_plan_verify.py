@@ -295,8 +295,161 @@ def test_48sat_example_constellation_zero_occlusion():
     assert all(50 < len(s["links"]) < 88 for s in full_snaps)
 
 
+def test_48sat_two_layer_chained_plan_role_limits_and_cyclic_verify():
+    with tempfile.TemporaryDirectory(prefix="plan-48sat-2layer-") as tmp:
+        root = Path(tmp)
+        model_dir = root / "fake-mixtral"
+        model_dir.mkdir()
+        _write_fake_mixtral_meta(model_dir, layers=12, experts=4, top_k=2)
+
+        profile_path = root / "activation-profile.json"
+        layers_profile = {
+            str(l): {
+                "tokens": 200,
+                "counts": [40, 150, 120, 90] if l % 2 == 0 else [140, 60, 150, 50],
+                "probabilities": [0.20, 0.75, 0.60, 0.45] if l % 2 == 0 else [0.70, 0.30, 0.75, 0.25],
+            }
+            for l in range(1, 13)
+        }
+        profile_path.write_text(json.dumps({
+            "model_type": "mixtral", "num_hidden_layers": 12, "num_experts": 4, "top_k": 2,
+            "layers": layers_profile,
+        }), encoding="utf-8")
+
+        raw = {
+            "host": "localhost",
+            "image": "local/satlab-wsl:ubuntu26.04",
+            "reuse_wsl_runtime": False,
+            "python": "/usr/bin/python3",
+            "gpu_mode": "shared",
+            "gpu_pool": ["0"],
+            "container_limits": {"nano_cpu": "1G", "memory_byte": "1536M"},
+            "relay_limits": {"nano_cpu": "200M", "memory_byte": "128M", "cpuset": "unpinned"},
+            "role_limits": {
+                "gateway": {"memory_byte": "1024M"},
+                "gateway_join": {"memory_byte": "1024M"},
+                "expert": {"memory_byte": "1024M"},
+            },
+            "model_path": str(model_dir),
+            "dtype": "bfloat16",
+            "constellation_grid": {
+                "planes": 6, "sats_per_plane": 8, "phasing": 1,
+                "altitude_km": 550.0, "inclination_deg": 87.0, "raan_span_deg": 90.0, "seam": True,
+            },
+            "topology": "cylindrical_grid",
+            "link_mbps": 100.0,
+            "acquire_km": 6000.0, "switch_acquire_km": 6000.0, "hysteresis_km": 50.0,
+            "max_los_angular_rate_deg_s": 0.10,
+            "space_weather_survival_prob": 0.95, "space_weather_seed": 2026,
+            "trace_window_s": 60, "trace_step_s": 30, "trace_loop": True,
+            "layers": [7, 1, 1, 3],
+            "moe": {"layers": [8, 9], "activation_profile": str(profile_path)},
+            "partition": {"strategy": "spacemoe", "window_s": 60, "step_s": 30, "outage_penalty_ms": 500.0, "placement_seed": 42},
+        }
+        cfg = resolve(raw, root, plan=True)
+        plan = deployment_plan(cfg)
+        assert plan["active_satellites"] == 12
+        assert plan["relay_satellites"] == 36
+        roles = plan["roles"]
+        assert sum(v == "pipeline" for v in roles.values()) == 1
+        assert sum(v == "gateway" for v in roles.values()) == 1
+        assert sum(v == "gateway_join" for v in roles.values()) == 1
+        assert sum(v == "join" for v in roles.values()) == 1
+        assert sum(v == "expert" for v in roles.values()) == 8
+        assert sum(v == "relay" for v in roles.values()) == 36
+        # Verify role_limits took effect
+        rmap = resource_map(cfg)
+        for sid_int in range(1, 49):
+            r = roles[str(sid_int)]
+            mem = rmap[f"S{sid_int}"]["memory_byte"]
+            if r in ("pipeline", "join"):
+                assert mem == "1536M"
+            elif r in ("gateway", "gateway_join", "expert"):
+                assert mem == "1024M"
+            else:
+                assert mem == "128M"
+        # Verify disjoint expert satellites across layers 8 and 9 and Theorem 1 on both
+        splits = plan["moe"]["splits"]
+        assert len(splits) == 2 and [s["layer"] for s in splits] == [8, 9]
+        assert not (set(splits[0]["experts"]) & set(splits[1]["experts"]))
+        for split_layer in (8, 9):
+            rows = sorted([e for e in plan["expert_stages"] if e["layer"] == split_layer], key=lambda r: -r["activation_prob"])
+            lats = [r["expected_path_ms"] for r in rows]
+            assert lats == sorted(lats), f"Theorem 1 violated on layer {split_layer}: {rows}"
+
+        # Synthetic cyclic trace_loop + gateway_join verify() check
+        run_dir = root / "synthetic-run-2layer"
+        run_dir.mkdir()
+        (run_dir / "scenario.json").write_text(json.dumps(cfg), encoding="utf-8")
+        (run_dir / "partition-plan.json").write_text(json.dumps(plan), encoding="utf-8")
+        (run_dir / "resource-map.json").write_text(json.dumps(rmap), encoding="utf-8")
+        (run_dir / "metrics.json").write_text(json.dumps({"requests": 1}), encoding="utf-8")
+        (run_dir / "workload.jsonl").write_text(json.dumps({"prompt": "hi", "dataset": "openbookqa"}) + "\n", encoding="utf-8")
+        (run_dir / "responses.jsonl").write_text(json.dumps({
+            "request_id": "req1", "prompt": "hi", "dataset": "openbookqa", "text": "hello",
+            "token_ids": [10, 20], "prompt_tokens": 4, "finish_reason": "length",
+            "accepted_ns": 100, "admitted_ns": 100, "token_ns": [500, 900],
+            "queue_ms": 0.0, "ttft_ms": 0.0004, "token_intervals_ms": [0.0004], "tpot_ms": 0.0004,
+        }) + "\n", encoding="utf-8")
+
+        events = []
+        for stg in plan["stages"]:
+            node = stg["node"]
+            lim = cfg["satellite_limits"][str(node)]
+            res = {
+                "cpu_quota_us": lim["cpu_quota_us"], "cpu_period_us": lim["cpu_period_us"],
+                "memory_max_bytes": lim["memory_byte_int"], "cpuset_effective": "0", "cpu_threads": lim["cpu_threads"],
+            }
+            events.append({"event": "ready", "node": node, "layers": list(range(stg["begin"], stg["end"])),
+                           "role": stg["role"], "rank": stg["rank"], "resources": res})
+            for pos, width in ((0, 4), (4, 1)):
+                if stg["role"] == "pipeline":
+                    events.append({"event": "forward", "id": "req1", "node": node, "pos": pos, "n": width, "start_ns": 1})
+                elif stg["role"] == "join":
+                    events.append({"event": "moe_combine", "id": "req1", "node": node, "pos": pos, "n": width, "layer": 9})
+                    events.append({"event": "forward", "id": "req1", "node": node, "pos": pos, "n": width, "start_ns": 2})
+                elif stg["role"] == "gateway_join":
+                    events.append({"event": "moe_combine", "id": "req1", "node": node, "pos": pos, "n": width, "layer": 8})
+        for exp_row in plan["expert_stages"]:
+            node = exp_row["node"]
+            lim = cfg["satellite_limits"][str(node)]
+            res = {
+                "cpu_quota_us": lim["cpu_quota_us"], "cpu_period_us": lim["cpu_period_us"],
+                "memory_max_bytes": lim["memory_byte_int"], "cpuset_effective": "0", "cpu_threads": lim["cpu_threads"],
+            }
+            events.append({"event": "ready", "node": node, "layers": [], "role": "expert", "rank": None,
+                           "layer": exp_row["layer"], "expert": exp_row["expert"],
+                           "gateway": exp_row["gateway"], "join": exp_row["join"], "resources": res})
+        for sp in splits:
+            gw_node, exps = sp["gateway"], sp["experts"]
+            events.append({"event": "moe_route", "id": "req1", "node": gw_node, "pos": 0, "n": 4, "layer": sp["layer"],
+                           "counts": {str(exps[0]): 2, str(exps[1]): 2, str(exps[2]): 2, str(exps[3]): 2}})
+            events.append({"event": "moe_route", "id": "req1", "node": gw_node, "pos": 4, "n": 1, "layer": sp["layer"],
+                           "counts": {str(exps[0]): 1, str(exps[1]): 1}})
+            for sat in exps:
+                events.append({"event": "expert_forward", "id": "req1", "node": sat, "expert": sat, "pos": 0, "tokens": 2, "layer": sp["layer"]})
+            for sat in exps[:2]:
+                events.append({"event": "expert_forward", "id": "req1", "node": sat, "expert": sat, "pos": 4, "tokens": 1, "layer": sp["layer"]})
+        (run_dir / "inference-events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+        # 2-slot trace (t=0,30,60 -> cycle of 2 slots [t=0, t=30]), 5 applied route frames (cyclic)
+        trace = [
+            {"t_s": 0, "links": [{"nodes": [1, 2], "one_way_ms": 5.0, "rate_mbps_each_direction": 100}]},
+            {"t_s": 30, "links": [{"nodes": [1, 2], "one_way_ms": 6.0, "rate_mbps_each_direction": 100}]},
+            {"t_s": 60, "links": [{"nodes": [1, 2], "one_way_ms": 7.0, "rate_mbps_each_direction": 100}]},
+        ]
+        (run_dir / "topology-trace.jsonl").write_text("".join(json.dumps(r) + "\n" for r in trace), encoding="utf-8")
+        net_evs = [
+            {"event": "routes", "cycle": k // 2, "trace_index": k % 2, "links": [[1, 2, 5000 if k % 2 == 0 else 6000, 100]]}
+            for k in range(5)
+        ]
+        (run_dir / "network-events.jsonl").write_text("".join(json.dumps(r) + "\n" for r in net_evs), encoding="utf-8")
+        summary = verify(run_dir)
+        assert summary["active_satellites"] == 12 and summary["experts"] == 8 and summary["route_snapshots"] == 5
+
+
 if __name__ == "__main__":
     test_ip_addressing_beyond_255()
     test_48sat_spacemoe_strategies_and_relays()
     test_48sat_example_constellation_zero_occlusion()
-    print("OK: 48-satellite SpaceMoE planning, zero-VRAM relays, zero-occlusion 6x8@550km grid, Top-2 verify, and 10.251.x.y addressing verified")
+    test_48sat_two_layer_chained_plan_role_limits_and_cyclic_verify()
+    print("OK: 48-satellite SpaceMoE (1-layer & 2-layer chained), role_limits, cyclic replay verify, and 6x8@550km zero-occlusion verified")

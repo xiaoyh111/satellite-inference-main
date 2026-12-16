@@ -18,6 +18,7 @@ _NUMBER_RE = re.compile(r"^([1-9][0-9]*)([KMGTkmgt]?)$")
 _DEC_SCALE = {"": 1, "k": 10**3, "m": 10**6, "g": 10**9, "t": 10**12}
 _BIN_SCALE = {"": 1, "k": 1 << 10, "m": 1 << 20, "g": 1 << 30, "t": 1 << 40}
 _NODE_FIELDS = {"nano_cpu", "memory_byte", "cpuset", "cpu_threads", "link_mbps", "extra_delay_ms"}
+_ROLE_NAMES = {"pipeline", "gateway", "gateway_join", "join", "expert", "relay"}
 _LINK_FIELDS = {"link_mbps", "extra_delay_ms", "delay_ms"}
 
 
@@ -125,6 +126,21 @@ def resolve_satellite_limits(cfg, n, roles=None):
     if default_mbps > MAX_LINK_MBPS:
         raise ValueError(f"link_mbps must be <= {MAX_LINK_MBPS}")
 
+    raw_roles = cfg.get("role_limits")
+    role_overrides = {}
+    if raw_roles is not None:
+        if not isinstance(raw_roles, dict):
+            raise ValueError("role_limits must be a mapping keyed by satellite role")
+        for role_name, spec in raw_roles.items():
+            if role_name not in _ROLE_NAMES:
+                raise ValueError(f"Unknown role {role_name!r} in role_limits; expected one of {sorted(_ROLE_NAMES)}")
+            if not isinstance(spec, dict):
+                raise ValueError(f"role_limits[{role_name}] must be a mapping")
+            unknown = set(spec) - _NODE_FIELDS
+            if unknown:
+                raise ValueError(f"Unknown role_limits fields for {role_name}: {sorted(unknown)}")
+            role_overrides[role_name] = spec
+
     raw_nodes = cfg.get("node_limits")
     overrides = {}
     if raw_nodes is not None:
@@ -144,8 +160,11 @@ def resolve_satellite_limits(cfg, n, roles=None):
     resolved = {}
     for sid_int in range(1, n + 1):
         sid = str(sid_int)
-        is_relay = isinstance(roles, dict) and roles.get(sid) == "relay"
-        spec = overrides.get(sid, {})
+        role = roles.get(sid, "pipeline") if isinstance(roles, dict) else "pipeline"
+        is_relay = role == "relay"
+        role_spec = role_overrides.get(role, {})
+        spec = dict(role_spec)
+        spec.update(overrides.get(sid, {}))
         base_nano = relay_nano_str if is_relay else default_nano_str
         base_mem = relay_mem_str if is_relay else default_mem_str
         base_cpuset = relay_cpuset_str if is_relay else "auto"

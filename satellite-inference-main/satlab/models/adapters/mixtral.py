@@ -150,17 +150,50 @@ class MixtralStage:
             return x.contiguous().view(torch.uint8).cpu().numpy().tobytes()
 
 
-class MixtralRouterStage:
-    """Gateway satellite: executes only self-attention, norms, and Top-K router of the split layer."""
+def _moe_splits(cfg):
+    moe = cfg.get("moe") or {}
+    if moe.get("splits"):
+        return moe["splits"]
+    if "layer" in moe:
+        return [{
+            "layer": moe["layer"],
+            "gateway": moe.get("gateway"),
+            "experts": moe.get("experts", []),
+            "join": moe.get("join"),
+        }]
+    return []
 
-    def __init__(self, rank, cfg, root):
+
+def _resolve_gateway_layer(rank, cfg, node=None):
+    splits = _moe_splits(cfg)
+    if node is not None:
+        for split in splits:
+            if split.get("gateway") == node:
+                return int(split["layer"]) - 1
+    counts = cfg.get("layers")
+    if isinstance(counts, list) and 1 <= rank <= len(counts):
+        if counts[rank - 1] == 1:
+            return sum(counts[: rank - 1])
+    if len(splits) == 1:
+        return int(splits[0]["layer"]) - 1
+    raise ValueError(f"Cannot resolve Mixtral gateway split layer for rank={rank}, node={node}")
+
+
+class MixtralRouterStage:
+    """Gateway satellite: executes self-attention, norms, and Top-K router of its split layer."""
+
+    def __init__(self, rank, cfg, root, node=None):
         self.config = c = _prepare_mixtral_config(root, cfg.get("max_context"))
-        self.layer = cfg["moe"]["layer"] - 1
+        self.layer = _resolve_gateway_layer(rank, cfg, node=node)
         if not 0 <= self.layer < c.num_hidden_layers:
-            raise ValueError("moe.layer outside checkpoint")
+            raise ValueError(f"split layer {self.layer + 1} outside checkpoint")
         self.dtype = getattr(torch, cfg["dtype"])
+        self.first = (rank == 1)
         self.indices = [self.layer]
         weights = Weights(root)
+        if self.first:
+            embedding = nn.Embedding(c.vocab_size, c.hidden_size)
+            self.embedding = weights.load(embedding, "model.embed_tokens", self.dtype)
         self.self_attn = MixtralAttention(c, self.layer)
         self.input_layernorm = MixtralRMSNorm(c.hidden_size, eps=c.rms_norm_eps)
         self.post_attention_layernorm = MixtralRMSNorm(c.hidden_size, eps=c.rms_norm_eps)
@@ -183,7 +216,12 @@ class MixtralRouterStage:
             expected, cache = self.cache[rid]
             if expected != pos:
                 raise ValueError(f"KV position {expected} != {pos}")
-            x = torch.frombuffer(bytearray(data), dtype=self.dtype).reshape(1, n, c.hidden_size).to("cuda")
+            if isinstance(data, torch.Tensor):
+                x = data.to(device="cuda", dtype=self.dtype)
+            elif self.first and isinstance(data, list):
+                x = self.embedding(torch.tensor([data], dtype=torch.long, device="cuda"))
+            else:
+                x = torch.frombuffer(bytearray(data), dtype=self.dtype).reshape(1, n, c.hidden_size).to("cuda")
             positions = torch.arange(pos, pos + n, device="cuda").unsqueeze(0)
             rope = self.rotary(x, positions)
             mask = None
@@ -202,6 +240,33 @@ class MixtralRouterStage:
             _, scores, indices = self.gate(flat)
             self.cache[rid] = (pos + n, cache)
             return hidden, z, scores, indices
+
+
+class MixtralGatewayJoinStage(MixtralRouterStage):
+    """Chained gateway_join satellite: combines previous split layer and runs this layer's attention + Top-K router.
+
+    In full-layer split mode, rank=1 additionally owns embed_tokens (for L1 ingress) and norm+lm_head (for L_L final join).
+    """
+
+    def __init__(self, rank, cfg, root, node=None):
+        super().__init__(rank, cfg, root, node=node)
+        self.final_join = bool((cfg.get("moe") or {}).get("full_split") and rank == 1)
+        if self.final_join:
+            c = self.config
+            weights = Weights(root)
+            norm = MixtralRMSNorm(c.hidden_size, eps=c.rms_norm_eps)
+            head = nn.Linear(c.hidden_size, c.vocab_size, bias=False)
+            self.norm = weights.load(norm, "model.norm", self.dtype)
+            self.head = weights.load(
+                head, "lm_head", self.dtype,
+                "model.embed_tokens" if getattr(c, "tie_word_embeddings", False) else None,
+            )
+
+    def finalize_token(self, x):
+        if not self.final_join:
+            raise ValueError("finalize_token is only valid on the rank-1 full-split gateway_join stage")
+        with torch.inference_mode():
+            return int(self.head(self.norm(x[:, -1, :])).argmax(-1).item())
 
 
 class MixtralJoinStage:
@@ -262,12 +327,18 @@ class MixtralJoinStage:
 
 
 class MixtralExpertStage:
-    """Expert satellite: hosts a single FFN expert of the selected split layer."""
+    """Expert satellite: hosts a single FFN expert of its assigned split layer."""
 
     def __init__(self, node, cfg, root):
         self.config = c = _prepare_mixtral_config(root, cfg.get("max_context"))
-        self.layer = cfg["moe"]["layer"] - 1
-        self.expert = cfg["moe"]["experts"].index(node)
+        found = None
+        for split in _moe_splits(cfg):
+            if node in split.get("experts", []):
+                found = (int(split["layer"]) - 1, split["experts"].index(node))
+                break
+        if found is None:
+            raise ValueError(f"Satellite S{node} not found in any moe split experts list")
+        self.layer, self.expert = found
         self.dtype = getattr(torch, cfg["dtype"])
         self.indices = []
         weights = Weights(root)
@@ -284,5 +355,6 @@ class MixtralExpertStage:
 
 Stage = MixtralStage
 RouterStage = MixtralRouterStage
+GatewayJoinStage = MixtralGatewayJoinStage
 JoinStage = MixtralJoinStage
 ExpertStage = MixtralExpertStage

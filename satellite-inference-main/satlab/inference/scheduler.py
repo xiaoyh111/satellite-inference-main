@@ -24,12 +24,13 @@ def encode_user_prompt(tokenizer, prompt):
 
 
 class Scheduler:
-    def __init__(self, cfg, stage, process, send, log):
+    def __init__(self, cfg, stage, process, send, log, on_release=None):
         self.cfg = cfg
         self.stage = stage
         self.process = process
         self.send = send
         self.log = log
+        self.on_release = on_release
         root = Path(cfg["container_model_path"])
         self.tokenizer = AutoTokenizer.from_pretrained(root, local_files_only=True)
         generation_config = root / "generation_config.json"
@@ -50,16 +51,24 @@ class Scheduler:
             pos = len(r["prompt_ids"]) + len(r["ids"])-1
             await self.process(dict(kind="step",id=rid,pos=pos,n=1),[token])
             return
-        self.stage.cache.pop(rid)
-        await self.send(dict(kind="release",id=rid))
+        if self.on_release is not None:
+            await self.on_release(rid)
+        else:
+            self.stage.cache.pop(rid, None)
+            await self.send(dict(kind="release",id=rid))
         # All downstream frames are FIFO. Release precedes a new prefill.
         del self.active[rid]
         times = r["times"]
-        r["future"].set_result(dict(request_id=rid, prompt=r["prompt"],
+        result_row = dict(request_id=rid, prompt=r["prompt"],
             text=self.tokenizer.decode(r["ids"],skip_special_tokens=True), token_ids=r["ids"],
             prompt_tokens=len(r["prompt_ids"]), finish_reason="eos" if token in self.eos else "length",
             accepted_ns=r["accepted"], admitted_ns=r["admitted"], token_ns=times,
-            **latency(r['accepted'], r['admitted'], times)))
+            **latency(r['accepted'], r['admitted'], times))
+        if r.get("meta"):
+            for k, v in r["meta"].items():
+                if k not in result_row:
+                    result_row[k] = v
+        r["future"].set_result(result_row)
         await self.admit()
 
     async def admit(self):
@@ -75,19 +84,23 @@ class Scheduler:
             msg = json.loads(await rd.readline())
             accepted = now()
             prompts, limit = msg["prompts"], msg["max_new_tokens"]
+            meta_list = msg.get("meta")
+            if meta_list is not None and (not isinstance(meta_list, list) or len(meta_list) != len(prompts)):
+                raise ValueError("meta must match prompts length")
             if not isinstance(prompts,list) or not prompts or len(prompts)+len(self.active)+len(self.pending)>self.cfg["max_pending"]+self.cfg["max_active"]:
                 raise ValueError("queue full or empty submission")
             if not isinstance(limit,int) or not 1<=limit<self.cfg["max_context"]:
                 raise ValueError("invalid generation limit")
             rows = []
-            for prompt in prompts:
+            for idx, prompt in enumerate(prompts):
                 if not isinstance(prompt,str) or not prompt.strip():
                     raise ValueError("empty prompt")
                 tokens = encode_user_prompt(self.tokenizer, prompt)
                 if len(tokens)+limit>min(self.cfg["max_context"],self.stage.config.max_position_embeddings):
                     raise ValueError("context budget exceeded")
+                row_meta = meta_list[idx] if (meta_list and isinstance(meta_list[idx], dict)) else None
                 rows.append(dict(id=uuid.uuid4().hex, accepted=accepted, prompt=prompt, prompt_ids=tokens, ids=[], times=[], limit=limit,
-                                 future=asyncio.get_running_loop().create_future()))
+                                 meta=row_meta, future=asyncio.get_running_loop().create_future()))
             self.pending.extend(rows)
             await self.admit()
             result = {"results":await asyncio.gather(*(r["future"] for r in rows))}

@@ -72,7 +72,7 @@ def load_profile(path, parents=()):
 
 def resolve(raw, directory, *, plan=True):
     cfg = dict(raw)
-    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","max_new_tokens","hold_ms","container_limits","relay_limits","node_limits","link_limits","resource_policy","moe"}
+    keys = {"satellites","model_path","venv","image","reuse_wsl_runtime","python","gpu_mode","gpus","gpu_pool","mps_percent","layers","dtype","max_active","max_pending","max_context","link_mbps","edges","topology","delay_us","return_delay_us","orbit_elements","constellation_grid","switch_link","acquire_km","switch_acquire_km","hysteresis_km","max_los_angular_rate_rad_s","max_los_angular_rate_deg_s","space_weather_survival_prob","space_weather_seed","stage_order","partition","orbit_source","model_id","revision","host","routing_mode","requests_file","trace_window_s","trace_step_s","trace_loop","workload_pacing","submit_timeout_s","worker_env","max_new_tokens","hold_ms","container_limits","relay_limits","role_limits","node_limits","link_limits","resource_policy","moe"}
     unknown = cfg.keys()-keys
     if unknown:
         raise ValueError(f"Unknown scenario fields: {sorted(unknown)}")
@@ -97,8 +97,21 @@ def resolve(raw, directory, *, plan=True):
         cfg["model_path"] = snapshot_download(cfg["model_id"], revision=cfg.get("revision"), local_files_only=True)
     if not cfg.get("model_path"):
         raise ValueError("Specify model_path or a locally cached model_id")
-    for key, default, minimum in [("trace_window_s",120,1),("trace_step_s",5,1),("max_new_tokens",20,1),("hold_ms",0,0)]:
+    for key, default, minimum in [("trace_window_s",120,1),("trace_step_s",5,1),("max_new_tokens",20,1),("hold_ms",0,0),("submit_timeout_s",480,1)]:
         cfg[key] = integer(cfg.get(key, default), key, minimum)
+    trace_loop = cfg.get("trace_loop", False)
+    if type(trace_loop) is not bool:
+        raise ValueError("trace_loop must be a boolean")
+    cfg["trace_loop"] = trace_loop
+    workload_pacing = cfg.get("workload_pacing", "arrival")
+    if workload_pacing not in ("arrival", "sequential"):
+        raise ValueError("workload_pacing must be 'arrival' or 'sequential'")
+    cfg["workload_pacing"] = workload_pacing
+    worker_env = cfg.get("worker_env")
+    if worker_env is not None:
+        if not isinstance(worker_env, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in worker_env.items()):
+            raise ValueError("worker_env must be a string-to-string mapping")
+        cfg["worker_env"] = dict(worker_env)
     for key in ("model_path","venv"):
         if key in cfg:
             cfg[key] = str((directory / Path(cfg[key]).expanduser()).resolve())
@@ -116,7 +129,11 @@ def resolve(raw, directory, *, plan=True):
     total = integer(meta["num_hidden_layers"],"model depth")
     layers_raw = cfg.get("layers", "auto")
     strategy = cfg.get("partition", {}).get("strategy", "balanced" if layers_raw == "auto" else "manual")
-    from satlab.planning.strategies.spacemoe import SPACEMOE_STRATEGIES, default_moe_stage_layers
+    from satlab.planning.strategies.spacemoe import (
+        SPACEMOE_STRATEGIES,
+        default_moe_stage_layers,
+        parse_moe_split_layers,
+    )
     all_strategies = ("balanced", "manual", "evaluate", "profiled", "orbit_aware", *SPACEMOE_STRATEGIES)
     if strategy not in all_strategies:
         raise ValueError(f"Unknown partition strategy {strategy}")
@@ -128,16 +145,16 @@ def resolve(raw, directory, *, plan=True):
     moe = cfg.get("moe")
     is_spacemoe_auto = moe is not None and strategy in SPACEMOE_STRATEGIES
     if moe is not None:
-        allowed_moe_keys = {"layer", "gateway", "experts", "join", "activation_profile", "activation_probs", "stage_count"}
-        if not isinstance(moe, dict) or "layer" not in moe or (set(moe) - allowed_moe_keys):
-            raise ValueError("moe requires layer and optional gateway/experts/join/activation_profile/activation_probs/stage_count")
+        allowed_moe_keys = {"layer", "layers", "gateway", "experts", "join", "activation_profile", "activation_probs", "stage_count"}
+        if not isinstance(moe, dict) or (set(moe) - allowed_moe_keys):
+            raise ValueError("moe requires layer/layers and optional gateway/experts/join/activation_profile/activation_probs/stage_count")
         if meta.get("model_type") not in ("qwen3_moe", "mixtral"):
             raise ValueError("moe requires a qwen3_moe or mixtral checkpoint")
         if strategy not in ("manual", "balanced", *SPACEMOE_STRATEGIES):
             raise ValueError("MoE partition supports manual, balanced, spacemoe, rand_intra_cg, rand_intra, or rand_place")
-        layer = integer(moe["layer"], "moe.layer")
-        if layer > total:
-            raise ValueError("moe.layer exceeds model depth")
+        split_layers = parse_moe_split_layers(moe, total)
+        full_split = (split_layers == list(range(1, total + 1)))
+        layer = split_layers[0]
         model_experts = integer(meta.get("num_experts") or meta.get("num_local_experts") or 0, "model experts")
         top_k = integer(meta.get("num_experts_per_tok", 1), "model top-k")
         if not 1 <= top_k <= model_experts:
@@ -146,23 +163,30 @@ def resolve(raw, directory, *, plan=True):
         if is_spacemoe_auto:
             if layers_raw == "auto":
                 req_stages = integer(moe["stage_count"], "moe.stage_count", 2) if "stage_count" in moe else None
-                layers = default_moe_stage_layers(total, layer, req_stages)
+                layers = default_moe_stage_layers(total, split_layers, req_stages)
             else:
                 from satlab.planning.planner import initial_layers
                 if not isinstance(layers_raw, list) or not layers_raw:
                     raise ValueError("layers must be 'auto' or a nonempty list of stage layer counts")
                 layers = initial_layers(layers_raw, total, len(layers_raw))
             stage_count = len(layers)
-            if stage_count + model_experts > n:
-                raise ValueError(f"Constellation size {n} cannot host {stage_count} stages + {model_experts} experts")
+            total_experts_needed = len(split_layers) * model_experts
+            if stage_count + total_experts_needed > n:
+                raise ValueError(
+                    f"Constellation size {n} cannot host {stage_count} stages + {len(split_layers)}x{model_experts} experts"
+                )
             # Provisional placeholders until topology & snapshots are resolved below when plan=True
             gateway = moe.get("gateway")
             join = moe.get("join")
             experts = list(moe.get("experts", []))
             pipeline_nodes = list(cfg.get("stage_order", list(range(1, stage_count + 1))))
             stage_order = list(pipeline_nodes)
-            moe = dict(moe, layer=layer, num_experts=model_experts, top_k=top_k)
+            moe = dict(moe, layers=split_layers, full_split=full_split, num_experts=model_experts, top_k=top_k)
+            if len(split_layers) == 1:
+                moe["layer"] = split_layers[0]
         else:
+            if len(split_layers) != 1:
+                raise ValueError("Manual/balanced moe currently supports a single split layer; use spacemoe strategies for multi-layer splits")
             for req_key in ("gateway", "experts", "join"):
                 if req_key not in moe:
                     raise ValueError(f"Manual/balanced moe requires moe.{req_key}")

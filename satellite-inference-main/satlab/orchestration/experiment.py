@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import threading
 import time
 import uuid
 import yaml
@@ -136,19 +137,24 @@ def planned_trace(state):
 
 def workload_rows(path, default_tokens):
     rows = []
-    for line in path.read_text().splitlines():
+    for index, line in enumerate(path.read_text().splitlines()):
         if not line.strip():
             continue
         row = json.loads(line)
-        arrival, prompt = row.get("arrival_ms",0), row["prompt"]
-        tokens = row.get("max_new_tokens",default_tokens)
-        if (type(arrival) is not int or arrival < 0 or not isinstance(prompt,str)
-                or not prompt.strip() or type(tokens) is not int or tokens < 1):
+        arrival = row.get("arrival_ms", 0)
+        prompt = row["prompt"]
+        tokens = row.get("max_new_tokens", default_tokens)
+        if ((arrival is not None and (type(arrival) is not int or arrival < 0))
+                or not isinstance(prompt, str) or not prompt.strip()
+                or type(tokens) is not int or tokens < 1):
             raise ValueError(f"Invalid request in {path}")
-        rows.append((arrival,prompt,tokens))
+        meta = {k: row[k] for k in ("dataset", "sample_id", "is_warmup") if k in row}
+        rows.append((arrival, index, prompt, tokens, meta or None))
     if not rows:
         raise ValueError(f"Empty workload in {path}")
-    return sorted(rows, key=lambda row: row[0])
+    if all(row[0] is not None for row in rows):
+        return sorted(rows, key=lambda row: (row[0], row[1]))
+    return rows
 
 
 def run_workload(controller):
@@ -159,18 +165,37 @@ def run_workload(controller):
         first = json.loads(next(stream))
     if first["t_s"] != 0:
         raise ValueError("Scheduled runs require an initial snapshot at t_s=0")
-    controller.apply(link_state(first), cfg["hold_ms"])
+    loop = bool(cfg.get("trace_loop", False))
+    pacing = cfg.get("workload_pacing", "arrival")
+    timeout_s = int(cfg.get("submit_timeout_s", 480))
+    init_meta = {"cycle": 0, "trace_index": 0} if loop else None
+    controller.apply(link_state(first), cfg["hold_ms"], meta=init_meta)
     origin = time.monotonic_ns()
-    append_event(state/"network-events.jsonl", dict(event="workload_origin", origin_ns=origin))
+    append_event(state/"network-events.jsonl", dict(event="workload_origin", origin_ns=origin, trace_loop=loop))
+    stop_event = threading.Event() if loop else None
+    use_sequential = (pacing == "sequential") or any(row[0] is None for row in requests)
     with ThreadPoolExecutor(max_workers=1) as network, ThreadPoolExecutor(
-            max_workers=cfg["max_pending"]+cfg["max_active"]) as clients:
-        clock = network.submit(replay, controller, trace, cfg["hold_ms"], origin, True)
-        submissions = []
-        for arrival, prompt, tokens in requests:
-            time.sleep(max(0, (origin+arrival*1_000_000-time.monotonic_ns())/1e9))
-            if clock.done(): clock.result()
-            submissions.append(clients.submit(deployment.submit, state, [prompt], tokens))
-        for task in submissions: task.result()
+            max_workers=1 if use_sequential else max(1, cfg["max_pending"]+cfg["max_active"])) as clients:
+        clock = network.submit(replay, controller, trace, cfg["hold_ms"], origin, True, loop, stop_event)
+        try:
+            if use_sequential:
+                for arrival, _, prompt, tokens, meta in requests:
+                    if arrival is not None:
+                        time.sleep(max(0, (origin+arrival*1_000_000-time.monotonic_ns())/1e9))
+                    if clock.done(): clock.result()
+                    deployment.submit(state, [prompt], tokens, timeout_s=timeout_s, meta=[meta] if meta else None)
+            else:
+                submissions = []
+                for arrival, _, prompt, tokens, meta in requests:
+                    time.sleep(max(0, (origin+arrival*1_000_000-time.monotonic_ns())/1e9))
+                    if clock.done(): clock.result()
+                    submissions.append(clients.submit(
+                        deployment.submit, state, [prompt], tokens, timeout_s, [meta] if meta else None
+                    ))
+                for task in submissions: task.result()
+        finally:
+            if stop_event is not None:
+                stop_event.set()
         clock.result()
 
 

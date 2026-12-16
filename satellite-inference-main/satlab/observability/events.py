@@ -51,6 +51,20 @@ def collect(controller, results):
                                             peak_resident_requests=max((e.get("active_kv",0) for e in seen),default=0))
             report["moe_routes"].extend({**event, "node": n, "rank": ready.get("rank")} for event in seen)
             continue
+        if role == "gateway_join":
+            routes=[event for event in events if event["event"]=="moe_route" and event.get("id") in ids]
+            combines=[event for event in events if event["event"]=="moe_combine" and event.get("id") in ids]
+            forwards=[event for event in events if event["event"]=="forward" and event.get("id") in ids]
+            if ids!={e["id"] for e in routes} or ids!={e["id"] for e in combines}:
+                raise ValueError(f"Missing gateway_join events in S{n} for this deployment")
+            report["stages"][f"S{n}"]=dict(ready=ready, role=role,
+                                            steps={rid:sum(e["id"]==rid for e in routes) for rid in ids},
+                                            peak_resident_requests=max((e.get("active_kv",0) for e in routes),default=0))
+            report["moe_routes"].extend({**event, "node": n, "rank": ready.get("rank")} for event in routes)
+            report["moe_combines"].extend({**event, "node": n, "rank": ready.get("rank")} for event in combines)
+            if forwards:
+                report["forward_events"].extend({**event, "node": n, "rank": ready.get("rank")} for event in forwards)
+            continue
         if role == "join":
             combines=[event for event in events if event["event"]=="moe_combine" and event.get("id") in ids]
             forwards=[event for event in events if event["event"]=="forward" and event.get("id") in ids]

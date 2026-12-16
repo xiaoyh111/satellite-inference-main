@@ -180,7 +180,7 @@ class OpenSNController:
     def current(self):
         return {(a,b):(d,r) for a,b,d,r in json.loads((self.state/"links.json").read_text())}
 
-    def apply(self, active, hold_ms, planned_ns=None):
+    def apply(self, active, hold_ms, planned_ns=None, meta=None):
         old = self.current()
         if not set(active)<=set(self.edges) or any(d<0 or r<=0 for d,r in active.values()):
             raise ValueError("invalid trace edge, delay or rate")
@@ -197,8 +197,11 @@ class OpenSNController:
         finish = time.monotonic_ns()
         self.save_active(active)
         marker.unlink()
+        rec = dict(event='routes', planned_ns=planned_ns, start_ns=start, links_applied_ns=carrier, routes_installed_ns=finish, links=[[a,b,*v] for (a,b),v in active.items()])
+        if isinstance(meta, dict):
+            rec.update(meta)
         with (self.state/"network-events.jsonl").open("a") as f:
-            print(json.dumps(dict(event='routes', planned_ns=planned_ns, start_ns=start, links_applied_ns=carrier, routes_installed_ns=finish, links=[[a,b,*v] for (a,b),v in active.items()])),file=f)
+            print(json.dumps(rec),file=f)
 
     def stop_deployment(self):
         # Also reclaim a deployment interrupted between container creation and worker startup.

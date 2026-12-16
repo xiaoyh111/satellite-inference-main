@@ -27,7 +27,11 @@ def load_stage(kind, role, rank, node, cfg, root):
     if role == "expert":
         return module.ExpertStage(node, cfg, root)
     if role == "gateway":
-        return module.RouterStage(rank, cfg, root)
+        return module.RouterStage(rank, cfg, root, node=node) if kind == "mixtral" else module.RouterStage(rank, cfg, root)
+    if role == "gateway_join":
+        if not hasattr(module, "GatewayJoinStage"):
+            raise ValueError(f"Adapter {kind!r} does not support chained gateway_join role")
+        return module.GatewayJoinStage(rank, cfg, root, node=node)
     if role == "join":
         return module.JoinStage(rank, cfg, root)
     return module.Stage(rank, cfg, root)

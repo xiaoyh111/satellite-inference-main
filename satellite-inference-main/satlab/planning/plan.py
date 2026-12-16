@@ -12,18 +12,27 @@ def order_for(order, nodes, *, require_s1=True):
 def deployment_plan(cfg):
     order = list(cfg.get("stage_order", cfg.get("pipeline_nodes", list(range(1, cfg["satellites"]+1)))))
     moe = cfg.get("moe")
+    roles = cfg.get("roles") or {}
     start, stages = 0, []
     for index, (node, count) in enumerate(zip(order, cfg["layers"])):
-        role = ("gateway" if moe and node == moe["gateway"] else
-                "join" if moe and node == moe["join"] else "pipeline")
+        if str(node) in roles:
+            role = roles[str(node)]
+        else:
+            role = ("gateway" if moe and node == moe.get("gateway") else
+                    "join" if moe and node == moe.get("join") else "pipeline")
         stages.append({"rank": index+1, "node": node, "begin": start, "end": start+count,
                        "next_node": order[(index+1) % len(order)], "role": role})
         start += count
     expert_stages = []
     if moe:
-        for index, node in enumerate(moe["experts"]):
-            expert_stages.append({"node": node, "expert": index, "layer": moe["layer"],
-                                  "gateway": moe["gateway"], "join": moe["join"]})
+        splits = moe.get("splits") or (
+            [{"layer": moe["layer"], "gateway": moe["gateway"], "experts": moe["experts"], "join": moe["join"]}]
+            if "experts" in moe else []
+        )
+        for split in splits:
+            for index, node in enumerate(split["experts"]):
+                expert_stages.append({"node": node, "expert": index, "layer": split["layer"],
+                                      "gateway": split["gateway"], "join": split["join"]})
     plan = {"stage_order": order, "layers": cfg["layers"], "stages": stages,
             "moe": moe, "roles": cfg.get("roles"), "expert_stages": expert_stages}
     return cfg.get("partition_plan", plan)
