@@ -44,6 +44,51 @@
   - 每次并发下发 48 个容器 Linux 内核 IP（Internet Protocol，网际协议）FIB（Forwarding Information Base，转发表）的中位耗时为 **`259.9–298.7 ms`**（含 `tc`（Traffic Control，流量控制）核验的整轮 `apply()` 中位耗时 `499.9–544.8 ms`）。
 - **推理请求负载**：固定 3 条英文空间通信与数理提示词（`arrival_ms` 分别为 `0`、`500`、`1000 ms`，`max_active: 1`，每条 `max_new_tokens: 16`，总计 `48` 个生成 token）。
 
+### 1.4 实验组一、二记录指标口径说明
+
+实验组一（`TinyMixtral-4x248M-MoE`，4 段主干 `layers: [4, 4, 1, 3]`，拆第 9 层）与实验组二（`TinyMoE-100m-2x8-ultrachat`，3 段主干 `layers: [4, 1, 5]`，拆第 5 层）运行在同一套 48 星动态星座和同一组 3 条请求负载下，所记录数据按以下四类口径统一定义（源码打点见 [`satlab/observability/metrics.py`](../satlab/observability/metrics.py) 与 [`satlab/inference/worker.py`](../satlab/inference/worker.py)）：
+
+1. **总览与规划对照指标（3.1 / 4.1 节）**：
+   - **`stage_order` / 专家星映射**：主干各阶段依次部署的卫星编号（组一为 `[段0, 段1, 网关, 合并末段]`，组二为 `[段0, 网关, 合并末段]`）以及拆分层的各专家 `[E0, E1, ...]` 所在卫星编号。
+   - **规划 MoE 层 / 主干 / 总路由 (ms)**：规划器离线基于 180 秒动态拓扑快照算出的**理论期望网络通信时延**（不含计算耗时）。其中 MoE 层为经 DP（Dynamic Programming，动态规划）求得的“网关→最慢被激活专家→合并星”时间平均路径时延；主干为各非拆分阶段间及末段回传入口星的时间平均最短路时延之和；总路由为两者之和。
+   - **平均 TTFT（Time To First Token，首 token 延迟） (ms)**：单请求 `ttft_ms = (tokens[0] - accepted) / 1e6`（从请求到达入口到吐出第 1 个 token 的总时长），对 3 条请求取均值。由于 `max_active: 1` 串行接纳，请求 #1 包含单卡多容器冷启动的 CUDA（Compute Unified Device Architecture，统一计算设备架构）初始化（约 `60–75 s`），导致请求 #2、#3 在队列中等待数十秒，因此该原始均值**不能直接代表纯网络预填充速度**。
+   - **热请求活跃 Prefill TTFT（扣除排队 / `act_pf`，ms）**：仅统计已热身的请求 #2、#3，扣除排队时间计算 `ttft_ms - queue_ms`（即从真正获准进入流水线到产出第 1 个 token 的耗时）后取平均，真实反映无冷启动与无排队阻塞下的预填充延迟。
+   - **全部平均 TPOT（Time Per Output Token，单 token 生成时延） (ms)**：单请求 `tpot_ms` 为 16 个输出 token 间 15 个相邻间隔的均值，再对 3 条请求求平均（含请求 #1 刚热身时的前期抖动）。
+   - **稳态平均 TPOT（请求 2、3，ms）**：剔除冷启动请求 #1 后，仅对完全热态的请求 #2、#3（共 30 个解码步）的 `tpot_ms` 取均值，是衡量各策略端到端解码速度的核心指标。
+   - **峰值 GPU 显存 (MiB)**：整张 RTX 5060 显卡上全部活跃容器在运行期间由 `nvidia-smi` 采样得到的总显存占用峰值。
+2. **逐请求时间线字段（3.2 / 4.2 节上半）**：
+   - **`queue_ms`**：请求在入口队列等待前序请求完成并释放 KV（Key-Value，键值）缓存的时长（`(admitted - accepted) / 1e6`）。
+   - **`解码时段`**：该请求从第 1 个 token 到第 16 个 token 相对实验起始时刻的绝对时间区间（如 `81.6–84.5 s`），用于验证全部稳态解码均完整落于 `180 s` 动态拓扑窗口内。
+3. **单步解码微基准分解（3.3 / 4.2 节下半，热态请求中位数 ms）**：
+   - **`阶段 X 计算`**：对应主干星在 GPU 上完成本地数层 Transformer 前向计算（`forward` 事件）的纯算力耗时。
+   - **`阶段 A→B 跳` / `末段→入口回传跳`**：隐藏态张量（或末段新生成的 token 编号）经多跳中继星通过 TCP（Transmission Control Protocol，传输控制协议）长连接传输至下一阶段的端到端网络耗时（因同轨每跳 `17.67 ms`，组一末段 `S31→S25` 隔 2 跳约 `35.7 ms`，组二末段 `S29→S25` 隔 4 跳约 `71.1 ms`）。
+   - **`网关分发 dispatch`（`dispatch_ms`）**：网关星完成拆分层自注意力、Top-2 门控打分、按专家掩码切分 token 并序列化打包的本地耗时。
+   - **`网关同步等待 ack_wait`（`ack_wait_ms`）**：网关星并发发出专家分发包与残差包后，直至收到合并星回发 `moe_ack` 确认包的**全层阻塞等待时长**（包含最慢专家去程 + 专家计算 + 专家回传合并星 + 合并计算 + `moe_ack` 回传网关），是跨策略对比 MoE 层同步总开销的权威指标。
+   - **`合并同步等待 combine_wait`（`wait_ms`）**：合并星收到残差帧之后，为等齐该步全部激活专家输出而额外等待的时间，即 $\max(0, t_{\text{最慢专家到达}} - t_{\text{残差到达}})$。当对比策略共享相同网关与合并星位置（如 `spacemoe` vs `rand_intra_cg`）时，该值直接反映专家绕路惩罚；当跨接缝导致残差自身也大幅延迟时（如组一 `rand_intra` 带 `*` 标注），差值会偏小，需结合 `ack_wait` 共同判断。均值显著高于中位数（如组二 `rand_intra_cg`）则表明随机放置把热门专家推至远端，命中时触发高延迟长尾尖峰。
+   - **`合并计算`（`combine_ms`）**：合并星在 GPU 上对各专家返回张量按门控权重加权求和并叠加残差的算子耗时（通常 `0.4–1.6 ms`）。
+4. **专家真实负载与放置路径对照（3.4 / 4.3 节）**：
+   - **`校准概率 p_i`**：离线采样统计的边缘激活概率（Top-2 下求和为 `2.0`），作为定理 1 排序的输入依据；
+   - **`实测调用次数 / token 数`**：本次 3 条请求全过程（Prefill + Decode）中该专家真实被路由激活的步数与累计处理的 token 数，用于核验线上真实热度与离线校准排序的一致性；
+   - **`各策略承载星（规划路径 ms）`**：该专家被部署的卫星编号以及规划期算出的“网关→该专家星→合并星”时间平均路径时延。
+
+### 1.5 单容器真实资源占用构成（活跃计算容器 vs 纯中继容器）
+
+48 颗卫星对应 48 个基于极简骨架镜像 `local/satlab-wsl:ubuntu26.04` 启动的独立 Docker 容器（容器主进程 PID（Process Identifier，进程标识符）1 均为 `/bin/sleep infinity`），按角色分为**活跃计算卫星容器**（组一 `8` 个、组二 `11` 个）与**纯中继卫星容器**（`role: "relay"`，组一 `40` 个、组二 `37` 个）。需严格区分 **`cgroup`（Control Group，控制组）v2 硬上限（非预留）** 与 **运行时真实占用构成**：
+
+| 资源维度 | 活跃计算卫星容器（`pipeline` / `gateway` / `expert` / `join`） | 纯中继卫星容器（`relay`） |
+| --- | --- | --- |
+| **GPU 显存（VRAM）** | `gpu_mode: shared` 共享单张 `8151 MiB` 显卡，无每容器硬隔离；总实测 `~4.95 GiB`（8 星）/ `~4.05 GiB`（11 星），单星实际约 `360–920 MiB` | **严格 `0 MiB`**（OpenSN Go 钩子跳过 `/dev/dxg` 挂载，且不启动 Python 进程） |
+| **宿主机主存（RAM）** | `cgroup v2` 上限 `2 GiB`（`memory_byte: "2G"`）；单容器实测 RSS（Resident Set Size，常驻内存集大小）约 `650–800 MiB`（共享动态库与只读文件页经 Linux 页缓存跨容器复用） | `cgroup v2` 上限 `128 MiB`（`memory_byte: "128M"`）；容器内 `/bin/sleep` RSS 仅 `1–2 MiB`，叠加宿主侧 `containerd-shim` 与网络命名空间内核对象合计约 `20–25 MiB`/星 |
+| **CPU 算力与调度** | `nano_cpu: "1G"`（`cpu.max = 5050/5000 us`）、`cpuset: "auto"` 绑 1 核、`1` 线程；稳态解码绝大部分时间阻塞于 `asyncio` 网络等待，仅算子提交与收发瞬间活跃 | `nano_cpu: "200M"`（`cpu.max = 1001/5000 us`）、`cpuset: "unpinned"` 不绑核；用户态近 `0%`，星间转发由 Linux 内核软中断完成 |
+| **磁盘与挂载** | 无每容器磁盘配额；通过只读挂载（`:ro`）跨容器共享宿主唯一 1 份源码（`/app/satlab`）、模型权重（`/model`）及 WSL Python/系统目录；日志与 Triton 缓存写至共享 `/state`；容器私有可写层仅 KB 级（`/tmp/satellite.ready` 等） | 同上只读共享挂载，不写日志，私有可写层几乎为空 |
+| **网络协议栈** | 独立网络命名空间 + `lo`（`10.251.x.y/32`）+ `3–4` 对 `veth`（Virtual Ethernet，虚拟以太网接口）+ `47` 条动态内核 IP 路由 + 应用层 TCP 长连接（端口 `43106`）；带宽/延迟由链路侧 `tc` `netem`（Network Emulator，网络仿真器）与 `tbf`（Token Bucket Filter，令牌桶过滤器）施加 | 同等独立网络命名空间、`lo`、`veth` 与 47 条内核路由（`ip_forward=1`）；无应用层套接字，纯内核三层转发 |
+
+其中，每颗**活跃计算卫星容器的 GPU 显存真实占用**由以下四部分叠加而成（权重明细另见 [`local/spacemoe-code-walkthrough/05-model-loading-and-mixtral-role-adapters.md`](../../local/spacemoe-code-walkthrough/05-model-loading-and-mixtral-role-adapters.md)）：
+1. **进程级 CUDA / PyTorch 固定底座（占比最大，约 `350–450 MiB`/星）**：包含驱动层独立 CUDA 上下文、PyTorch 显存缓存分配器预留池，以及在 `CUDA_MODULE_LOADING=LAZY` 下按需载入的 cuBLAS（CUDA Basic Linear Algebra Subprograms，CUDA 基础线性代数子程序库）句柄、工作区与核函数代码页（实测反推：`TinyMixtral` 8 进程均值约 `452 MiB`/星，`TinyMoE` 因隐藏维仅 `384`、工作区更小，11 进程均值约 `350 MiB`/星）。
+2. **按角色精确切片的 BF16 模型权重（全网零冗余）**：以组一 `TinyMixtral`（合计 `1337.16 MiB`）为例，`pipeline` 段 `S25`（词嵌入 + L1–L4）占 `466.55 MiB`、`S27`（L5–L8）占 `404.05 MiB`，`join` 末段 `S31`（L10–L12 + 末层归一化 + `lm_head`）占 `365.54 MiB`，4 颗 `expert` 星（各仅 1 个 SwiGLU（Swish-Gated Linear Unit，Swish 门控线性单元）FFN（Feed-Forward Network，前馈网络）的 `w1/w2/w3`）各占 **`24.00 MiB`**，`gateway` 星 `S29`（仅第 9 层自注意力、RMSNorm（Root Mean Square Layer Normalization，均方根层归一化）与门控）仅占 **`5.01 MiB`**。组二 `TinyMoE` 全模型仅 `191.52 MiB`，分摊至 11 颗星上单星权重仅数 MiB 至数十 MiB。
+3. **KV 缓存（`DynamicCache`）**：仅存在于带注意力层的 `pipeline`、`gateway`、`join` 容器中，`expert` 专家容器严格为 `0 B`；在 `max_active: 1`、短上下文下每星仅占数百 KiB 至数 MiB，且单请求完成后立即释放。
+4. **前向临时中间激活与分配器碎片**：单步前向的隐藏态与注意力中间张量，计算完毕即归还 PyTorch 缓存池。
+
 ---
 
 ## 2. 离线单元测试与等价性校验记录
