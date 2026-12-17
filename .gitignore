@@ -18,7 +18,8 @@ Thumbs.db
 .vscode/
 .idea/
 
-# PPT 实时预览临时锁文件
+# PPT 实时预览与 Office 临时锁文件
 local/PPT/**/live_preview/
 local/PPT/**/.preview/
 local/PPT/**/.import-sources.lock
+~$*.pptx
