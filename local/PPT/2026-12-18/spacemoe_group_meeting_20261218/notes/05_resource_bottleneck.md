@@ -1,1 +1,1 @@
-重点说明 cuBLAS 和显存内存双撞墙的原因：cuBLAS 是 NVIDIA 提供的 GPU 基础线性代数加速库，PyTorch 执行大模型注意力与全连接矩阵乘法时必须为每个独立进程初始化一份 cuBLAS 句柄和临时工作区显存；叠加 CUDA 进程上下文与缓存池，每个独立容器固定占 350 到 450 MiB 显存和 0.8 到 1.45 GiB 内存，因此 20 颗活跃星就占满了 30.9 GB 宿主机内存。
+重点说明 cuBLAS、cgroup v2 与撞墙原因：cuBLAS 是 NVIDIA 的 GPU 线性代数加速库，每个独立 PyTorch 进程都必须各自初始化 CUDA 上下文、cuBLAS 工作区与显存缓存池，固定占 350–450 MiB 显存和 0.8–1.45 GiB 内存，因此 20 颗活跃星便占满 30.9 GB 宿主机内存；文中容器内存峰值均由 Linux 内核资源控制机制 cgroup v2（Control Group v2）直接统计。

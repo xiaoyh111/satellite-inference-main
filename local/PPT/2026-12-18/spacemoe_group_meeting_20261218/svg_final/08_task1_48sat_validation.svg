@@ -19,7 +19,7 @@
   </g>
 
   
-  <g id="split-layer-validation-chart" data-pptx-bounds="48 222 830 436" data-pptx-replace-with="chart" data-pptx-fallback-sha256="e66c4e99120370de3cba3e25d73dbca19e31740d18f865f6bbf16e31b026f157">
+  <g id="split-layer-validation-chart" data-pptx-bounds="48 222 830 436" data-pptx-replace-with="chart" data-pptx-fallback-sha256="ed787c8ff1081483f126aeac368a6876d88b9d8487aae8d3912dea046729449a">
     <metadata type="application/json">
       {
         "name": "split-layer-validation-chart",
@@ -36,11 +36,13 @@
           "category": {"kind": "text"}
         },
         "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
-        "plot_area": {"x": 114, "y": 298, "width": 740, "height": 300},
+        "plot_area": {"x": 114, "y": 300, "width": 740, "height": 270},
         "show_legend": true,
         "legend_position": "top",
         "style": {"colors": ["#0F2E5A", "#60A5FA"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#1E293B", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
         "notes": [
+          {"text": "纯网络时延 (ms)", "width": 110},
+          {"text": "模型与放置策略", "width": 110},
           {"text": "TinyMixtral (L8–L9, 12 活跃) → 2.41×", "width": 290},
           {"text": "TinyMoE (L5–L6, 20 活跃) → 2.43×", "width": 280}
         ]
@@ -50,88 +52,90 @@
     <text x="66" y="250" font-size="17" font-weight="bold" fill="#0F2E5A">48 星纯拆分两层热态 Decode 纯网络时延：真机实测 vs DP 理论 (ms)</text>
 
     
-    <rect x="66" y="264" width="14" height="12" rx="2" fill="#0F2E5A" />
-    <text x="86" y="275" font-size="14" fill="#1E293B">真机实测纯网络均值</text>
-    <rect x="242" y="264" width="14" height="12" rx="2" fill="#60A5FA" />
-    <text x="262" y="275" font-size="14" fill="#1E293B">离线 DP 理论代理值</text>
+    <text x="66" y="286" font-size="12" fill="#52647A">纯网络时延 (ms)</text>
+    <rect x="512" y="264" width="14" height="12" rx="2" fill="#0F2E5A" />
+    <text x="532" y="275" font-size="14" fill="#1E293B">真机实测纯网络均值</text>
+    <rect x="688" y="264" width="14" height="12" rx="2" fill="#60A5FA" />
+    <text x="708" y="275" font-size="14" fill="#1E293B">离线 DP 理论代理值</text>
 
     <g id="split-layer-validation-chart-chartArea">
       <g id="split-layer-validation-chart-grid" stroke="#E8EEF5" stroke-width="1">
-        <line x1="114" y1="538" x2="854" y2="538" />
-        <line x1="114" y1="478" x2="854" y2="478" />
-        <line x1="114" y1="418" x2="854" y2="418" />
-        <line x1="114" y1="358" x2="854" y2="358" />
-        <line x1="114" y1="298" x2="854" y2="298" />
+        <line x1="114" y1="516" x2="854" y2="516" />
+        <line x1="114" y1="462" x2="854" y2="462" />
+        <line x1="114" y1="408" x2="854" y2="408" />
+        <line x1="114" y1="354" x2="854" y2="354" />
+        <line x1="114" y1="300" x2="854" y2="300" />
       </g>
       <g id="split-layer-validation-chart-axis" stroke="#94A3B8" stroke-width="1.5">
-        <line x1="114" y1="298" x2="114" y2="598" />
-        <line x1="114" y1="598" x2="854" y2="598" />
+        <line x1="114" y1="300" x2="114" y2="570" />
+        <line x1="114" y1="570" x2="854" y2="570" />
       </g>
-      <line x1="484" y1="298" x2="484" y2="634" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,4" />
+      <line x1="484" y1="300" x2="484" y2="624" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,4" />
 
       <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
-        <text x="106" y="603">0</text>
-        <text x="106" y="543">50</text>
-        <text x="106" y="483">100</text>
-        <text x="106" y="423">150</text>
-        <text x="106" y="363">200</text>
-        <text x="106" y="303">250</text>
+        <text x="106" y="575">0</text>
+        <text x="106" y="521">50</text>
+        <text x="106" y="467">100</text>
+        <text x="106" y="413">150</text>
+        <text x="106" y="359">200</text>
+        <text x="106" y="305">250</text>
       </g>
 
       
       
-      <rect x="130.25" y="478.4" width="28" height="119.6" fill="#0F2E5A" />
-      <text x="144.25" y="473" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">99.7</text>
-      <rect x="162.25" y="484.5" width="28" height="113.5" fill="#60A5FA" />
-      <text x="176.25" y="479" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">94.6</text>
+      <rect x="130.25" y="462.3" width="28" height="107.7" fill="#0F2E5A" />
+      <text x="144.25" y="457" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">99.7</text>
+      <rect x="162.25" y="467.8" width="28" height="102.2" fill="#60A5FA" />
+      <text x="176.25" y="462" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">94.6</text>
 
-      <rect x="222.75" y="405.5" width="28" height="192.5" fill="#0F2E5A" />
-      <text x="236.75" y="400" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">160.4</text>
-      <rect x="254.75" y="418.4" width="28" height="179.6" fill="#60A5FA" />
-      <text x="268.75" y="413" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">149.7</text>
+      <rect x="222.75" y="396.8" width="28" height="173.2" fill="#0F2E5A" />
+      <text x="236.75" y="391" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">160.4</text>
+      <rect x="254.75" y="408.3" width="28" height="161.7" fill="#60A5FA" />
+      <text x="268.75" y="403" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">149.7</text>
 
-      <rect x="315.25" y="365.4" width="28" height="232.6" fill="#0F2E5A" />
-      <text x="329.25" y="360" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">193.8</text>
-      <rect x="347.25" y="383.0" width="28" height="215.0" fill="#60A5FA" />
-      <text x="361.25" y="378" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">179.2</text>
+      <rect x="315.25" y="360.7" width="28" height="209.3" fill="#0F2E5A" />
+      <text x="329.25" y="355" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">193.8</text>
+      <rect x="347.25" y="376.5" width="28" height="193.5" fill="#60A5FA" />
+      <text x="361.25" y="371" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">179.2</text>
 
-      <rect x="407.75" y="309.8" width="28" height="288.2" fill="#0F2E5A" />
-      <text x="421.75" y="304" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">240.2</text>
-      <rect x="439.75" y="334.8" width="28" height="263.2" fill="#60A5FA" />
-      <text x="453.75" y="329" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">219.3</text>
+      <rect x="407.75" y="310.6" width="28" height="259.4" fill="#0F2E5A" />
+      <text x="421.75" y="305" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">240.2</text>
+      <rect x="439.75" y="333.2" width="28" height="236.8" fill="#60A5FA" />
+      <text x="453.75" y="328" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">219.3</text>
 
-      <rect x="500.25" y="478.0" width="28" height="120.0" fill="#0F2E5A" />
-      <text x="514.25" y="472" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.0</text>
-      <rect x="532.25" y="477.8" width="28" height="120.2" fill="#60A5FA" />
-      <text x="546.25" y="472" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.2</text>
+      <rect x="500.25" y="462.0" width="28" height="108.0" fill="#0F2E5A" />
+      <text x="514.25" y="456" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.0</text>
+      <rect x="532.25" y="461.8" width="28" height="108.2" fill="#60A5FA" />
+      <text x="546.25" y="456" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.2</text>
 
-      <rect x="592.75" y="428.9" width="28" height="169.1" fill="#0F2E5A" />
-      <text x="606.75" y="423" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">140.9</text>
-      <rect x="624.75" y="441.6" width="28" height="156.4" fill="#60A5FA" />
-      <text x="638.75" y="436" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">130.3</text>
+      <rect x="592.75" y="417.8" width="28" height="152.2" fill="#0F2E5A" />
+      <text x="606.75" y="412" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">140.9</text>
+      <rect x="624.75" y="429.3" width="28" height="140.7" fill="#60A5FA" />
+      <text x="638.75" y="424" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">130.3</text>
 
-      <rect x="685.25" y="359.3" width="28" height="238.7" fill="#0F2E5A" />
-      <text x="699.25" y="354" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">198.9</text>
-      <rect x="717.25" y="378.2" width="28" height="219.8" fill="#60A5FA" />
-      <text x="731.25" y="373" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">183.2</text>
+      <rect x="685.25" y="355.2" width="28" height="214.8" fill="#0F2E5A" />
+      <text x="699.25" y="350" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">198.9</text>
+      <rect x="717.25" y="372.1" width="28" height="197.9" fill="#60A5FA" />
+      <text x="731.25" y="367" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">183.2</text>
 
-      <rect x="777.75" y="306.2" width="28" height="291.8" fill="#0F2E5A" />
-      <text x="791.75" y="301" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">243.2</text>
-      <rect x="809.75" y="307.7" width="28" height="290.3" fill="#60A5FA" />
-      <text x="823.75" y="302" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">241.9</text>
+      <rect x="777.75" y="307.3" width="28" height="262.7" fill="#0F2E5A" />
+      <text x="791.75" y="302" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">243.2</text>
+      <rect x="809.75" y="308.7" width="28" height="261.3" fill="#60A5FA" />
+      <text x="823.75" y="303" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">241.9</text>
 
       <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
-        <text x="160.25" y="618">Mix·SM</text>
-        <text x="252.75" y="618">Mix·CG</text>
-        <text x="345.25" y="618">Mix·In</text>
-        <text x="437.75" y="618">Mix·Pl</text>
-        <text x="530.25" y="618">MoE·SM</text>
-        <text x="622.75" y="618">MoE·CG</text>
-        <text x="715.25" y="618">MoE·In</text>
-        <text x="807.75" y="618">MoE·Pl</text>
+        <text x="160.25" y="589">Mix·SM</text>
+        <text x="252.75" y="589">Mix·CG</text>
+        <text x="345.25" y="589">Mix·In</text>
+        <text x="437.75" y="589">Mix·Pl</text>
+        <text x="530.25" y="589">MoE·SM</text>
+        <text x="622.75" y="589">MoE·CG</text>
+        <text x="715.25" y="589">MoE·In</text>
+        <text x="807.75" y="589">MoE·Pl</text>
       </g>
-      <text x="299" y="646" font-size="14" font-weight="bold" fill="#1D64C8" text-anchor="middle">TinyMixtral (L8–L9, 12 活跃) → 2.41×</text>
-      <text x="669" y="646" font-size="14" font-weight="bold" fill="#0D9488" text-anchor="middle">TinyMoE (L5–L6, 20 活跃) → 2.43×</text>
+      <text x="299" y="616" font-size="14" font-weight="bold" fill="#1D64C8" text-anchor="middle">TinyMixtral (L8–L9, 12 活跃) → 2.41×</text>
+      <text x="669" y="616" font-size="14" font-weight="bold" fill="#0D9488" text-anchor="middle">TinyMoE (L5–L6, 20 活跃) → 2.43×</text>
+      <text x="484" y="644" font-size="12" fill="#52647A" text-anchor="middle">模型与放置策略</text>
     </g>
   </g>
 

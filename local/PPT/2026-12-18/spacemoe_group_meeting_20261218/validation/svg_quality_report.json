@@ -4,7 +4,7 @@
   "target": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218",
   "source_fingerprint": {
     "algorithm": "sha256",
-    "digest": "cb803cfb042e7ded0d36d222dd931aabd443651a8f33b2f35fff54eefaff2370",
+    "digest": "9e1e02682820dc33dcb7599abe3b35cd2e3188703d3eccf8991aa4871da52a7a",
     "file_count": 11,
     "files": [
       {
@@ -21,31 +21,31 @@
       },
       {
         "file": "04_offline_1056sat_sweep.svg",
-        "sha256": "186f3f54ed9059f16fef6ca7213d8409b9cdc07a8794c8c644a4e8db4d3848e7"
+        "sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
       },
       {
         "file": "05_resource_bottleneck.svg",
-        "sha256": "892149cd1df07b13c9edc04b2f9f3c967535b545421cc38cc59a1693a063f34b"
+        "sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
       },
       {
         "file": "06_route4_gpu_proxy.svg",
-        "sha256": "2f8143e09f9ea05480dd1282a0882e214e259cece00fafb7dd9c1fcb86b89f52"
+        "sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
       },
       {
         "file": "07_concurrent_network_refresh.svg",
-        "sha256": "4a61db97ba93e734248cbf80159fd2738fa6e38dda992b12da8733a17c7c624b"
+        "sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
       },
       {
         "file": "08_task1_48sat_validation.svg",
-        "sha256": "8ecfb5c94e3dfba44bf2dbeff8738dae273e50dabc6b0187a8962fafc0b48100"
+        "sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
       },
       {
         "file": "09_fullsplit_results_ablation.svg",
-        "sha256": "eaa5db161e05ffd64a9bddc10b7ac8061dbfaffb3bdf70b0186740b27d31b47a"
+        "sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
       },
       {
         "file": "10_polar_trace_and_audit.svg",
-        "sha256": "d41cbec151b735e9ebd8e7bd28b007fbd32c4718d1702759b1e4d09ef6de0012"
+        "sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
       },
       {
         "file": "11_summary.svg",
@@ -144,7 +144,7 @@
     "scope": "informational-not-a-quota",
     "pages": 11,
     "totals": {
-      "text_elements": 457,
+      "text_elements": 475,
       "image_placements": 0,
       "icons": 12,
       "svg_geometry_elements": 448,
@@ -460,7 +460,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "186f3f54ed9059f16fef6ca7213d8409b9cdc07a8794c8c644a4e8db4d3848e7"
+      "source_sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
     },
     {
       "file": "05_resource_bottleneck.svg",
@@ -471,7 +471,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 40,
+          "text_elements": 42,
           "images": {
             "placements": 0,
             "files": [],
@@ -517,7 +517,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 40,
+        "text_elements": 42,
         "tspan_elements": 14,
         "contextual_values": {
           "colors": [
@@ -528,7 +528,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "892149cd1df07b13c9edc04b2f9f3c967535b545421cc38cc59a1693a063f34b"
+      "source_sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
     },
     {
       "file": "06_route4_gpu_proxy.svg",
@@ -539,7 +539,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 53,
+          "text_elements": 57,
           "images": {
             "placements": 0,
             "files": [],
@@ -586,7 +586,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 53,
+        "text_elements": 57,
         "tspan_elements": 8,
         "contextual_values": {
           "colors": [
@@ -598,7 +598,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "2f8143e09f9ea05480dd1282a0882e214e259cece00fafb7dd9c1fcb86b89f52"
+      "source_sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
     },
     {
       "file": "07_concurrent_network_refresh.svg",
@@ -609,7 +609,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 63,
+          "text_elements": 67,
           "images": {
             "placements": 0,
             "files": [],
@@ -655,7 +655,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 63,
+        "text_elements": 67,
         "tspan_elements": 6,
         "contextual_values": {
           "colors": [
@@ -665,7 +665,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "4a61db97ba93e734248cbf80159fd2738fa6e38dda992b12da8733a17c7c624b"
+      "source_sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
     },
     {
       "file": "08_task1_48sat_validation.svg",
@@ -676,7 +676,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 52,
+          "text_elements": 54,
           "images": {
             "placements": 0,
             "files": [],
@@ -720,7 +720,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 52,
+        "text_elements": 54,
         "tspan_elements": 6,
         "contextual_values": {
           "colors": [
@@ -732,7 +732,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "8ecfb5c94e3dfba44bf2dbeff8738dae273e50dabc6b0187a8962fafc0b48100"
+      "source_sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
     },
     {
       "file": "09_fullsplit_results_ablation.svg",
@@ -743,7 +743,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 54,
+          "text_elements": 58,
           "images": {
             "placements": 0,
             "files": [],
@@ -789,7 +789,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 54,
+        "text_elements": 58,
         "tspan_elements": 2,
         "contextual_values": {
           "colors": [
@@ -799,7 +799,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "eaa5db161e05ffd64a9bddc10b7ac8061dbfaffb3bdf70b0186740b27d31b47a"
+      "source_sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
     },
     {
       "file": "10_polar_trace_and_audit.svg",
@@ -810,7 +810,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 42,
+          "text_elements": 44,
           "images": {
             "placements": 0,
             "files": [],
@@ -854,7 +854,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 42,
+        "text_elements": 44,
         "tspan_elements": 7,
         "contextual_values": {
           "colors": [
@@ -864,7 +864,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "d41cbec151b735e9ebd8e7bd28b007fbd32c4718d1702759b1e4d09ef6de0012"
+      "source_sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
     },
     {
       "file": "11_summary.svg",

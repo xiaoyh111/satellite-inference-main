@@ -79,7 +79,7 @@
   </g>
 
   <!-- Right Top: RAM comparison horizontal bar chart -->
-  <g id="ram-comparison-chart" data-pptx-bounds="768 140 464 242" data-pptx-replace-with="chart" data-pptx-fallback-sha256="9b3829a9343d0f317b192f431255e4b716bfe8364cf743825deda6fed6adaab2">
+  <g id="ram-comparison-chart" data-pptx-bounds="768 140 464 242" data-pptx-replace-with="chart" data-pptx-fallback-sha256="39047bdfcae1452be2fd99a5da83de38bc78cd38c749214de426ec08e65a6f02">
     <metadata type="application/json">
       {
         "name": "ram-comparison-chart",
@@ -101,13 +101,14 @@
         "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.00", "font_size": 14, "bold": true, "color": "#0F2E5A"},
         "plot_area": {"x": 918, "y": 192, "width": 270, "height": 144},
         "style": {"colors": ["#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
-        "notes": [{"text": "VRAM 仅 1.87–3.62 GiB", "width": 160}]
+        "notes": [{"text": "VRAM 仅 1.87–3.62 GiB", "width": 160}, {"text": "部署模式", "width": 64}, {"text": "WSL 总内存峰值 (GiB)", "width": 150}]
       }
     </metadata>
     <rect x="768" y="140" width="464" height="242" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
     <text x="784" y="168" font-size="17" font-weight="bold" fill="#0F2E5A">WSL 总内存峰值骤降 4×（GiB）</text>
     <text x="1216" y="168" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="end">VRAM 仅 1.87–3.62 GiB</text>
     <g id="ram-comparison-chart-chartArea">
+      <text x="910" y="188" font-size="12" fill="#52647A" text-anchor="end">部署模式</text>
       <g id="ram-comparison-chart-grid" stroke="#E8EEF5" stroke-width="1">
         <line x1="985.5" y1="192" x2="985.5" y2="336"/>
         <line x1="1053" y1="192" x2="1053" y2="336"/>
@@ -118,13 +119,14 @@
         <line x1="918" y1="192" x2="918" y2="336"/>
         <line x1="918" y1="336" x2="1188" y2="336"/>
       </g>
-      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="middle">
-        <text x="918" y="356">0</text>
-        <text x="985.5" y="356">5</text>
-        <text x="1053" y="356">10</text>
-        <text x="1120.5" y="356">15</text>
-        <text x="1188" y="356">20</text>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="918" y="352">0</text>
+        <text x="985.5" y="352">5</text>
+        <text x="1053" y="352">10</text>
+        <text x="1120.5" y="352">15</text>
+        <text x="1188" y="352">20</text>
       </g>
+      <text x="1053" y="374" font-size="12" fill="#52647A" text-anchor="middle">WSL 总内存峰值 (GiB)</text>
       <g font-size="13" fill="#1E293B" text-anchor="end">
         <text x="910" y="221">48星独立(20活)</text>
         <text x="910" y="269">120星代理(60活)</text>
@@ -143,7 +145,7 @@
   </g>
 
   <!-- Right Bottom: Latency 3-part breakdown stacked horizontal bar chart -->
-  <g id="latency-breakdown-chart" data-pptx-bounds="768 396 464 262" data-pptx-replace-with="chart" data-pptx-fallback-sha256="3d3cba598807dca6bac98ec242ed8a3a35b13f3bfb9cc93b81d4b79216abc6fd">
+  <g id="latency-breakdown-chart" data-pptx-bounds="768 396 464 262" data-pptx-replace-with="chart" data-pptx-fallback-sha256="c9d31c8712dfe0037fc5f04febcd2ac0fe359df9ea5b7e6e1bb71fa86d0ccdb5">
     <metadata type="application/json">
       {
         "name": "latency-breakdown-chart",
@@ -161,62 +163,66 @@
           "value": {"minimum": 0, "maximum": 100, "major_unit": 25},
           "category": {"kind": "text", "reverse": true}
         },
-        "plot_area": {"x": 904, "y": 466, "width": 300, "height": 132},
+        "plot_area": {"x": 904, "y": 470, "width": 300, "height": 112},
         "show_legend": true,
         "legend_position": "top",
-        "style": {"colors": ["#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#1E293B", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "style": {"colors": ["#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
         "notes": [
           {"text": "91.0% (351 ms)", "width": 120},
           {"text": "89.5% (327 ms)", "width": 120},
+          {"text": "模型与星座", "width": 80},
+          {"text": "单 token 时延占比 (%)", "width": 150},
           {"text": "结论：~90% 以上为真实星间多跳网络，保真度高", "width": 340}
         ]
       }
     </metadata>
     <rect x="768" y="396" width="464" height="262" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
-    <text x="784" y="424" font-size="17" font-weight="bold" fill="#0F2E5A">共享代理单 token 时延构成（%）</text>
-    <rect x="784" y="438" width="12" height="12" rx="2" fill="#D97706"/>
-    <text x="802" y="449" font-size="13" fill="#1E293B">UDS IPC 代理</text>
-    <rect x="904" y="438" width="12" height="12" rx="2" fill="#1D64C8"/>
-    <text x="922" y="449" font-size="13" fill="#1E293B">GPU 算子计算</text>
-    <rect x="1032" y="438" width="12" height="12" rx="2" fill="#0F2E5A"/>
-    <text x="1050" y="449" font-size="13" fill="#1E293B">OpenSN 真实网络</text>
+    <text x="784" y="422" font-size="17" font-weight="bold" fill="#0F2E5A">共享代理单 token 时延构成（%）</text>
+    <rect x="784" y="434" width="12" height="10" rx="2" fill="#D97706"/>
+    <text x="802" y="443" font-size="12" fill="#1E293B">UDS IPC 代理</text>
+    <rect x="900" y="434" width="12" height="10" rx="2" fill="#1D64C8"/>
+    <text x="918" y="443" font-size="12" fill="#1E293B">GPU 算子计算</text>
+    <rect x="1024" y="434" width="12" height="10" rx="2" fill="#0F2E5A"/>
+    <text x="1042" y="443" font-size="12" fill="#1E293B">OpenSN 真实网络</text>
 
     <g id="latency-breakdown-chart-chartArea">
+      <text x="896" y="465" font-size="12" fill="#52647A" text-anchor="end">模型与星座</text>
       <g id="latency-breakdown-chart-grid" stroke="#E8EEF5" stroke-width="1">
-        <line x1="979" y1="466" x2="979" y2="598"/>
-        <line x1="1054" y1="466" x2="1054" y2="598"/>
-        <line x1="1129" y1="466" x2="1129" y2="598"/>
-        <line x1="1204" y1="466" x2="1204" y2="598"/>
+        <line x1="979" y1="470" x2="979" y2="582"/>
+        <line x1="1054" y1="470" x2="1054" y2="582"/>
+        <line x1="1129" y1="470" x2="1129" y2="582"/>
+        <line x1="1204" y1="470" x2="1204" y2="582"/>
       </g>
       <g id="latency-breakdown-chart-axis" stroke="#94A3B8" stroke-width="1.5">
-        <line x1="904" y1="466" x2="904" y2="598"/>
-        <line x1="904" y1="598" x2="1204" y2="598"/>
+        <line x1="904" y1="470" x2="904" y2="582"/>
+        <line x1="904" y1="582" x2="1204" y2="582"/>
       </g>
-      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="middle">
-        <text x="904" y="616">0</text>
-        <text x="979" y="616">25</text>
-        <text x="1054" y="616">50</text>
-        <text x="1129" y="616">75</text>
-        <text x="1204" y="616">100</text>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="904" y="598">0</text>
+        <text x="979" y="598">25</text>
+        <text x="1054" y="598">50</text>
+        <text x="1129" y="598">75</text>
+        <text x="1204" y="598">100</text>
       </g>
+      <text x="1054" y="618" font-size="12" fill="#52647A" text-anchor="middle">单 token 时延占比 (%)</text>
       <g font-size="13" fill="#1E293B" text-anchor="end">
-        <text x="896" y="505">Mixtral 120星</text>
-        <text x="896" y="571">TinyMoE 140星</text>
+        <text x="896" y="503">Mixtral 120星</text>
+        <text x="896" y="559">TinyMoE 140星</text>
       </g>
-      <!-- chart-plot-area: object=latency-breakdown-chart | 904,466,1204,598 -->
+      <!-- chart-plot-area: object=latency-breakdown-chart | 904,470,1204,582 -->
       <!-- Row 1: 3.3% (9.9) + 5.7% (17.1) + 91.0% (273.0) -->
-      <rect x="904" y="482" width="9.9" height="34" fill="#D97706"/>
-      <rect x="913.9" y="482" width="17.1" height="34" fill="#1D64C8"/>
-      <rect x="931.0" y="482" width="273.0" height="34" fill="#0F2E5A"/>
-      <text x="1067" y="504" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">91.0% (351 ms)</text>
+      <rect x="904" y="482" width="9.9" height="32" fill="#D97706"/>
+      <rect x="913.9" y="482" width="17.1" height="32" fill="#1D64C8"/>
+      <rect x="931.0" y="482" width="273.0" height="32" fill="#0F2E5A"/>
+      <text x="1067" y="503" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">91.0% (351 ms)</text>
 
       <!-- Row 2: 2.9% (8.7) + 7.6% (22.8) + 89.5% (268.5) -->
-      <rect x="904" y="548" width="8.7" height="34" fill="#D97706"/>
-      <rect x="912.7" y="548" width="22.8" height="34" fill="#1D64C8"/>
-      <rect x="935.5" y="548" width="268.5" height="34" fill="#0F2E5A"/>
-      <text x="1070" y="570" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">89.5% (327 ms)</text>
+      <rect x="904" y="538" width="8.7" height="32" fill="#D97706"/>
+      <rect x="912.7" y="538" width="22.8" height="32" fill="#1D64C8"/>
+      <rect x="935.5" y="538" width="268.5" height="32" fill="#0F2E5A"/>
+      <text x="1070" y="559" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">89.5% (327 ms)</text>
 
-      <text x="784" y="644" font-size="14" font-weight="bold" fill="#0D9488">结论：~90% 以上为真实星间多跳网络，保真度高</text>
+      <text x="784" y="646" font-size="14" font-weight="bold" fill="#0D9488">结论：~90% 以上为真实星间多跳网络，保真度高</text>
     </g>
   </g>
 

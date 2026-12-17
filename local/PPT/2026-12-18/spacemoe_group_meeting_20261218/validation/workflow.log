@@ -459,3 +459,138 @@ stdout:
     [PPTX] e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\exports\spacemoe_group_meeting_20261217_201420.pptx
     [REPORT] e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\validation\spacemoe_group_meeting_20261217_201420.report.json
 === 2026-12-17T12:14:21.846Z END run=6176b7690841 elapsed_ms=2266 output_lines=60 retained=4 omitted=56 ===
+
+=== 2026-12-17T13:04:08.469Z PYTHON run=b400840d0e15 ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\stamp_native_fallbacks.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output", "--write"]
+=== 2026-12-17T13:04:08.508Z END run=b400840d0e15 elapsed_ms=46 output_lines=12 retained=0 omitted=12 ===
+
+=== 2026-12-17T13:04:08.672Z PYTHON run=cfb47f00816b ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_quality_checker.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218", "--canonical-authoring", "--stage", "final", "--json"]
+stdout:
+  [OK] 01_cover.svg - Passed
+  [WARN] 06_route4_gpu_proxy.svg - Passed (with warnings)
+     [WARN] data-pptx-replace-with marker latency-breakdown-chart: Native PPTX chart style.text_color #1E293B differs from fallback dominant text_color #52647A; set style.text_color to #52647A or repaint the fallback so #1E293B is its dominant text_color (blocks --native-charts-and-tables export)
+  [WARN] 07_concurrent_network_refresh.svg - Passed (with warnings)
+     [WARN] data-pptx-replace-with marker refresh-latency-chart: Native PPTX chart style.text_color #1E293B differs from fallback dominant text_color #52647A; set style.text_color to #52647A or repaint the fallback so #1E293B is its dominant text_color (blocks --native-charts-and-tables export)
+  [SUMMARY] Check Summary
+  Total files: 11
+    [OK] Fully passed: 8 (72%)
+    [WARN] With warnings: 3 (27%)
+    [ERROR] With errors: 0 (0%)
+  Provenance categories:
+    blocking: 0          hard findings; gate also requires exit 0
+    introduced: 4        advisory; new or changed
+    inherited: 0         informational; prototype-identical
+    source-import: 0     informational; source-conversion loss
+  [CARRIERS] Actual-use receipt (informational; not a quota)
+    Pages: 11 | text: 475 | images: 0 | icons: 12
+    Geometry: SVG elements 448 | native presets 17 | page-frame elements 33 | marker uses 0
+  [REPORT] JSON quality report exported: e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\validation\svg_quality_report.json
+=== 2026-12-17T13:04:10.546Z END run=cfb47f00816b elapsed_ms=1875 output_lines=69 retained=19 omitted=50 ===
+
+=== 2026-12-17T13:04:18.634Z PYTHON run=54875f20277c ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_quality_checker.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218", "--canonical-authoring", "--stage", "final", "--summary"]
+stdout:
+  [OK] 01_cover.svg - Passed
+  [WARN] 06_route4_gpu_proxy.svg - Passed (with warnings)
+     [WARN] data-pptx-replace-with marker latency-breakdown-chart: Native PPTX chart style.text_color #1E293B differs from fallback dominant text_color #52647A; set style.text_color to #52647A or repaint the fallback so #1E293B is its dominant text_color (blocks --native-charts-and-tables export)
+  [WARN] 07_concurrent_network_refresh.svg - Passed (with warnings)
+     [WARN] data-pptx-replace-with marker refresh-latency-chart: Native PPTX chart style.text_color #1E293B differs from fallback dominant text_color #52647A; set style.text_color to #52647A or repaint the fallback so #1E293B is its dominant text_color (blocks --native-charts-and-tables export)
+  [SUMMARY] Check Summary
+  Total files: 11
+    [OK] Fully passed: 8 (72%)
+    [WARN] With warnings: 3 (27%)
+    [ERROR] With errors: 0 (0%)
+  Provenance categories:
+    blocking: 0          hard findings; gate also requires exit 0
+    introduced: 4        advisory; new or changed
+    inherited: 0         informational; prototype-identical
+    source-import: 0     informational; source-conversion loss
+  [CARRIERS] Actual-use receipt (informational; not a quota)
+    Pages: 11 | text: 475 | images: 0 | icons: 12
+    Geometry: SVG elements 448 | native presets 17 | page-frame elements 33 | marker uses 0
+=== 2026-12-17T13:04:20.490Z END run=54875f20277c elapsed_ms=1860 output_lines=68 retained=18 omitted=50 ===
+
+=== 2026-12-17T13:04:44.247Z PYTHON run=d0b23d84f7e0 ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\stamp_native_fallbacks.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output", "--write"]
+=== 2026-12-17T13:04:44.280Z END run=d0b23d84f7e0 elapsed_ms=31 output_lines=12 retained=0 omitted=12 ===
+
+=== 2026-12-17T13:04:44.434Z PYTHON run=db534a58c1cb ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_quality_checker.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218", "--canonical-authoring", "--stage", "final", "--summary"]
+stdout:
+  [OK] 01_cover.svg - Passed
+  [SUMMARY] Check Summary
+  Total files: 11
+    [OK] Fully passed: 11 (100%)
+    [WARN] With warnings: 0 (0%)
+    [ERROR] With errors: 0 (0%)
+  Provenance categories:
+    blocking: 0          hard findings; gate also requires exit 0
+    introduced: 0        advisory; new or changed
+    inherited: 0         informational; prototype-identical
+    source-import: 0     informational; source-conversion loss
+  [CARRIERS] Actual-use receipt (informational; not a quota)
+    Pages: 11 | text: 475 | images: 0 | icons: 12
+    Geometry: SVG elements 448 | native presets 17 | page-frame elements 33 | marker uses 0
+=== 2026-12-17T13:04:46.280Z END run=db534a58c1cb elapsed_ms=1843 output_lines=58 retained=14 omitted=44 ===
+
+=== 2026-12-17T13:05:07.452Z PYTHON run=5faa69d40c5f ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\total_md_split.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218"]
+stdout:
+  [OK] SVG files and notes have one-to-one correspondence
+  [Done] Successfully generated 11/11 file(s)
+  [Done] Notes splitting complete
+=== 2026-12-17T13:05:07.462Z END run=5faa69d40c5f elapsed_ms=15 output_lines=20 retained=3 omitted=17 ===
+
+=== 2026-12-17T13:05:13.635Z PYTHON run=5540c8054e08 ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\finalize_svg.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218"]
+stdout:
+  [OK] 02_platform_evolution.svg (1 icons)
+  [OK] Done!
+=== 2026-12-17T13:05:14.175Z END run=5540c8054e08 elapsed_ms=531 output_lines=18 retained=2 omitted=16 ===
+
+=== 2026-12-17T13:05:21.231Z PYTHON run=f909ef706b9d ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_to_pptx.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218"]
+stderr:
+  Error: default release export requires a passing final SVG quality report for the current svg_output/; found stale.
+  Run: python3 skills/ppt-master/scripts/svg_quality_checker.py "e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218" --canonical-authoring --stage final --json
+=== 2026-12-17T13:05:22.358Z END run=f909ef706b9d elapsed_ms=1125 output_lines=2 retained=2 omitted=0 ===
+
+=== 2026-12-17T13:05:31.769Z PYTHON run=b0c07065aada ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_quality_checker.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218", "--canonical-authoring", "--stage", "final", "--json"]
+stdout:
+  [OK] 01_cover.svg - Passed
+  [SUMMARY] Check Summary
+  Total files: 11
+    [OK] Fully passed: 11 (100%)
+    [WARN] With warnings: 0 (0%)
+    [ERROR] With errors: 0 (0%)
+  Provenance categories:
+    blocking: 0          hard findings; gate also requires exit 0
+    introduced: 0        advisory; new or changed
+    inherited: 0         informational; prototype-identical
+    source-import: 0     informational; source-conversion loss
+  [CARRIERS] Actual-use receipt (informational; not a quota)
+    Pages: 11 | text: 475 | images: 0 | icons: 12
+    Geometry: SVG elements 448 | native presets 17 | page-frame elements 33 | marker uses 0
+  [REPORT] JSON quality report exported: e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\validation\svg_quality_report.json
+=== 2026-12-17T13:05:33.606Z END run=b0c07065aada elapsed_ms=1844 output_lines=59 retained=15 omitted=44 ===
+
+=== 2026-12-17T13:05:40.467Z PYTHON run=7691bdfe0029 ===
+cwd: E:\Git\projects\satellite-inference-main
+argv: ["E:\\vscode\\anaconda\\anaconda\\python.exe", "C:\\Users\\xiao\\.agents\\skills\\ppt-master\\scripts\\svg_to_pptx.py", "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218"]
+stdout:
+  [Done] Saved: e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\exports\spacemoe_group_meeting_20261217_210541.pptx
+    [POSTFLIGHT] status=passed quality_gate=passed slides=11 warning_categories=0
+    [PPTX] e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\exports\spacemoe_group_meeting_20261217_210541.pptx
+    [REPORT] e:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218\validation\spacemoe_group_meeting_20261217_210541.report.json
+=== 2026-12-17T13:05:42.984Z END run=7691bdfe0029 elapsed_ms=2516 output_lines=60 retained=4 omitted=56 ===

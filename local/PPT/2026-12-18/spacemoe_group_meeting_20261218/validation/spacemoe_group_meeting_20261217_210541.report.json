@@ -1,0 +1,223 @@
+{
+  "schema": "ppt-master.pptx-postflight-report.v1",
+  "status": "passed",
+  "output": {
+    "path": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\exports\\spacemoe_group_meeting_20261217_210541.pptx",
+    "bytes": 97212
+  },
+  "source": {
+    "svg_slide_count": 11,
+    "layout_definition_count": 0,
+    "fingerprint": {
+      "algorithm": "sha256",
+      "digest": "9e1e02682820dc33dcb7599abe3b35cd2e3188703d3eccf8991aa4871da52a7a",
+      "file_count": 11,
+      "files": [
+        {
+          "file": "01_cover.svg",
+          "sha256": "d63030daca61f175653aba0fff385d53b352a0dc97355d5526c548eafe79ec2d"
+        },
+        {
+          "file": "02_platform_evolution.svg",
+          "sha256": "6d0910c44cb8f2f128e330e08ef837af31e0ea636b71bf15aa36b51165537114"
+        },
+        {
+          "file": "03_algorithm_and_baselines.svg",
+          "sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
+        },
+        {
+          "file": "04_offline_1056sat_sweep.svg",
+          "sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
+        },
+        {
+          "file": "05_resource_bottleneck.svg",
+          "sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
+        },
+        {
+          "file": "06_route4_gpu_proxy.svg",
+          "sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
+        },
+        {
+          "file": "07_concurrent_network_refresh.svg",
+          "sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
+        },
+        {
+          "file": "08_task1_48sat_validation.svg",
+          "sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
+        },
+        {
+          "file": "09_fullsplit_results_ablation.svg",
+          "sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
+        },
+        {
+          "file": "10_polar_trace_and_audit.svg",
+          "sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
+        },
+        {
+          "file": "11_summary.svg",
+          "sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
+        }
+      ]
+    },
+    "authoring_roundtrip": null
+  },
+  "package": {
+    "zip_integrity": "passed",
+    "corrupt_member": null,
+    "slides": 11,
+    "notes": 11,
+    "masters": 1,
+    "layouts": 1
+  },
+  "checks": {
+    "zip_integrity": "passed",
+    "slide_count": "passed",
+    "internal_relationships": "enforced-at-build",
+    "structured_package": "not-applicable",
+    "transitions": "enforced-at-build",
+    "animations": "enforced-at-build",
+    "project_svg_contract": "enforced-at-build",
+    "compatibility_normalization": "not-applicable",
+    "authoring_roundtrip": "not-applicable",
+    "quality_gate": "passed",
+    "quality_warnings": "passed",
+    "template_tokens": "passed",
+    "external_images": "passed",
+    "font_portability": "passed"
+  },
+  "quality": {
+    "status": "loaded",
+    "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\validation\\svg_quality_report.json",
+    "schema": "ppt-master.svg-quality-report.v1",
+    "stage": "final",
+    "source_match": "passed",
+    "source_fingerprint": {
+      "algorithm": "sha256",
+      "digest": "9e1e02682820dc33dcb7599abe3b35cd2e3188703d3eccf8991aa4871da52a7a",
+      "file_count": 11,
+      "files": [
+        {
+          "file": "01_cover.svg",
+          "sha256": "d63030daca61f175653aba0fff385d53b352a0dc97355d5526c548eafe79ec2d"
+        },
+        {
+          "file": "02_platform_evolution.svg",
+          "sha256": "6d0910c44cb8f2f128e330e08ef837af31e0ea636b71bf15aa36b51165537114"
+        },
+        {
+          "file": "03_algorithm_and_baselines.svg",
+          "sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
+        },
+        {
+          "file": "04_offline_1056sat_sweep.svg",
+          "sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
+        },
+        {
+          "file": "05_resource_bottleneck.svg",
+          "sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
+        },
+        {
+          "file": "06_route4_gpu_proxy.svg",
+          "sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
+        },
+        {
+          "file": "07_concurrent_network_refresh.svg",
+          "sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
+        },
+        {
+          "file": "08_task1_48sat_validation.svg",
+          "sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
+        },
+        {
+          "file": "09_fullsplit_results_ablation.svg",
+          "sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
+        },
+        {
+          "file": "10_polar_trace_and_audit.svg",
+          "sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
+        },
+        {
+          "file": "11_summary.svg",
+          "sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
+        }
+      ]
+    },
+    "summary": {
+      "total": 11,
+      "passed": 11,
+      "warnings": 0,
+      "errors": 0
+    },
+    "categories": {
+      "blocking": {
+        "count": 0,
+        "issues": []
+      },
+      "introduced": {
+        "count": 0,
+        "issues": []
+      },
+      "inherited": {
+        "count": 0,
+        "issues": []
+      },
+      "source-import": {
+        "count": 0,
+        "summary": {
+          "warning_count": 0,
+          "by_code": {}
+        }
+      }
+    }
+  },
+  "resources": {
+    "unresolved_template_tokens": [],
+    "fonts": {
+      "stacks": [
+        "Arial, Microsoft YaHei, sans-serif",
+        "Microsoft YaHei, Arial, sans-serif"
+      ],
+      "generic_only_stacks": [],
+      "unsafe_exported_faces": []
+    },
+    "images": {
+      "data_uri": 0,
+      "local": 0,
+      "external": 0,
+      "external_references": []
+    }
+  },
+  "export_policy": {
+    "project_svg_contract": "strict",
+    "dangerous_normalization_count": 0
+  },
+  "deck_motion": {
+    "transition": {
+      "effect": "fade",
+      "effect_options": {},
+      "duration": 0.4,
+      "auto_advance": null,
+      "sound": null
+    },
+    "animation": {
+      "effect": "none",
+      "effect_request": null,
+      "duration": 0.4,
+      "stagger": 0.5,
+      "trigger": "after-previous"
+    },
+    "cli_overrides": {
+      "transition": false,
+      "transition_duration": false,
+      "auto_advance": false,
+      "transition_sound": false,
+      "animation": false,
+      "animation_duration": false,
+      "animation_stagger": false,
+      "animation_trigger": false
+    },
+    "narration_timings": false
+  },
+  "backup_path": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\backup\\20261217_210541\\svg_output",
+  "conversion_trace_path": null
+}
