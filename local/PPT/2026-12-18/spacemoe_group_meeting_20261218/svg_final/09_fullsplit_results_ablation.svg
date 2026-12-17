@@ -4,14 +4,14 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3" />
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集验证（任务二：120/140 星全层闭环拆分）</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集评测（二）：120/140 星全层闭环拆分</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">全层拆分实测：TPOT 加速 4.00×–4.22×，TTFT 达 5.36×–6.63×</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1" />
   </g>
 
   
   <g id="fullsplit-legend" data-pptx-bounds="48 134 1184 34">
-    <text x="48" y="156" font-size="15" font-weight="bold" fill="#0F2E5A">路线 4 全四策略对照（65 条提示词 × 12 token · 8 数据集全量真机）：</text>
+    <text x="48" y="156" font-size="15" font-weight="bold" fill="#0F2E5A">共享单 GPU 代理全四策略对照（65 条提示词 × 12 token · 8 数据集）：</text>
     <rect x="574" y="144" width="14" height="12" rx="2" fill="#0F2E5A" />
     <text x="594" y="155" font-size="14" font-weight="bold" fill="#0F2E5A">spacemoe</text>
     <rect x="698" y="144" width="14" height="12" rx="2" fill="#1D64C8" />
@@ -199,15 +199,15 @@
     <text x="1036" y="578" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">③ 叠加层间环形子网：跃升 4.00×–4.22×</text>
 
     <rect x="48" y="600" width="380" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
-    <text font-size="14" fill="#1E293B" x="62" y="622">spacemoe vs rand_intra_cg：热门专家放近邻星</text><text font-size="14" fill="#52647A" x="62" y="644">Prefill TTFT 同步贡献 1.48×–1.90× 加速</text><rect x="444" y="600" width="380" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
-    <text font-size="14" fill="#1E293B" x="458" y="622">rand_intra_cg vs rand_intra：主干走低抖动同轨</text><text font-size="14" fill="#52647A" x="458" y="644">消除跨接缝与边缘子网的长跳数绕路</text><rect x="840" y="600" width="392" height="58" rx="4" fill="#EFF6FF" stroke="#0F2E5A" stroke-width="1" />
+    <text fill="#1E293B" font-size="14" x="62" y="622">spacemoe vs rand_intra_cg：热门专家放近邻星</text><text fill="#52647A" font-size="14" x="62" y="644">Prefill TTFT 同步贡献 1.48×–1.90× 加速</text><rect x="444" y="600" width="380" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
+    <text fill="#1E293B" font-size="14" x="458" y="622">rand_intra_cg vs rand_intra：主干走低抖动同轨</text><text fill="#52647A" font-size="14" x="458" y="644">消除跨接缝与边缘子网的长跳数绕路</text><rect x="840" y="600" width="392" height="58" rx="4" fill="#EFF6FF" stroke="#0F2E5A" stroke-width="1" />
     <text x="854" y="622" font-size="14" font-weight="bold" fill="#0F2E5A">rand_intra vs rand_place：全层闭环决定性差距</text>
     <text x="854" y="644" font-size="14" fill="#1E293B">无子网约束令每层跨网通信，TTFT 飙升 5.36–6.63×</text>
   </g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
-    <text x="48" y="692" font-size="14" fill="#52647A">来源：任务二 8 组路线 4 全层拆分真实容器归档（concurrent 模式，trace_loop 覆盖 2.1–13.3 个 180 s 轨道周期，65/65 逐 token 等价）</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">实验条件：并发动态刷新，覆盖 2.1–13.3 个 180 s 轨道周期，全部 65/65 请求逐 token 等价</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 11</text>
   </g>
 </svg>

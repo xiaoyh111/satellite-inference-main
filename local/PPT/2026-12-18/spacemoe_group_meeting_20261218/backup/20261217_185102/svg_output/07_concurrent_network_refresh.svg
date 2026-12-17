@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">04 · 系统部署瓶颈与优化（三）</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">动态网络刷新并发化提速 8.1×–12.2×，消除路由黑洞</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <!-- Left Top: Meltdown Problem -->
+  <g id="refresh-problem" data-pptx-bounds="48 140 520 112">
+    <rect x="48" y="140" width="520" height="112" rx="4" fill="#FEF2F2" stroke="#D9483B" stroke-width="1"/>
+    <rect x="48" y="140" width="5" height="112" fill="#D9483B"/>
+    <use data-icon="tabler-outline/alert-triangle" x="64" y="154" width="26" height="26" fill="#D9483B" stroke-width="2"/>
+    <text x="98" y="174" font-size="18" font-weight="bold" fill="#D9483B">140 星串行刷新超时引发时延失真</text>
+    <text x="64" y="204" font-size="16" fill="#1E293B">原串行刷新峰值达 <tspan font-weight="bold" fill="#D9483B">5498.7 ms（超 5000 ms 步长）</tspan>，<tspan x="64" dy="26">引发“链—路瞬态失配黑洞”，TPOT 虚高至 919.7 ms。</tspan></text>
+  </g>
+
+  <!-- Left Bottom: 4-step Serial -> Concurrent optimization -->
+  <g id="refresh-steps" data-pptx-bounds="48 264 520 394">
+    <rect x="48" y="264" width="520" height="394" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="64" y="290" font-size="16" font-weight="bold" fill="#0F2E5A">串行（serial）→ 并发（concurrent）四步改造原理</text>
+
+    <!-- Row 1 -->
+    <rect x="64" y="302" width="204" height="44" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="74" y="328" font-size="14" fill="#52647A">① 每轮 HTTP 重拉拓扑表</text>
+    <rect x="306" y="302" width="248" height="44" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1"/>
+    <text x="316" y="328" font-size="14" font-weight="bold" fill="#0F2E5A">缓存静态拓扑清单复用</text>
+
+    <!-- Row 2 -->
+    <rect x="64" y="358" width="204" height="96" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="74" y="384" font-size="14" font-weight="bold" fill="#D9483B">② 逐条阻塞改边</text>
+    <text x="74" y="408" font-size="13" fill="#52647A">for 循环逐条同步调用<tspan x="74" dy="20">单边链路参数更新接口</tspan><tspan x="74" dy="20">O(|E|) 次串行等待</tspan></text>
+    <rect x="306" y="358" width="248" height="96" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1"/>
+    <text x="316" y="384" font-size="14" font-weight="bold" fill="#0D9488">SDK 异步批量并发提交</text>
+    <text x="316" y="408" font-size="13" fill="#1E293B">批量异步接口一次性<tspan x="316" dy="20">提交全部变更边请求</tspan><tspan x="316" dy="20">统一等待回调完成</tspan></text>
+
+    <!-- Row 3 -->
+    <rect x="64" y="464" width="204" height="86" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="74" y="488" font-size="14" font-weight="bold" fill="#D9483B">③ 逐边派生子进程校验</text>
+    <text x="74" y="512" font-size="13" fill="#52647A">每边 3 子进程 ip + tc<tspan x="74" dy="20">200+ 边触发上千次派生</tspan></text>
+    <rect x="306" y="464" width="248" height="86" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+    <text x="316" y="488" font-size="14" font-weight="bold" fill="#0D9488">O(1) 全局批量校验（快 ~30×）</text>
+    <text x="316" y="512" font-size="13" fill="#1E293B">整轮仅 1 次 ip + 1 次 tc<tspan x="316" dy="20">内存哈希全量比对(2424→74ms)</tspan></text>
+
+    <!-- Row 4 -->
+    <rect x="64" y="560" width="204" height="86" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="74" y="584" font-size="14" font-weight="bold" fill="#D9483B">④ docker exec 装路由</text>
+    <text x="74" y="608" font-size="13" fill="#52647A">百次穿越 Docker 守护进程<tspan x="74" dy="20">140 星耗时 ~846 ms</tspan></text>
+    <rect x="306" y="560" width="248" height="86" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+    <text x="316" y="584" font-size="14" font-weight="bold" fill="#0D9488">缓存 PID + nsenter 直装 FIB</text>
+    <text x="316" y="608" font-size="13" fill="#1E293B">16 线程直入容器网络命名空间<tspan x="316" dy="20">绕开 Docker 栈(846→160ms)</tspan></text>
+  </g>
+  <g id="p07-arrow-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="274 314 26 18" fill="#0D9488" stroke="none">
+    <path d="M 274 318.5 L 291 318.5 L 291 314 L 300 323 L 291 332 L 291 327.5 L 274 327.5 Z"/>
+  </g>
+  <g id="p07-arrow-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="274 404 26 18" fill="#0D9488" stroke="none">
+    <path d="M 274 408.5 L 291 408.5 L 291 404 L 300 413 L 291 422 L 291 417.5 L 274 417.5 Z"/>
+  </g>
+  <g id="p07-arrow-3" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="274 496 26 18" fill="#0D9488" stroke="none">
+    <path d="M 274 500.5 L 291 500.5 L 291 496 L 300 505 L 291 514 L 291 509.5 L 274 509.5 Z"/>
+  </g>
+  <g id="p07-arrow-4" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="274 594 26 18" fill="#0D9488" stroke="none">
+    <path d="M 274 598.5 L 291 598.5 L 291 594 L 300 603 L 291 612 L 291 607.5 L 274 607.5 Z"/>
+  </g>
+
+  <!-- Right Top: Refresh Latency Chart -->
+  <g id="refresh-latency-chart" data-pptx-bounds="588 140 644 252" data-pptx-replace-with="chart" data-pptx-fallback-sha256="11a750b575367ee0195db93652c3d9a740b02b0b512904920d54e8b159231a30">
+    <metadata type="application/json">
+      {
+        "name": "refresh-latency-chart",
+        "x": 588, "y": 140, "width": 644, "height": 252,
+        "type": "column",
+        "title": {"text": "单次动态网络刷新均值对比：serial vs concurrent (ms)", "font_size": 16, "color": "#0F2E5A"},
+        "categories": ["48星 Mixtral", "48星 TinyMoE", "120星 压测", "140星 压测"],
+        "series": [
+          {"name": "改前 serial", "values": [489.4, 611.3, 2132.8, 3269.8]},
+          {"name": "改后 concurrent", "values": [60.1, 62.6, 198.2, 266.9]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 4000, "major_unit": 1000},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 654, "y": 196, "width": 560, "height": 156},
+        "show_legend": true,
+        "legend_position": "top",
+        "style": {"colors": ["#D9483B", "#0D9488"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#1E293B", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "8.1×", "width": 44},
+          {"text": "9.8×", "width": 44},
+          {"text": "10.8×", "width": 52},
+          {"text": "12.2× (峰值5499ms)", "width": 135}
+        ]
+      }
+    </metadata>
+    <rect x="588" y="140" width="644" height="252" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="604" y="166" font-size="16" font-weight="bold" fill="#0F2E5A">单次动态网络刷新均值对比：serial vs concurrent (ms)</text>
+    <rect x="604" y="176" width="12" height="10" rx="2" fill="#D9483B"/>
+    <text x="622" y="185" font-size="12" fill="#1E293B">改前 serial</text>
+    <rect x="708" y="176" width="12" height="10" rx="2" fill="#0D9488"/>
+    <text x="726" y="185" font-size="12" fill="#1E293B">改后 concurrent</text>
+
+    <g id="refresh-latency-chart-chartArea">
+      <g id="refresh-latency-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="654" y1="313" x2="1214" y2="313"/>
+        <line x1="654" y1="274" x2="1214" y2="274"/>
+        <line x1="654" y1="235" x2="1214" y2="235"/>
+        <line x1="654" y1="196" x2="1214" y2="196"/>
+      </g>
+      <g id="refresh-latency-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="654" y1="196" x2="654" y2="352"/>
+        <line x1="654" y1="352" x2="1214" y2="352"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="646" y="357">0</text>
+        <text x="646" y="318">1000</text>
+        <text x="646" y="279">2000</text>
+        <text x="646" y="240">3000</text>
+        <text x="646" y="201">4000</text>
+      </g>
+      <g font-size="13" fill="#52647A" text-anchor="middle">
+        <text x="724" y="374">48星 Mixtral</text>
+        <text x="864" y="374">48星 TinyMoE</text>
+        <text x="1004" y="374">120星 压测</text>
+        <text x="1144" y="374">140星 压测</text>
+      </g>
+      <!-- chart-plot-area: object=refresh-latency-chart | 654,196,1214,352 -->
+      <!-- Scale: 156/4000 = 0.039 px/ms -->
+      <rect x="684" y="332.9" width="36" height="19.1" fill="#D9483B"/>
+      <text x="702" y="328" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">489.4</text>
+      <rect x="728" y="349.7" width="36" height="2.3" fill="#0D9488"/>
+      <text x="746" y="345" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">60.1</text>
+      <text x="724" y="308" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">8.1×</text>
+
+      <rect x="824" y="328.2" width="36" height="23.8" fill="#D9483B"/>
+      <text x="842" y="323" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">611.3</text>
+      <rect x="868" y="349.6" width="36" height="2.4" fill="#0D9488"/>
+      <text x="886" y="345" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">62.6</text>
+      <text x="864" y="304" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">9.8×</text>
+
+      <rect x="964" y="268.8" width="36" height="83.2" fill="#D9483B"/>
+      <text x="982" y="264" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">2132.8</text>
+      <rect x="1008" y="344.3" width="36" height="7.7" fill="#0D9488"/>
+      <text x="1026" y="339" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">198.2</text>
+      <text x="1004" y="246" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">10.8×</text>
+
+      <rect x="1104" y="224.5" width="36" height="127.5" fill="#D9483B"/>
+      <text x="1122" y="219" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">3269.8</text>
+      <rect x="1148" y="341.6" width="36" height="10.4" fill="#0D9488"/>
+      <text x="1166" y="336" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">266.9</text>
+      <text x="1144" y="204" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#D9483B" text-anchor="middle">12.2× (峰值5499ms)</text>
+    </g>
+  </g>
+
+  <!-- Right Bottom: End-to-End Business Gain Chart -->
+  <g id="perf-gain-chart" data-pptx-bounds="588 406 644 252" data-pptx-replace-with="chart" data-pptx-fallback-sha256="5e5a1c2b86e633de111a5d0734b709f148d4ec51d7c47e4e889ce65094f9bf45">
+    <metadata type="application/json">
+      {
+        "name": "perf-gain-chart",
+        "x": 588, "y": 406, "width": 644, "height": 252,
+        "type": "column",
+        "title": {"text": "业务推理指标直接收益：TTFT 降幅与 TPOT 失真消除 (ms)", "font_size": 16, "color": "#0F2E5A"},
+        "categories": ["48星 Mixtral TTFT", "48星 MoE TTFT", "120星 TPOT", "140星 TPOT"],
+        "series": [
+          {"name": "改前 serial", "values": [2014.7, 1081.9, 682.9, 919.7]},
+          {"name": "改后 concurrent", "values": [1337.6, 732.2, 384.3, 365.6]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 2400, "major_unit": 600},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 654, "y": 462, "width": 560, "height": 156},
+        "style": {"colors": ["#D9483B", "#0D9488"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "-33.6%", "width": 56},
+          {"text": "-32.3%", "width": 56},
+          {"text": "-43.7%", "width": 56},
+          {"text": "-60.2%", "width": 56}
+        ]
+      }
+    </metadata>
+    <rect x="588" y="406" width="644" height="252" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="604" y="432" font-size="16" font-weight="bold" fill="#0F2E5A">业务推理指标直接收益：TTFT 降幅与 TPOT 失真消除 (ms)</text>
+    <g id="perf-gain-chart-chartArea">
+      <g id="perf-gain-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="654" y1="579" x2="1214" y2="579"/>
+        <line x1="654" y1="540" x2="1214" y2="540"/>
+        <line x1="654" y1="501" x2="1214" y2="501"/>
+        <line x1="654" y1="462" x2="1214" y2="462"/>
+      </g>
+      <g id="perf-gain-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="654" y1="462" x2="654" y2="618"/>
+        <line x1="654" y1="618" x2="1214" y2="618"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="646" y="623">0</text>
+        <text x="646" y="584">600</text>
+        <text x="646" y="545">1200</text>
+        <text x="646" y="506">1800</text>
+        <text x="646" y="467">2400</text>
+      </g>
+      <g font-size="13" fill="#52647A" text-anchor="middle">
+        <text x="724" y="640">48星 Mixtral TTFT</text>
+        <text x="864" y="640">48星 MoE TTFT</text>
+        <text x="1004" y="640">120星 TPOT</text>
+        <text x="1144" y="640">140星 TPOT</text>
+      </g>
+      <!-- chart-plot-area: object=perf-gain-chart | 654,462,1214,618 -->
+      <!-- Scale: 156/2400 = 0.065 px/ms -->
+      <rect x="684" y="487.0" width="36" height="131.0" fill="#D9483B"/>
+      <text x="702" y="482" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">2014.7</text>
+      <rect x="728" y="531.1" width="36" height="86.9" fill="#0D9488"/>
+      <text x="746" y="526" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">1337.6</text>
+      <text x="746" y="508" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">-33.6%</text>
+
+      <rect x="824" y="547.7" width="36" height="70.3" fill="#D9483B"/>
+      <text x="842" y="542" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">1081.9</text>
+      <rect x="868" y="570.4" width="36" height="47.6" fill="#0D9488"/>
+      <text x="886" y="565" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">732.2</text>
+      <text x="864" y="524" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">-32.3%</text>
+
+      <rect x="964" y="573.6" width="36" height="44.4" fill="#D9483B"/>
+      <text x="982" y="568" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">682.9</text>
+      <rect x="1008" y="593.0" width="36" height="25.0" fill="#0D9488"/>
+      <text x="1026" y="588" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">384.3</text>
+      <text x="1004" y="548" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">-43.7%</text>
+
+      <rect x="1104" y="558.2" width="36" height="59.8" fill="#D9483B"/>
+      <text x="1122" y="553" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">919.7</text>
+      <rect x="1148" y="594.2" width="36" height="23.8" fill="#0D9488"/>
+      <text x="1166" y="589" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">365.6</text>
+      <text x="1144" y="534" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">-60.2%</text>
+    </g>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：FIB 为容器路由转发表，tc 为 Linux 流量控制</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">07 / 11</text>
+  </g>
+</svg>

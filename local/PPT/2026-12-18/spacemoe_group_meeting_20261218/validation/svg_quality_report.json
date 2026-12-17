@@ -4,7 +4,7 @@
   "target": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218",
   "source_fingerprint": {
     "algorithm": "sha256",
-    "digest": "fe4518762af2df80f8a7e6a62f31c21601d90cb0dc0d5c0cd6202303ce74b9be",
+    "digest": "bb36286b69f877fc92d26180ee0a5b69d2771c27664b536a1263b11c5532e928",
     "file_count": 11,
     "files": [
       {
@@ -13,43 +13,43 @@
       },
       {
         "file": "02_platform_evolution.svg",
-        "sha256": "99adf96fedf770e01d27d52de68d124eae29527d385164d7b6989900b7532c0a"
+        "sha256": "a8b020f3c189ad9b9c65ac5e2ea0cd0b3619889bbda793b2c216473c4414e2ef"
       },
       {
         "file": "03_algorithm_and_baselines.svg",
-        "sha256": "d15c2ec0c8b438116a75701e93a6be9a3fb78f1fca66365e5986079380dcacc7"
+        "sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
       },
       {
         "file": "04_offline_1056sat_sweep.svg",
-        "sha256": "c04d507807bb2ff3d41efadbc1a6f2f8319e1566555f5cd85127d737962c7367"
+        "sha256": "b349e6cf573e6b1637b4464025fac5c64a48393fc8b155aeea406cd05a7aaf40"
       },
       {
         "file": "05_resource_bottleneck.svg",
-        "sha256": "0ac4acbf97cfa5126547fcf2173053209ce732ea304a83c05aed9aad6754da68"
+        "sha256": "1c453a94b0f60bc431f2f96e1620c9b201e6b070e8a31641b2fc9b570e0944d7"
       },
       {
         "file": "06_route4_gpu_proxy.svg",
-        "sha256": "ac64863a1d025797e7eaa1d9b4cc1c5dfed8d24248bf58216e199e1411b69040"
+        "sha256": "b897eda43c1343638d2441d6af4b681c4696207c960abdf76b0c5b7e9a921f4e"
       },
       {
         "file": "07_concurrent_network_refresh.svg",
-        "sha256": "e59e4aa14a6681a5c17859b5967f78c136d0c65d4d9359398c7509c2c73a0d14"
+        "sha256": "10ade03b9f344281d37115fc5b1231b2544b3eb735758b7dd9ba29ef0b46df92"
       },
       {
         "file": "08_task1_48sat_validation.svg",
-        "sha256": "0df506c5c225838b1b7a5b1691154d848d52a18ca9287411dce9cd05ddbdb4cf"
+        "sha256": "8ecfb5c94e3dfba44bf2dbeff8738dae273e50dabc6b0187a8962fafc0b48100"
       },
       {
         "file": "09_fullsplit_results_ablation.svg",
-        "sha256": "5c213bd4512c13151b414d70c878516419cc9ecf0d0934834bfa77bd23739619"
+        "sha256": "eaa5db161e05ffd64a9bddc10b7ac8061dbfaffb3bdf70b0186740b27d31b47a"
       },
       {
         "file": "10_polar_trace_and_audit.svg",
-        "sha256": "bc249cd6d6fd5965eff192e7589a9d6fcf55307aaff219840bd7ff1f84bda325"
+        "sha256": "d41cbec151b735e9ebd8e7bd28b007fbd32c4718d1702759b1e4d09ef6de0012"
       },
       {
         "file": "11_summary.svg",
-        "sha256": "95e92b4a29c3d160fa254309443655399f3090a5719a251b4ba9800d87cda282"
+        "sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
       }
     ]
   },
@@ -143,7 +143,7 @@
     "scope": "informational-not-a-quota",
     "pages": 11,
     "totals": {
-      "text_elements": 462,
+      "text_elements": 460,
       "image_placements": 0,
       "icons": 14,
       "svg_geometry_elements": 447,
@@ -266,7 +266,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 25,
+          "text_elements": 24,
           "images": {
             "placements": 0,
             "files": [],
@@ -312,7 +312,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 25,
+        "text_elements": 24,
         "tspan_elements": 21,
         "contextual_values": {
           "colors": [
@@ -322,7 +322,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "99adf96fedf770e01d27d52de68d124eae29527d385164d7b6989900b7532c0a"
+      "source_sha256": "a8b020f3c189ad9b9c65ac5e2ea0cd0b3619889bbda793b2c216473c4414e2ef"
     },
     {
       "file": "03_algorithm_and_baselines.svg",
@@ -394,7 +394,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "d15c2ec0c8b438116a75701e93a6be9a3fb78f1fca66365e5986079380dcacc7"
+      "source_sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
     },
     {
       "file": "04_offline_1056sat_sweep.svg",
@@ -458,7 +458,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "c04d507807bb2ff3d41efadbc1a6f2f8319e1566555f5cd85127d737962c7367"
+      "source_sha256": "b349e6cf573e6b1637b4464025fac5c64a48393fc8b155aeea406cd05a7aaf40"
     },
     {
       "file": "05_resource_bottleneck.svg",
@@ -526,7 +526,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "0ac4acbf97cfa5126547fcf2173053209ce732ea304a83c05aed9aad6754da68"
+      "source_sha256": "1c453a94b0f60bc431f2f96e1620c9b201e6b070e8a31641b2fc9b570e0944d7"
     },
     {
       "file": "06_route4_gpu_proxy.svg",
@@ -596,7 +596,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "ac64863a1d025797e7eaa1d9b4cc1c5dfed8d24248bf58216e199e1411b69040"
+      "source_sha256": "b897eda43c1343638d2441d6af4b681c4696207c960abdf76b0c5b7e9a921f4e"
     },
     {
       "file": "07_concurrent_network_refresh.svg",
@@ -663,7 +663,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "e59e4aa14a6681a5c17859b5967f78c136d0c65d4d9359398c7509c2c73a0d14"
+      "source_sha256": "10ade03b9f344281d37115fc5b1231b2544b3eb735758b7dd9ba29ef0b46df92"
     },
     {
       "file": "08_task1_48sat_validation.svg",
@@ -730,7 +730,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "0df506c5c225838b1b7a5b1691154d848d52a18ca9287411dce9cd05ddbdb4cf"
+      "source_sha256": "8ecfb5c94e3dfba44bf2dbeff8738dae273e50dabc6b0187a8962fafc0b48100"
     },
     {
       "file": "09_fullsplit_results_ablation.svg",
@@ -797,7 +797,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "5c213bd4512c13151b414d70c878516419cc9ecf0d0934834bfa77bd23739619"
+      "source_sha256": "eaa5db161e05ffd64a9bddc10b7ac8061dbfaffb3bdf70b0186740b27d31b47a"
     },
     {
       "file": "10_polar_trace_and_audit.svg",
@@ -808,7 +808,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 43,
+          "text_elements": 42,
           "images": {
             "placements": 0,
             "files": [],
@@ -852,7 +852,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 43,
+        "text_elements": 42,
         "tspan_elements": 7,
         "contextual_values": {
           "colors": [
@@ -862,7 +862,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "bc249cd6d6fd5965eff192e7589a9d6fcf55307aaff219840bd7ff1f84bda325"
+      "source_sha256": "d41cbec151b735e9ebd8e7bd28b007fbd32c4718d1702759b1e4d09ef6de0012"
     },
     {
       "file": "11_summary.svg",
@@ -926,7 +926,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "95e92b4a29c3d160fa254309443655399f3090a5719a251b4ba9800d87cda282"
+      "source_sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
     }
   ]
 }

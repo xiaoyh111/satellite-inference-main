@@ -5,7 +5,7 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集验证（任务一：48 星连续两层拆分）</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集评测（一）：48 星连续两层拆分对齐</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">论文 8 数据集防泄漏评测：48 星纯拆分层与 DP 误差 &lt; 10%</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
@@ -163,7 +163,7 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">注：缩写 SM=spacemoe、CG=rand_intra_cg、In=rand_intra、Pl=rand_place；48 星 6×8/550 km/concurrent，65/65 逐 token 等价</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：SM=SpaceMoE、CG=RandIntra-CG、In=RandIntra、Pl=RandPlace（48 星 6×8，550 km，65/65 逐 token 等价）</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">08 / 11</text>
   </g>
 </svg>

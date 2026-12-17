@@ -5,7 +5,7 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 物理保真度溯源与全套一致性审计</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 极区物理现象溯源与实验一致性核验</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">真实还原极区断链长尾，22 组真机 100% 逐 token 精确等价</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
@@ -116,16 +116,16 @@
     <rect x="812" y="144" width="420" height="4" fill="#0D9488"/>
     <use data-icon="tabler-outline/shield-check" x="832" y="168" width="32" height="32" fill="#0D9488" stroke-width="2"/>
     <text x="876" y="198" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#0D9488">22 / 22</text>
-    <text x="832" y="232" font-size="18" font-weight="bold" fill="#0F2E5A">全套真机归档 100% 逐 token 等价</text>
-    <text x="832" y="260" font-size="15" fill="#52647A">16 组并发主实验 + 2 组串行 + 4 组压测全通过<tspan x="832" dy="22">./satctl verify 与 65/65 单进程参考逐 token 核验</tspan></text>
+    <text x="832" y="232" font-size="18" font-weight="bold" fill="#0F2E5A">全套真机实验 100% 逐 token 等价</text>
+    <text x="832" y="260" font-size="15" fill="#52647A">16 组并发主实验 + 2 组串行 + 4 组压测均通过<tspan x="832" dy="22">离线一致性核验与 65/65 单进程逐 token 比对</tspan></text>
   </g>
 
   <g id="audit-kpi-2" data-pptx-bounds="812 322 420 160">
     <rect x="812" y="322" width="420" height="160" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
     <use data-icon="tabler-outline/route" x="832" y="346" width="32" height="32" fill="#1D64C8" stroke-width="2"/>
     <text x="876" y="376" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#1D64C8">26 / 26</text>
-    <text x="832" y="410" font-size="18" font-weight="bold" fill="#0F2E5A">历史全阶段归档向下兼容零破坏</text>
-    <text x="832" y="438" font-size="15" fill="#52647A">7 星稠密 / 9 星单层与异构 / 48 星单拆分层<tspan x="832" dy="22">全部历史归档离线核验通过 · 6/6 离线单测全绿</tspan></text>
+    <text x="832" y="410" font-size="18" font-weight="bold" fill="#0F2E5A">历史各阶段配置向下兼容无回退</text>
+    <text x="832" y="438" font-size="15" fill="#52647A">7 星稠密 / 9 星单层与异构 / 48 星单拆分层<tspan x="832" dy="22">全部历史阶段实验离线核验通过，无兼容回归</tspan></text>
   </g>
 
   <g id="audit-kpi-3" data-pptx-bounds="812 500 420 158">
@@ -138,7 +138,6 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">来源：121621-spacemoe-multilayer-route4-test-record.md §3.4 与 §4 审计归档（TCP：传输控制协议）</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">10 / 11</text>
   </g>
 </svg>

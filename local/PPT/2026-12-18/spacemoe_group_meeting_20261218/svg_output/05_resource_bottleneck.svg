@@ -5,7 +5,7 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">04 · 系统架构演进与工程攻坚（一）</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">04 · 系统部署瓶颈与优化（一）</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">独立容器固定底座触顶 30.9 GB 内存，阻断百星全层拆分</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
@@ -14,7 +14,7 @@
     <rect x="48" y="144" width="524" height="146" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
     <use data-icon="tabler-outline/stack" x="66" y="160" width="28" height="28" fill="#1D64C8" stroke-width="2"/>
     <text x="104" y="182" font-size="22" font-weight="bold" fill="#0F2E5A">48 星双层拆分的两项基础升级</text>
-    <text x="66" y="218" font-size="17" fill="#1E293B">· 零 VRAM（显存）<tspan font-weight="bold" fill="#0F2E5A">relay 纯中继容器</tspan>：跳过 GPU 挂载，<tspan x="66" dy="26">  单星仅 6–8 MiB，仍走完整 Linux 内核多跳转发</tspan><tspan x="66" dy="28">· 链式 <tspan font-weight="bold" fill="#1D64C8">gateway_join</tspan> 角色：打通连续多层与全层闭环</tspan></text>
+    <text x="66" y="218" font-size="17" fill="#1E293B">· 零显存 <tspan font-weight="bold" fill="#0F2E5A">relay 纯中继容器</tspan>：跳过 GPU 挂载，<tspan x="66" dy="26">  单星仅 6–8 MiB，仍走完整 Linux 内核多跳转发</tspan><tspan x="66" dy="28">· 链式 <tspan font-weight="bold" fill="#1D64C8">gateway_join</tspan> 角色：打通连续多层与全层闭环</tspan></text>
   </g>
 
   <g id="bottleneck-panel" data-pptx-bounds="48 308 524 348">
@@ -142,13 +142,13 @@
 
   <g id="bottleneck-conclusion-right" data-pptx-bounds="942 582 290 74">
     <rect x="942" y="582" width="290" height="74" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1"/>
-    <text x="958" y="610" font-size="16" font-weight="bold" fill="#0F2E5A">破局方向 → 路线 4 代理架构</text>
+    <text x="958" y="610" font-size="16" font-weight="bold" fill="#0F2E5A">优化方向 → 共享单 GPU 代理</text>
     <text x="958" y="638" font-size="14" fill="#1D64C8">将 N 份进程底座坍缩为宿主机 1 份</text>
   </g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">注：CUDA（统一计算设备架构）、WSL（Windows 的 Linux 子系统）、cuBLAS（CUDA 基础线性代数子程序库）；数据源自 cgroup v2 实测峰值</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：显存与内存均为容器 cgroup v2 实测峰值</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 11</text>
   </g>
 </svg>

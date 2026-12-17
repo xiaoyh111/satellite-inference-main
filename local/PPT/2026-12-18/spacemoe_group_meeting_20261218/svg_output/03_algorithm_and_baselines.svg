@@ -237,7 +237,7 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">注：LEO（低地球轨道）、PAT（指向-捕获-跟踪）、ISL（星间链路）、PPSWOR（不放回按规模比例抽样）、DP（动态规划）</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：PAT（指向-捕获-跟踪）、ISL（星间激光链路）、PPSWOR（不放回按规模比例抽样）</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">03 / 11</text>
   </g>
 </svg>

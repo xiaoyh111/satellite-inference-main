@@ -5,7 +5,7 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">03 · 千星级离线复现与四维参数扫描（简述）</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">03 · 千星级离线复现与四维参数扫描</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">千星离线复现吻合论文规律：1056 星 3.65×，2080 星达 5.41×</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
@@ -291,7 +291,7 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">来源：tools/eval_spacemoe_constellation.py（32 层 8 专家 Top-2，Zipf α=1.35，60 时隙四维扫描 + 200 时隙主基准）</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">实验配置：32 层 8 专家 Top-2，Zipf α=1.35，60 时隙四维扫描 + 200 时隙主基准</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">04 / 11</text>
   </g>
 </svg>

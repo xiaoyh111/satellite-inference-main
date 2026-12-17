@@ -5,14 +5,14 @@
   <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
-    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集验证（任务二：120/140 星全层闭环拆分）</text>
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集评测（二）：120/140 星全层闭环拆分</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">全层拆分实测：TPOT 加速 4.00×–4.22×，TTFT 达 5.36×–6.63×</text>
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
 
   <!-- Unified Legend Strip -->
   <g id="fullsplit-legend" data-pptx-bounds="48 134 1184 34">
-    <text x="48" y="156" font-size="15" font-weight="bold" fill="#0F2E5A">路线 4 全四策略对照（65 条提示词 × 12 token · 8 数据集全量真机）：</text>
+    <text x="48" y="156" font-size="15" font-weight="bold" fill="#0F2E5A">共享单 GPU 代理全四策略对照（65 条提示词 × 12 token · 8 数据集）：</text>
     <rect x="574" y="144" width="14" height="12" rx="2" fill="#0F2E5A"/>
     <text x="594" y="155" font-size="14" font-weight="bold" fill="#0F2E5A">spacemoe</text>
     <rect x="698" y="144" width="14" height="12" rx="2" fill="#1D64C8"/>
@@ -212,7 +212,7 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">来源：任务二 8 组路线 4 全层拆分真实容器归档（concurrent 模式，trace_loop 覆盖 2.1–13.3 个 180 s 轨道周期，65/65 逐 token 等价）</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">实验条件：并发动态刷新，覆盖 2.1–13.3 个 180 s 轨道周期，全部 65/65 请求逐 token 等价</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 11</text>
   </g>
 </svg>
