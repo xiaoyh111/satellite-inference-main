@@ -1,6 +1,6 @@
 # local/ — 本机文档与笔记
 
-**文档生成日期**：2026-11-30 11时 ｜ **最后一次修改日期**：2026-12-14 19时
+**文档生成日期**：2026-11-30 11时 ｜ **最后一次修改日期**：2026-12-17 17时
 
 本目录只放**文档、笔记和问题记录**，不再放测试/工具代码。测试与辅助脚本已经移到项目目录：
 
@@ -20,6 +20,7 @@
 | [120221-moe-expert-parallel-plan.md](120221-moe-expert-parallel-plan.md) | 九星 MoE（Mixture of Experts，混合专家）专家并行的规划与演进记录 |
 | [120321-network-routing-and-moe-router.md](120321-network-routing-and-moe-router.md) | 网络路由与 MoE Router 的实现分析、替换方案和可行性 |
 | [120819-shared-gpu-distributed-inference.md](120819-shared-gpu-distributed-inference.md) | 单张共享 GPU（Graphics Processing Unit，图形处理器）下多容器模型切分、通信接力与并行推理原理 |
+| [121717-spacemoe-core-mechanisms.md](121717-spacemoe-core-mechanisms.md) | SpaceMoE 核心工程机制深度解析（四维参数扫描、环网释放风暴、容器显存/内存机理与路线 4 GPU 调用、并发网络刷新） |
 | [spacemoe/](spacemoe/README.md) | SpaceMoE 论文算法拆解、代码库差异映射与分阶段实现方案（含圆柱星座、定理 1 排序放置与双后端设计） |
 | [spacemoe-code-walkthrough/](spacemoe-code-walkthrough/README.md) | SpaceMoE 实验代码全链路分模块深度解析（按真实执行顺序拆分 9 大模块，逐函数剖析功能、实现与实测效果） |
 
