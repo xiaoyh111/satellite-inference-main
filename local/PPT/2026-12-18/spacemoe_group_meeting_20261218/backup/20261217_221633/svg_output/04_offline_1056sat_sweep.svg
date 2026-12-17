@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">03 · 千星离线仿真与多参数对比</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">千星离线复现吻合论文规律：1056 星 3.65×，2080 星达 5.41×</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <g id="top-summary" data-pptx-bounds="48 134 1184 60">
+    <rect x="48" y="134" width="1184" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="64" y="157" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">离线计算方法：</tspan>在动态快照上算星间最短路（光速传播+传输），按专家热度随机抽 Top-2 取最慢分支求和，抽样 400 次求单 token 均时延</text>
+    <text x="64" y="181" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">1056 星基准（200 快照）：</tspan>SpaceMoE <tspan font-weight="bold" fill="#0F2E5A">1.642 s</tspan>（提速 <tspan font-weight="bold" fill="#0D9488">3.65×</tspan>，理论代理误差 <tspan font-weight="bold" fill="#0D9488">1.4%</tspan>）</text>
+    <line x1="678" y1="176" x2="700" y2="176" stroke="#0F2E5A" stroke-width="3"/>
+    <circle cx="689" cy="176" r="4" fill="#0F2E5A"/>
+    <text x="706" y="181" font-size="13" font-weight="bold" fill="#0F2E5A">SpaceMoE</text>
+    <line x1="794" y1="176" x2="816" y2="176" stroke="#1D64C8" stroke-width="3"/>
+    <circle cx="805" cy="176" r="4" fill="#1D64C8"/>
+    <text x="822" y="181" font-size="13" fill="#1D64C8">RandIntra-CG</text>
+    <line x1="936" y1="176" x2="958" y2="176" stroke="#D97706" stroke-width="3"/>
+    <circle cx="947" cy="176" r="4" fill="#D97706"/>
+    <text x="964" y="181" font-size="13" fill="#D97706">RandIntra</text>
+    <line x1="1050" y1="176" x2="1072" y2="176" stroke="#D9483B" stroke-width="3"/>
+    <circle cx="1061" cy="176" r="4" fill="#D9483B"/>
+    <text x="1078" y="181" font-size="13" fill="#D9483B">RandPlace</text>
+  </g>
+
+  <!-- Chart 1: Altitude -->
+  <g id="sweep-altitude" data-pptx-bounds="48 200 580 226" data-pptx-replace-with="chart" data-pptx-fallback-sha256="746c94d108390bbe09c419350ae0edc90ea8273883a92431aee8f340b4bfad01">
+    <metadata type="application/json">
+      {
+        "name": "sweep-altitude",
+        "x": 48, "y": 200, "width": 580, "height": 226,
+        "type": "line",
+        "line_style": "lineMarker",
+        "marker_size": 7,
+        "title": {"text": "(a) 不同轨道高度对比 → 高轨加速升至 5.07×", "font_size": 15, "color": "#0F2E5A"},
+        "categories": ["550", "2000", "6000", "12000"],
+        "series": [
+          {"name": "RandPlace", "values": [5.98, 6.536, 9.296, 13.415]},
+          {"name": "RandIntra", "values": [4.89, 4.977, 6.983, 9.987]},
+          {"name": "RandIntra-CG", "values": [4.064, 4.181, 5.804, 8.23]},
+          {"name": "SpaceMoE", "values": [1.635, 1.632, 2.042, 2.645]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 15, "major_unit": 5, "cross_between": "between"},
+          "category": {"kind": "text"}
+        },
+        "plot_area": {"x": 112, "y": 252, "width": 492, "height": 120},
+        "style": {"colors": ["#D9483B", "#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [{"text": "单 token 时延 (s)", "width": 120}, {"text": "轨道高度 (km)", "width": 110}, {"text": "5.07×", "width": 60}]
+      }
+    </metadata>
+    <rect x="48" y="200" width="580" height="226" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="64" y="222" font-size="15" font-weight="bold" fill="#0F2E5A">(a) 不同轨道高度对比 → 高轨加速升至 5.07×</text>
+    <text x="64" y="242" font-size="12" fill="#52647A">单 token 时延 (s)</text>
+    <g id="sweep-altitude-chartArea">
+      <g id="sweep-altitude-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="112" y1="332" x2="604" y2="332"/>
+        <line x1="112" y1="292" x2="604" y2="292"/>
+        <line x1="112" y1="252" x2="604" y2="252"/>
+      </g>
+      <g id="sweep-altitude-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="112" y1="252" x2="112" y2="372"/>
+        <line x1="112" y1="372" x2="604" y2="372"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="end">
+        <text x="104" y="376">0</text>
+        <text x="104" y="336">5</text>
+        <text x="104" y="296">10</text>
+        <text x="104" y="256">15</text>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="173.5" y="391">550</text>
+        <text x="296.5" y="391">2000</text>
+        <text x="419.5" y="391">6000</text>
+        <text x="542.5" y="391">12000</text>
+      </g>
+      <text x="358" y="414" font-size="12" fill="#52647A" text-anchor="middle">轨道高度 (km)</text>
+      <!-- chart-plot-area: object=sweep-altitude | 112,252,604,372 -->
+      <polyline points="173.5,324.2 296.5,319.7 419.5,297.6 542.5,264.7" fill="none" stroke="#D9483B" stroke-width="2.5"/>
+      <g fill="#D9483B"><circle cx="173.5" cy="324.2" r="4"/><circle cx="296.5" cy="319.7" r="4"/><circle cx="419.5" cy="297.6" r="4"/><circle cx="542.5" cy="264.7" r="4"/></g>
+      <polyline points="173.5,332.9 296.5,332.2 419.5,316.1 542.5,292.1" fill="none" stroke="#D97706" stroke-width="2.5"/>
+      <g fill="#D97706"><circle cx="173.5" cy="332.9" r="4"/><circle cx="296.5" cy="332.2" r="4"/><circle cx="419.5" cy="316.1" r="4"/><circle cx="542.5" cy="292.1" r="4"/></g>
+      <polyline points="173.5,339.5 296.5,338.6 419.5,325.6 542.5,306.2" fill="none" stroke="#1D64C8" stroke-width="2.5"/>
+      <g fill="#1D64C8"><circle cx="173.5" cy="339.5" r="4"/><circle cx="296.5" cy="338.6" r="4"/><circle cx="419.5" cy="325.6" r="4"/><circle cx="542.5" cy="306.2" r="4"/></g>
+      <polyline points="173.5,358.9 296.5,358.9 419.5,355.7 542.5,350.8" fill="none" stroke="#0F2E5A" stroke-width="3.5"/>
+      <g fill="#0F2E5A"><circle cx="173.5" cy="358.9" r="4.5"/><circle cx="296.5" cy="358.9" r="4.5"/><circle cx="419.5" cy="355.7" r="4.5"/><circle cx="542.5" cy="350.8" r="4.5"/></g>
+      <text x="580" y="336" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0D9488" text-anchor="middle">5.07×</text>
+    </g>
+  </g>
+
+  <!-- Chart 2: Scale -->
+  <g id="sweep-scale" data-pptx-bounds="652 200 580 226" data-pptx-replace-with="chart" data-pptx-fallback-sha256="5edf91ccfef425dc3fad5ca27d5e1fcbacde10cdf9da6981817be45386abcae0">
+    <metadata type="application/json">
+      {
+        "name": "sweep-scale",
+        "x": 652, "y": 200, "width": 580, "height": 226,
+        "type": "line",
+        "line_style": "lineMarker",
+        "marker_size": 7,
+        "title": {"text": "(b) 不同星座规模对比 → 规模越大加速越强", "font_size": 15, "color": "#0F2E5A"},
+        "categories": ["288", "544", "1056", "2080"],
+        "series": [
+          {"name": "RandPlace", "values": [5.47, 5.506, 5.98, 7.229]},
+          {"name": "RandIntra", "values": [3.854, 4.204, 4.89, 5.452]},
+          {"name": "RandIntra-CG", "values": [3.417, 3.667, 4.064, 4.831]},
+          {"name": "SpaceMoE", "values": [2.742, 2.054, 1.635, 1.337]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 8, "major_unit": 2, "cross_between": "between"},
+          "category": {"kind": "text"}
+        },
+        "plot_area": {"x": 716, "y": 252, "width": 492, "height": 120},
+        "style": {"colors": ["#D9483B", "#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [{"text": "单 token 时延 (s)", "width": 120}, {"text": "星座总卫星数 (颗，每轨固定 32 星)", "width": 220}, {"text": "5.41×", "width": 60}]
+      }
+    </metadata>
+    <rect x="652" y="200" width="580" height="226" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+    <text x="668" y="222" font-size="15" font-weight="bold" fill="#0F2E5A">(b) 不同星座规模对比 → 规模越大加速越强</text>
+    <text x="668" y="242" font-size="12" fill="#52647A">单 token 时延 (s)</text>
+    <g id="sweep-scale-chartArea">
+      <g id="sweep-scale-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="716" y1="342" x2="1208" y2="342"/>
+        <line x1="716" y1="312" x2="1208" y2="312"/>
+        <line x1="716" y1="282" x2="1208" y2="282"/>
+        <line x1="716" y1="252" x2="1208" y2="252"/>
+      </g>
+      <g id="sweep-scale-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="716" y1="252" x2="716" y2="372"/>
+        <line x1="716" y1="372" x2="1208" y2="372"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="end">
+        <text x="708" y="376">0</text>
+        <text x="708" y="346">2</text>
+        <text x="708" y="316">4</text>
+        <text x="708" y="286">6</text>
+        <text x="708" y="256">8</text>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="777.5" y="391">288</text>
+        <text x="900.5" y="391">544</text>
+        <text x="1023.5" y="391">1056</text>
+        <text x="1146.5" y="391">2080</text>
+      </g>
+      <text x="962" y="414" font-size="12" fill="#52647A" text-anchor="middle">星座总卫星数 (颗，每轨固定 32 星)</text>
+      <!-- chart-plot-area: object=sweep-scale | 716,252,1208,372 -->
+      <polyline points="777.5,290.0 900.5,289.4 1023.5,282.3 1146.5,263.6" fill="none" stroke="#D9483B" stroke-width="2.5"/>
+      <g fill="#D9483B"><circle cx="777.5" cy="290.0" r="4"/><circle cx="900.5" cy="289.4" r="4"/><circle cx="1023.5" cy="282.3" r="4"/><circle cx="1146.5" cy="263.6" r="4"/></g>
+      <polyline points="777.5,314.2 900.5,308.9 1023.5,298.7 1146.5,290.2" fill="none" stroke="#D97706" stroke-width="2.5"/>
+      <g fill="#D97706"><circle cx="777.5" cy="314.2" r="4"/><circle cx="900.5" cy="308.9" r="4"/><circle cx="1023.5" cy="298.7" r="4"/><circle cx="1146.5" cy="290.2" r="4"/></g>
+      <polyline points="777.5,320.7 900.5,317.0 1023.5,311.0 1146.5,299.5" fill="none" stroke="#1D64C8" stroke-width="2.5"/>
+      <g fill="#1D64C8"><circle cx="777.5" cy="320.7" r="4"/><circle cx="900.5" cy="317.0" r="4"/><circle cx="1023.5" cy="311.0" r="4"/><circle cx="1146.5" cy="299.5" r="4"/></g>
+      <polyline points="777.5,330.9 900.5,341.2 1023.5,347.5 1146.5,351.9" fill="none" stroke="#0F2E5A" stroke-width="3.5"/>
+      <g fill="#0F2E5A"><circle cx="777.5" cy="330.9" r="4.5"/><circle cx="900.5" cy="341.2" r="4.5"/><circle cx="1023.5" cy="347.5" r="4.5"/><circle cx="1146.5" cy="351.9" r="4.5"/></g>
+      <text x="1182" y="336" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0D9488" text-anchor="middle">5.41×</text>
+    </g>
+  </g>
+
+  <!-- Chart 3: Space Weather -->
+  <g id="sweep-weather" data-pptx-bounds="48 436 580 226" data-pptx-replace-with="chart" data-pptx-fallback-sha256="9fe2275eb6a3afaeaa0ced2084ba689ce497c14311a1833a496866f3e615ef91">
+    <metadata type="application/json">
+      {
+        "name": "sweep-weather",
+        "x": 48, "y": 436, "width": 580, "height": 226,
+        "type": "line",
+        "line_style": "lineMarker",
+        "marker_size": 7,
+        "title": {"text": "(c) 不同空间天气存活率对比 → 恶劣天气仍稳健占优", "font_size": 15, "color": "#0F2E5A"},
+        "categories": ["75%", "85%", "95%", "100%"],
+        "series": [
+          {"name": "RandPlace", "values": [7.071, 6.354, 5.98, 5.86]},
+          {"name": "RandIntra", "values": [6.165, 5.388, 4.89, 4.728]},
+          {"name": "RandIntra-CG", "values": [5.283, 4.542, 4.064, 3.92]},
+          {"name": "SpaceMoE", "values": [2.543, 1.977, 1.635, 1.569]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 8, "major_unit": 2, "cross_between": "between"},
+          "category": {"kind": "text"}
+        },
+        "plot_area": {"x": 112, "y": 488, "width": 492, "height": 120},
+        "style": {"colors": ["#D9483B", "#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [{"text": "单 token 时延 (s)", "width": 120}, {"text": "空间天气链路存活率 (%)", "width": 150}, {"text": "2.78×–3.73×", "width": 92}]
+      }
+    </metadata>
+    <rect x="48" y="436" width="580" height="226" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="64" y="458" font-size="15" font-weight="bold" fill="#0F2E5A">(c) 不同空间天气存活率对比 → 恶劣天气仍稳健占优</text>
+    <text x="64" y="478" font-size="12" fill="#52647A">单 token 时延 (s)</text>
+    <g id="sweep-weather-chartArea">
+      <g id="sweep-weather-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="112" y1="578" x2="604" y2="578"/>
+        <line x1="112" y1="548" x2="604" y2="548"/>
+        <line x1="112" y1="518" x2="604" y2="518"/>
+        <line x1="112" y1="488" x2="604" y2="488"/>
+      </g>
+      <g id="sweep-weather-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="112" y1="488" x2="112" y2="608"/>
+        <line x1="112" y1="608" x2="604" y2="608"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="end">
+        <text x="104" y="612">0</text>
+        <text x="104" y="582">2</text>
+        <text x="104" y="552">4</text>
+        <text x="104" y="522">6</text>
+        <text x="104" y="492">8</text>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="173.5" y="627">75%</text>
+        <text x="296.5" y="627">85%</text>
+        <text x="419.5" y="627">95%</text>
+        <text x="542.5" y="627">100%</text>
+      </g>
+      <text x="358" y="650" font-size="12" fill="#52647A" text-anchor="middle">空间天气链路存活率 (%)</text>
+      <!-- chart-plot-area: object=sweep-weather | 112,488,604,608 -->
+      <polyline points="173.5,501.9 296.5,512.7 419.5,518.3 542.5,520.1" fill="none" stroke="#D9483B" stroke-width="2.5"/>
+      <g fill="#D9483B"><circle cx="173.5" cy="501.9" r="4"/><circle cx="296.5" cy="512.7" r="4"/><circle cx="419.5" cy="518.3" r="4"/><circle cx="542.5" cy="520.1" r="4"/></g>
+      <polyline points="173.5,515.5 296.5,527.2 419.5,534.7 542.5,537.1" fill="none" stroke="#D97706" stroke-width="2.5"/>
+      <g fill="#D97706"><circle cx="173.5" cy="515.5" r="4"/><circle cx="296.5" cy="527.2" r="4"/><circle cx="419.5" cy="534.7" r="4"/><circle cx="542.5" cy="537.1" r="4"/></g>
+      <polyline points="173.5,528.8 296.5,539.9 419.5,547.0 542.5,549.2" fill="none" stroke="#1D64C8" stroke-width="2.5"/>
+      <g fill="#1D64C8"><circle cx="173.5" cy="528.8" r="4"/><circle cx="296.5" cy="539.9" r="4"/><circle cx="419.5" cy="547.0" r="4"/><circle cx="542.5" cy="549.2" r="4"/></g>
+      <polyline points="173.5,569.9 296.5,578.3 419.5,583.5 542.5,584.5" fill="none" stroke="#0F2E5A" stroke-width="3.5"/>
+      <g fill="#0F2E5A"><circle cx="173.5" cy="569.9" r="4.5"/><circle cx="296.5" cy="578.3" r="4.5"/><circle cx="419.5" cy="583.5" r="4.5"/><circle cx="542.5" cy="584.5" r="4.5"/></g>
+      <text x="542.5" y="570" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="middle">2.78×–3.73×</text>
+    </g>
+  </g>
+
+  <!-- Chart 4: LoS Rate -->
+  <g id="sweep-los" data-pptx-bounds="652 436 580 226" data-pptx-replace-with="chart" data-pptx-fallback-sha256="dc3ff2a8939baa12549e7e358ce77243382a1d459dd77560098c4f658e4607b1">
+    <metadata type="application/json">
+      {
+        "name": "sweep-los",
+        "x": 652, "y": 436, "width": 580, "height": 226,
+        "type": "line",
+        "line_style": "lineMarker",
+        "marker_size": 7,
+        "title": {"text": "(d) 不同激光 PAT 视距角速率门限对比", "font_size": 15, "color": "#0F2E5A"},
+        "categories": ["0.04", "0.08", "0.12", "0.16"],
+        "series": [
+          {"name": "RandPlace", "values": [8.781, 6.504, 5.98, 5.542]},
+          {"name": "RandIntra", "values": [8.781, 5.574, 4.89, 4.25]},
+          {"name": "RandIntra-CG", "values": [8.781, 4.637, 4.064, 3.591]},
+          {"name": "SpaceMoE", "values": [8.781, 1.913, 1.635, 1.485]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 10, "major_unit": 2.5, "cross_between": "between"},
+          "category": {"kind": "text"}
+        },
+        "plot_area": {"x": 716, "y": 488, "width": 492, "height": 120},
+        "style": {"colors": ["#D9483B", "#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [{"text": "单 token 时延 (s)", "width": 120}, {"text": "激光 PAT 视距角速率门限 (deg/s)", "width": 210}, {"text": "0.04 邻轨全断退化", "width": 130}]
+      }
+    </metadata>
+    <rect x="652" y="436" width="580" height="226" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="668" y="458" font-size="15" font-weight="bold" fill="#0F2E5A">(d) 不同激光 PAT 视距角速率门限对比</text>
+    <text x="668" y="478" font-size="12" fill="#52647A">单 token 时延 (s)</text>
+    <g id="sweep-los-chartArea">
+      <g id="sweep-los-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="716" y1="578" x2="1208" y2="578"/>
+        <line x1="716" y1="548" x2="1208" y2="548"/>
+        <line x1="716" y1="518" x2="1208" y2="518"/>
+        <line x1="716" y1="488" x2="1208" y2="488"/>
+      </g>
+      <g id="sweep-los-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="716" y1="488" x2="716" y2="608"/>
+        <line x1="716" y1="608" x2="1208" y2="608"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="end">
+        <text x="708" y="612">0</text>
+        <text x="708" y="582">2.5</text>
+        <text x="708" y="552">5</text>
+        <text x="708" y="522">7.5</text>
+        <text x="708" y="492">10</text>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="777.5" y="627">0.04</text>
+        <text x="900.5" y="627">0.08</text>
+        <text x="1023.5" y="627">0.12</text>
+        <text x="1146.5" y="627">0.16</text>
+      </g>
+      <text x="962" y="650" font-size="12" fill="#52647A" text-anchor="middle">激光 PAT 视距角速率门限 (deg/s)</text>
+      <!-- chart-plot-area: object=sweep-los | 716,488,1208,608 -->
+      <polyline points="777.5,502.6 900.5,530.0 1023.5,536.2 1146.5,541.5" fill="none" stroke="#D9483B" stroke-width="2.5"/>
+      <g fill="#D9483B"><circle cx="777.5" cy="502.6" r="4"/><circle cx="900.5" cy="530.0" r="4"/><circle cx="1023.5" cy="536.2" r="4"/><circle cx="1146.5" cy="541.5" r="4"/></g>
+      <polyline points="777.5,502.6 900.5,541.1 1023.5,549.3 1146.5,557.0" fill="none" stroke="#D97706" stroke-width="2.5"/>
+      <g fill="#D97706"><circle cx="777.5" cy="502.6" r="4"/><circle cx="900.5" cy="541.1" r="4"/><circle cx="1023.5" cy="549.3" r="4"/><circle cx="1146.5" cy="557.0" r="4"/></g>
+      <polyline points="777.5,502.6 900.5,552.4 1023.5,559.2 1146.5,564.9" fill="none" stroke="#1D64C8" stroke-width="2.5"/>
+      <g fill="#1D64C8"><circle cx="777.5" cy="502.6" r="4"/><circle cx="900.5" cy="552.4" r="4"/><circle cx="1023.5" cy="559.2" r="4"/><circle cx="1146.5" cy="564.9" r="4"/></g>
+      <polyline points="777.5,502.6 900.5,585.0 1023.5,588.4 1146.5,590.2" fill="none" stroke="#0F2E5A" stroke-width="3.5"/>
+      <g fill="#0F2E5A"><circle cx="777.5" cy="502.6" r="4.5"/><circle cx="900.5" cy="585.0" r="4.5"/><circle cx="1023.5" cy="588.4" r="4.5"/><circle cx="1146.5" cy="590.2" r="4.5"/></g>
+      <text x="860" y="505" font-size="13" font-weight="bold" fill="#D9483B">0.04 邻轨全断退化</text>
+    </g>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="48" y="692" font-size="14" fill="#52647A">说明：模拟 32 层 8 专家 Top-2 模型（专家热度呈长尾偏斜分布）；各参数对比沿完整轨道周期均匀采样 60 个动态拓扑快照求均值</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">04 / 12</text>
+  </g>
+</svg>

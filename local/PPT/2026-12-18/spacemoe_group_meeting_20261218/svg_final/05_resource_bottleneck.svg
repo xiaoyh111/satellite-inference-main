@@ -143,9 +143,9 @@
     <text x="764" y="182" font-size="22" font-weight="bold" fill="#D9483B">独立容器（container_gpu）为何撞墙？</text>
 
     <text x="726" y="224" font-size="19" font-weight="bold" fill="#0F2E5A">1. 进程级固定显存底座线性复制</text>
-    <text font-size="16" fill="#1E293B" x="726" y="254">CUDA 按进程隔离上下文、cuBLAS 工作区与缓存池，</text><text font-size="16" fill="#1E293B" x="726" y="280"><tspan>单活跃星固定底座约 <tspan font-weight="bold" fill="#D9483B">350–450 MiB 显存</tspan>；全层拆分</tspan></text><text font-size="16" fill="#1E293B" x="726" y="306"><tspan>需 60–90 活跃星，仅空壳底座即需 <tspan font-weight="bold" fill="#D9483B">20–40 GiB 显存</tspan>。</tspan></text><line x1="726" y1="326" x2="1214" y2="326" stroke="#E8EEF5" stroke-width="1" />
+    <text fill="#1E293B" font-size="16" x="726" y="254">CUDA 按进程隔离上下文、cuBLAS 工作区与缓存池，</text><text fill="#1E293B" font-size="16" x="726" y="280"><tspan>单活跃星固定底座约 <tspan font-weight="bold" fill="#D9483B">350–450 MiB 显存</tspan>；全层拆分</tspan></text><text fill="#1E293B" font-size="16" x="726" y="306"><tspan>需 60–90 活跃星，仅空壳底座即需 <tspan font-weight="bold" fill="#D9483B">20–40 GiB 显存</tspan>。</tspan></text><line x1="726" y1="326" x2="1214" y2="326" stroke="#E8EEF5" stroke-width="1" />
     <text x="726" y="356" font-size="19" font-weight="bold" fill="#0F2E5A">2. 宿主机私有内存同步冲顶</text>
-    <text font-size="16" fill="#1E293B" x="726" y="386">每容器 PyTorch/CUDA 私有堆峰值 <tspan font-weight="bold" fill="#0F2E5A">0.8–1.45 GiB 内存</tspan>；</text><text font-size="16" fill="#1E293B" x="726" y="412"><tspan>48 星 TinyMoE 仅 <tspan font-weight="bold" fill="#D9483B">20 活跃星</tspan>即占 <tspan font-weight="bold" fill="#D9483B">18.1 GiB 活跃内存</tspan>，</tspan></text><text font-size="16" fill="#1E293B" x="726" y="438"><tspan>加页缓存 5.4 GiB 与系统 7 GB，总内存逼近 <tspan font-weight="bold" fill="#D9483B">30.9 GB</tspan>。</tspan></text></g>
+    <text fill="#1E293B" font-size="16" x="726" y="386">每容器 PyTorch/CUDA 私有堆峰值 <tspan font-weight="bold" fill="#0F2E5A">0.8–1.45 GiB 内存</tspan>；</text><text fill="#1E293B" font-size="16" x="726" y="412"><tspan>48 星 TinyMoE 仅 <tspan font-weight="bold" fill="#D9483B">20 活跃星</tspan>即占 <tspan font-weight="bold" fill="#D9483B">18.1 GiB 活跃内存</tspan>，</tspan></text><text fill="#1E293B" font-size="16" x="726" y="438"><tspan>加页缓存 5.4 GiB 与系统 7 GB，总内存逼近 <tspan font-weight="bold" fill="#D9483B">30.9 GB</tspan>。</tspan></text></g>
 
   
   <g id="groundwork-panel" data-pptx-bounds="708 510 524 146">
@@ -156,11 +156,11 @@
     <path d="M4 14l8 4l8 -4" />
   </g>
     <text x="764" y="548" font-size="22" font-weight="bold" fill="#0F2E5A">48 星双层拆分的两项基础升级</text>
-    <text font-size="16" fill="#1E293B" x="726" y="584">· 零显存 <tspan font-weight="bold" fill="#0F2E5A">relay 纯中继容器</tspan>：跳过 GPU 挂载，单星仅占</text><text font-size="16" fill="#1E293B" x="726" y="610">6–8 MiB 内存，仍走完整 Linux 内核多跳转发；</text><text font-size="16" fill="#1E293B" x="726" y="638"><tspan>· 链式 <tspan font-weight="bold" fill="#1D64C8">gateway_join</tspan> 角色：打通连续多层与全层闭环。</tspan></text></g>
+    <text fill="#1E293B" font-size="16" x="726" y="584">· 零显存 <tspan font-weight="bold" fill="#0F2E5A">relay 纯中继容器</tspan>：跳过 GPU 挂载，单星仅占</text><text fill="#1E293B" font-size="16" x="726" y="610">6–8 MiB 内存，仍走完整 Linux 内核多跳转发；</text><text fill="#1E293B" font-size="16" x="726" y="638"><tspan>· 链式 <tspan font-weight="bold" fill="#1D64C8">gateway_join</tspan> 角色：打通连续多层与全层闭环。</tspan></text></g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
     <text x="48" y="692" font-size="14" fill="#52647A">注：cuBLAS（CUDA 基础线性代数子程序库）；显存与内存均为容器 cgroup v2 实测峰值</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 12</text>
   </g>
 </svg>

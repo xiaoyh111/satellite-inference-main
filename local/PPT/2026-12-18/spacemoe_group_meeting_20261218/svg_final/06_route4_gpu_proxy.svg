@@ -17,9 +17,9 @@
 
     <rect x="66" y="180" width="260" height="90" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1" />
     <text x="80" y="204" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 A（挂载 /dev/dxg）</text>
-    <text font-size="14" fill="#1E293B" x="80" y="228">完整 PyTorch + 独立 CUDA 上下文</text><text font-size="14" fill="#D9483B" x="80" y="250">~400 MiB VRAM / ~1.0 GiB RAM</text><rect x="438" y="180" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1" />
+    <text fill="#1E293B" font-size="14" x="80" y="228">完整 PyTorch + 独立 CUDA 上下文</text><text fill="#D9483B" font-size="14" x="80" y="250">~400 MiB VRAM / ~1.0 GiB RAM</text><rect x="438" y="180" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1" />
     <text x="452" y="204" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 B（挂载 /dev/dxg）</text>
-    <text font-size="14" fill="#1E293B" x="452" y="228">各自独立建上下文、单卡分时竞争</text><text font-size="14" fill="#D9483B" x="452" y="250">N 颗星线性复制 N 份固定底座</text><text x="382" y="204" font-size="13" font-weight="bold" fill="#52647A" text-anchor="middle">OpenSN</text>
+    <text fill="#1E293B" font-size="14" x="452" y="228">各自独立建上下文、单卡分时竞争</text><text fill="#D9483B" font-size="14" x="452" y="250">N 颗星线性复制 N 份固定底座</text><text x="382" y="204" font-size="13" font-weight="bold" fill="#52647A" text-anchor="middle">OpenSN</text>
     <text x="382" y="256" font-size="13" fill="#52647A" text-anchor="middle">真实多跳 TCP</text>
   </g>
   <g id="p06-before-net-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="336 214 92 24" fill="#D9483B" stroke="none">
@@ -53,9 +53,9 @@
     
     <rect x="66" y="474" width="260" height="90" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
     <text x="80" y="498" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 A（无 GPU / 无 Torch）</text>
-    <text font-size="14" fill="#1E293B" x="80" y="522">纯 Python 标准库代理（<tspan font-weight="bold" fill="#0D9488">15–29 MiB</tspan>）</text><text font-size="14" fill="#52647A" x="80" y="544">单容器内存骤降约 50×</text><rect x="438" y="474" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
+    <text fill="#1E293B" font-size="14" x="80" y="522">纯 Python 标准库代理（<tspan font-weight="bold" fill="#0D9488">15–29 MiB</tspan>）</text><text fill="#52647A" font-size="14" x="80" y="544">单容器内存骤降约 50×</text><rect x="438" y="474" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
     <text x="452" y="498" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 B（无 GPU / 无 Torch）</text>
-    <text font-size="14" fill="#1E293B" x="452" y="522">全网 140 星张量 100% 经由真实网络</text><text font-size="14" fill="#52647A" x="452" y="544">veth + tc 传播时延 + 动态路由转发</text><text x="382" y="494" font-size="13" font-weight="bold" fill="#1D64C8" text-anchor="middle">② OpenSN</text>
+    <text fill="#1E293B" font-size="14" x="452" y="522">全网 140 星张量 100% 经由真实网络</text><text fill="#52647A" font-size="14" x="452" y="544">veth + tc 传播时延 + 动态路由转发</text><text x="382" y="494" font-size="13" font-weight="bold" fill="#1D64C8" text-anchor="middle">② OpenSN</text>
     <text x="382" y="544" font-size="13" font-weight="bold" fill="#1D64C8" text-anchor="middle">真实多跳 TCP</text>
   </g>
   <g id="p06-after-uds-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="upDownArrow" data-pptx-frame="188 424 24 46" fill="#0D9488" stroke="none">
@@ -72,7 +72,7 @@
   <g id="new-constellations" data-pptx-bounds="48 582 700 78">
     <rect x="48" y="582" width="700" height="78" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1" />
     <text x="66" y="605" font-size="15" font-weight="bold" fill="#0F2E5A">全层闭环新星座（H=550 km · 每层 2 槽位 y_Δ=2 · 全周期 0 地球遮挡）</text>
-    <text font-size="14" fill="#1E293B" x="66" y="628">· <tspan font-weight="bold" fill="#1D64C8">5×24 = 120 星</tspan>（TinyMixtral 全 12 层，60 活跃 + 60 中继）</text><text font-size="14" fill="#1E293B" x="66" y="649"><tspan>· <tspan font-weight="bold" fill="#0D9488">7×20 = 140 星</tspan>（TinyMoE 全 10 层，90 活跃 + 50 中继）</tspan></text></g>
+    <text fill="#1E293B" font-size="14" x="66" y="628">· <tspan font-weight="bold" fill="#1D64C8">5×24 = 120 星</tspan>（TinyMixtral 全 12 层，60 活跃 + 60 中继）</text><text fill="#1E293B" font-size="14" x="66" y="649"><tspan>· <tspan font-weight="bold" fill="#0D9488">7×20 = 140 星</tspan>（TinyMoE 全 10 层，90 活跃 + 50 中继）</tspan></text></g>
 
   
   <g id="ram-comparison-chart" data-pptx-bounds="768 140 464 242" data-pptx-replace-with="chart" data-pptx-fallback-sha256="39047bdfcae1452be2fd99a5da83de38bc78cd38c749214de426ec08e65a6f02">
@@ -225,6 +225,6 @@
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
     <text x="48" y="692" font-size="14" fill="#52647A">注：IPC（进程间通信）、UDS（本地 Unix 域套接字）、RPC（远程过程调用）</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">06 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">06 / 12</text>
   </g>
 </svg>

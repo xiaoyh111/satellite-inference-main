@@ -5,7 +5,7 @@
 
   <g id="cover-title-block" data-pptx-bounds="140 200 1000 320">
     <line x1="560" y1="218" x2="720" y2="218" stroke="#0F2E5A" stroke-width="4" />
-    <text font-size="52" font-weight="bold" text-anchor="middle" fill="#0F2E5A" x="640" y="294">动态卫星网络下的</text><text font-size="52" font-weight="bold" text-anchor="middle" fill="#0F2E5A" x="640" y="366">SpaceMoE 协同推理</text><text x="640" y="434" font-size="26" fill="#52647A" text-anchor="middle">论文算法复现 · 百星容器部署优化与真机评测</text>
+    <text fill="#0F2E5A" font-size="52" font-weight="bold" text-anchor="middle" x="640" y="294">动态卫星网络下的</text><text fill="#0F2E5A" font-size="52" font-weight="bold" text-anchor="middle" x="640" y="366">SpaceMoE 协同推理</text><text x="640" y="434" font-size="26" fill="#52647A" text-anchor="middle">论文算法复现 · 百星容器部署优化与真机评测</text>
     <text x="640" y="486" font-size="16" fill="#52647A" text-anchor="middle">SpaceMoE：Space Mixture-of-Experts（面向空间网络的分布式混合专家）</text>
   </g>
 </svg>

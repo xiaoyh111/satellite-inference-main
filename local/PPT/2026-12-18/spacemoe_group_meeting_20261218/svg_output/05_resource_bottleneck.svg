@@ -157,6 +157,6 @@
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
     <text x="48" y="692" font-size="14" fill="#52647A">注：cuBLAS（CUDA 基础线性代数子程序库）；显存与内存均为容器 cgroup v2 实测峰值</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 12</text>
   </g>
 </svg>

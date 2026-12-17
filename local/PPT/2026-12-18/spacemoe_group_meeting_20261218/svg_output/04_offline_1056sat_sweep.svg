@@ -297,6 +297,6 @@
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
     <text x="48" y="692" font-size="14" fill="#52647A">说明：模拟 32 层 8 专家 Top-2 模型（专家热度呈长尾偏斜分布）；各参数对比沿完整轨道周期均匀采样 60 个动态拓扑快照求均值</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">04 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">04 / 12</text>
   </g>
 </svg>

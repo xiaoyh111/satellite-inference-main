@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集评测（二）：120/140 星全层闭环拆分</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">全层拆分实测：TPOT 加速 4.00×–4.22×，TTFT 达 5.36×–6.63×</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <!-- Unified Legend Strip -->
+  <g id="fullsplit-legend" data-pptx-bounds="48 134 1184 34">
+    <text x="48" y="156" font-size="15" font-weight="bold" fill="#0F2E5A">共享单 GPU 代理全四策略对照（65 条提示词 × 12 token · 8 数据集）：</text>
+    <rect x="574" y="144" width="14" height="12" rx="2" fill="#0F2E5A"/>
+    <text x="594" y="155" font-size="14" font-weight="bold" fill="#0F2E5A">spacemoe</text>
+    <rect x="698" y="144" width="14" height="12" rx="2" fill="#1D64C8"/>
+    <text x="718" y="155" font-size="14" fill="#1D64C8">rand_intra_cg</text>
+    <rect x="854" y="144" width="14" height="12" rx="2" fill="#D97706"/>
+    <text x="874" y="155" font-size="14" fill="#D97706">rand_intra</text>
+    <rect x="980" y="144" width="14" height="12" rx="2" fill="#D9483B"/>
+    <text x="1000" y="155" font-size="14" fill="#D9483B">rand_place</text>
+  </g>
+
+  <!-- Left Chart: Steady-state TPOT -->
+  <g id="fullsplit-tpot-chart" data-pptx-bounds="48 176 580 358" data-pptx-replace-with="chart" data-pptx-fallback-sha256="699db72f9ba103eed050bead818f74e9959662d298c11e213a1d19cec4189da8">
+    <metadata type="application/json">
+      {
+        "name": "fullsplit-tpot-chart",
+        "x": 48, "y": 176, "width": 580, "height": 358,
+        "type": "column",
+        "title": {"text": "(a) 稳态单 token 生成时延 TPOT 均值 (ms)", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["TinyMixtral 120星 (全12层)", "TinyMoE 140星 (全10层)"],
+        "series": [
+          {"name": "spacemoe", "values": [386.1, 376.2]},
+          {"name": "rand_intra_cg", "values": [533.5, 563.0]},
+          {"name": "rand_intra", "values": [657.3, 702.3]},
+          {"name": "rand_place", "values": [1629.5, 1506.5]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 1800, "major_unit": 300},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 116, "y": 236, "width": 490, "height": 240},
+        "style": {"colors": ["#0F2E5A", "#1D64C8", "#D97706", "#D9483B"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "TPOT 均值 (ms)", "width": 110},
+          {"text": "模型与星座规模", "width": 110},
+          {"text": "4.22× (理论 4.50×)", "width": 146},
+          {"text": "4.00× (理论 3.77×)", "width": 146}
+        ]
+      }
+    </metadata>
+    <rect x="48" y="176" width="580" height="358" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="64" y="202" font-size="17" font-weight="bold" fill="#0F2E5A">(a) 稳态单 token 生成时延 TPOT 均值 (ms)</text>
+    <text x="64" y="224" font-size="12" fill="#52647A">TPOT 均值 (ms)</text>
+    <g id="fullsplit-tpot-chart-chartArea">
+      <g id="fullsplit-tpot-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="116" y1="436" x2="606" y2="436"/>
+        <line x1="116" y1="396" x2="606" y2="396"/>
+        <line x1="116" y1="356" x2="606" y2="356"/>
+        <line x1="116" y1="316" x2="606" y2="316"/>
+        <line x1="116" y1="276" x2="606" y2="276"/>
+        <line x1="116" y1="236" x2="606" y2="236"/>
+      </g>
+      <g id="fullsplit-tpot-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="116" y1="236" x2="116" y2="476"/>
+        <line x1="116" y1="476" x2="606" y2="476"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="108" y="481">0</text>
+        <text x="108" y="441">300</text>
+        <text x="108" y="401">600</text>
+        <text x="108" y="361">900</text>
+        <text x="108" y="321">1200</text>
+        <text x="108" y="281">1500</text>
+        <text x="108" y="241">1800</text>
+      </g>
+      <!-- chart-plot-area: object=fullsplit-tpot-chart | 116,236,606,476 -->
+      <!-- Scale: 2/15 px/ms -->
+      <!-- Mixtral 120sat -->
+      <rect x="142" y="424.5" width="42" height="51.5" fill="#0F2E5A"/>
+      <text x="163" y="419" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0F2E5A" text-anchor="middle">386.1</text>
+      <rect x="192" y="404.9" width="42" height="71.1" fill="#1D64C8"/>
+      <text x="213" y="400" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">533.5</text>
+      <rect x="242" y="388.4" width="42" height="87.6" fill="#D97706"/>
+      <text x="263" y="383" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">657.3</text>
+      <rect x="292" y="258.7" width="42" height="217.3" fill="#D9483B"/>
+      <text x="313" y="253" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">1629.5</text>
+      <text x="218" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.22× (理论 4.50×)</text>
+
+      <!-- TinyMoE 140sat -->
+      <rect x="386" y="425.8" width="42" height="50.2" fill="#0F2E5A"/>
+      <text x="407" y="420" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0F2E5A" text-anchor="middle">376.2</text>
+      <rect x="436" y="400.9" width="42" height="75.1" fill="#1D64C8"/>
+      <text x="457" y="396" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">563.0</text>
+      <rect x="486" y="382.4" width="42" height="93.6" fill="#D97706"/>
+      <text x="507" y="377" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">702.3</text>
+      <rect x="536" y="275.1" width="42" height="200.9" fill="#D9483B"/>
+      <text x="557" y="270" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">1506.5</text>
+      <text x="462" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.00× (理论 3.77×)</text>
+
+      <g font-size="14" font-weight="bold" fill="#1E293B" text-anchor="middle">
+        <text x="238" y="498">TinyMixtral 120星 (全12层)</text>
+        <text x="482" y="498">TinyMoE 140星 (全10层)</text>
+      </g>
+      <text x="361" y="522" font-size="12" fill="#52647A" text-anchor="middle">模型与星座规模</text>
+    </g>
+  </g>
+
+  <!-- Right Chart: Active Prefill TTFT -->
+  <g id="fullsplit-ttft-chart" data-pptx-bounds="652 176 580 358" data-pptx-replace-with="chart" data-pptx-fallback-sha256="f5631dc741ae4b8f32ed7f83309f0451abbd05ae3a972f6a75d0bb139cfce42d">
+    <metadata type="application/json">
+      {
+        "name": "fullsplit-ttft-chart",
+        "x": 652, "y": 176, "width": 580, "height": 358,
+        "type": "column",
+        "title": {"text": "(b) 活跃 Prefill 首 token 延迟 TTFT 均值 (ms)", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["TinyMixtral 120星 (全12层)", "TinyMoE 140星 (全10层)"],
+        "series": [
+          {"name": "spacemoe", "values": [2839, 1662]},
+          {"name": "rand_intra_cg", "values": [4208, 3151]},
+          {"name": "rand_intra", "values": [5738, 3817]},
+          {"name": "rand_place", "values": [18825, 8918]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 20000, "major_unit": 5000},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 726, "y": 236, "width": 484, "height": 240},
+        "style": {"colors": ["#0F2E5A", "#1D64C8", "#D97706", "#D9483B"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "TTFT 均值 (ms)", "width": 110},
+          {"text": "模型与星座规模", "width": 110},
+          {"text": "6.63× 加速", "width": 100},
+          {"text": "5.36× 加速", "width": 100}
+        ]
+      }
+    </metadata>
+    <rect x="652" y="176" width="580" height="358" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="668" y="202" font-size="17" font-weight="bold" fill="#0F2E5A">(b) 活跃 Prefill 首 token 延迟 TTFT 均值 (ms)</text>
+    <text x="668" y="224" font-size="12" fill="#52647A">TTFT 均值 (ms)</text>
+    <g id="fullsplit-ttft-chart-chartArea">
+      <g id="fullsplit-ttft-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="726" y1="416" x2="1210" y2="416"/>
+        <line x1="726" y1="356" x2="1210" y2="356"/>
+        <line x1="726" y1="296" x2="1210" y2="296"/>
+        <line x1="726" y1="236" x2="1210" y2="236"/>
+      </g>
+      <g id="fullsplit-ttft-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="726" y1="236" x2="726" y2="476"/>
+        <line x1="726" y1="476" x2="1210" y2="476"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="718" y="481">0</text>
+        <text x="718" y="421">5000</text>
+        <text x="718" y="361">10000</text>
+        <text x="718" y="301">15000</text>
+        <text x="718" y="241">20000</text>
+      </g>
+      <!-- chart-plot-area: object=fullsplit-ttft-chart | 726,236,1210,476 -->
+      <!-- Scale: 0.012 px/ms -->
+      <rect x="750" y="441.9" width="42" height="34.1" fill="#0F2E5A"/>
+      <text x="771" y="436" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0F2E5A" text-anchor="middle">2839</text>
+      <rect x="800" y="425.5" width="42" height="50.5" fill="#1D64C8"/>
+      <text x="821" y="420" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">4208</text>
+      <rect x="850" y="407.1" width="42" height="68.9" fill="#D97706"/>
+      <text x="871" y="402" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">5738</text>
+      <rect x="900" y="250.1" width="42" height="225.9" fill="#D9483B"/>
+      <text x="921" y="245" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">18825</text>
+      <text x="826" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="16" font-weight="bold" fill="#0D9488" text-anchor="middle">6.63× 加速</text>
+
+      <rect x="992" y="456.1" width="42" height="19.9" fill="#0F2E5A"/>
+      <text x="1013" y="451" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0F2E5A" text-anchor="middle">1662</text>
+      <rect x="1042" y="438.2" width="42" height="37.8" fill="#1D64C8"/>
+      <text x="1063" y="433" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">3151</text>
+      <rect x="1092" y="430.2" width="42" height="45.8" fill="#D97706"/>
+      <text x="1113" y="425" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">3817</text>
+      <rect x="1142" y="369.0" width="42" height="107.0" fill="#D9483B"/>
+      <text x="1163" y="364" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">8918</text>
+      <text x="1068" y="334" font-family="Arial, Microsoft YaHei, sans-serif" font-size="16" font-weight="bold" fill="#0D9488" text-anchor="middle">5.36× 加速</text>
+
+      <g font-size="14" font-weight="bold" fill="#1E293B" text-anchor="middle">
+        <text x="846" y="498">TinyMixtral 120星 (全12层)</text>
+        <text x="1088" y="498">TinyMoE 140星 (全10层)</text>
+      </g>
+      <text x="968" y="522" font-size="12" fill="#52647A" text-anchor="middle">模型与星座规模</text>
+    </g>
+  </g>
+
+  <!-- Bottom 3-tier Ablation Progression -->
+  <g id="p09-tier-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="48 550 384 44" data-pptx-av-adj="val 14000" fill="#1D64C8" stroke="none">
+    <path d="M 48 550 L 425.84 550 L 432 572 L 425.84 594 L 48 594 L 54.16 572 Z"/>
+  </g>
+  <g id="p09-tier-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="444 550 384 44" data-pptx-av-adj="val 14000" fill="#0D9488" stroke="none">
+    <path d="M 444 550 L 821.84 550 L 828 572 L 821.84 594 L 444 594 L 450.16 572 Z"/>
+  </g>
+  <g id="p09-tier-3" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="840 550 392 44" data-pptx-av-adj="val 14000" fill="#0F2E5A" stroke="none">
+    <path d="M 840 550 L 1225.84 550 L 1232 572 L 1225.84 594 L 840 594 L 846.16 572 Z"/>
+  </g>
+
+  <g id="ablation-tiers-labels" data-pptx-bounds="48 556 1184 106">
+    <text x="240" y="578" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">① 层内定理 1 反序配对：+1.38×–1.50×</text>
+    <text x="636" y="578" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">② 叠加中心网关 CG：累计 1.70×–1.87×</text>
+    <text x="1036" y="578" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">③ 叠加层间环形子网：跃升 4.00×–4.22×</text>
+
+    <rect x="48" y="600" width="380" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="62" y="622" font-size="14" fill="#1E293B">spacemoe vs rand_intra_cg：热门专家放近邻星<tspan x="62" dy="22" fill="#52647A">Prefill TTFT 同步贡献 1.48×–1.90× 加速</tspan></text>
+
+    <rect x="444" y="600" width="380" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="458" y="622" font-size="14" fill="#1E293B">rand_intra_cg vs rand_intra：主干走低抖动同轨<tspan x="458" dy="22" fill="#52647A">消除跨接缝与边缘子网的长跳数绕路</tspan></text>
+
+    <rect x="840" y="600" width="392" height="58" rx="4" fill="#EFF6FF" stroke="#0F2E5A" stroke-width="1"/>
+    <text x="854" y="622" font-size="14" font-weight="bold" fill="#0F2E5A">rand_intra vs rand_place：全层闭环决定性差距</text>
+    <text x="854" y="644" font-size="14" fill="#1E293B">无子网约束令每层跨网通信，TTFT 飙升 5.36–6.63×</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="48" y="692" font-size="14" fill="#52647A">实验条件：排除第 1 条预热后取 64 条评测均值；开启并发刷新并循环回放 180 s 规划窗口（2.1–13.3 轮），65/65 逐 token 等价</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 12</text>
+  </g>
+</svg>

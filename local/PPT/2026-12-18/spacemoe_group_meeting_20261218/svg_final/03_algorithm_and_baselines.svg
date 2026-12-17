@@ -12,7 +12,7 @@
   <g id="algo-step-1" data-pptx-bounds="48 140 226 128">
     <rect x="48" y="140" width="226" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <text x="62" y="166" font-size="18" font-weight="bold" fill="#0F2E5A">① 空间物理层约束</text>
-    <text font-size="14" fill="#1E293B" x="62" y="192">极轨 LEO 圆柱网格(上限 8192)</text><text font-size="14" fill="#1E293B" x="62" y="212">地球遮挡 + PAT 视距角速率</text><text font-size="14" fill="#1E293B" x="62" y="232">+ 确定性空间天气断链</text><text font-size="14" fill="#D9483B" x="62" y="254" font-weight="bold">纠偏：论文 0.12 实为 deg/s</text></g>
+    <text fill="#1E293B" font-size="14" x="62" y="192">极轨 LEO 圆柱网格(上限 8192)</text><text fill="#1E293B" font-size="14" x="62" y="212">地球遮挡 + PAT 视距角速率</text><text fill="#1E293B" font-size="14" x="62" y="232">+ 确定性空间天气断链</text><text fill="#D9483B" font-size="14" x="62" y="254" font-weight="bold">纠偏：论文 0.12 实为 deg/s</text></g>
   <g id="p03-flow-arrow-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="278 188 24 20" fill="#1D64C8" stroke="none">
     <path d="M 278 193 L 292 193 L 292 188 L 302 198 L 292 208 L 292 203 L 278 203 Z" />
   </g>
@@ -20,7 +20,7 @@
   <g id="algo-step-2" data-pptx-bounds="306 140 206 128">
     <rect x="306" y="140" width="206" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <text x="320" y="166" font-size="18" font-weight="bold" fill="#1D64C8">② 层间环形子网</text>
-    <text font-size="14" fill="#1E293B" x="320" y="192">沿轨道方向切分环形子网</text><text font-size="14" fill="#1E293B" x="320" y="212">选几何中心网关(CG)</text><text font-size="14" fill="#1E293B" x="320" y="232">主干沿稳定同轨链路推进</text><text font-size="14" fill="#52647A" x="320" y="254">收敛各层专家搜索空间</text></g>
+    <text fill="#1E293B" font-size="14" x="320" y="192">沿轨道方向切分环形子网</text><text fill="#1E293B" font-size="14" x="320" y="212">选几何中心网关(CG)</text><text fill="#1E293B" font-size="14" x="320" y="232">主干沿稳定同轨链路推进</text><text fill="#52647A" font-size="14" x="320" y="254">收敛各层专家搜索空间</text></g>
   <g id="p03-flow-arrow-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="516 188 24 20" fill="#1D64C8" stroke="none">
     <path d="M 516 193 L 530 193 L 530 188 L 540 198 L 530 208 L 530 203 L 516 203 Z" />
   </g>
@@ -28,7 +28,7 @@
   <g id="algo-step-3" data-pptx-bounds="544 140 214 128">
     <rect x="544" y="140" width="214" height="128" rx="4" fill="#F4F7FA" stroke="#0F2E5A" stroke-width="1.5" />
     <text x="558" y="166" font-size="18" font-weight="bold" fill="#0F2E5A">③ 层内定理 1 匹配</text>
-    <text font-size="14" fill="#1E293B" x="558" y="192">离线校准专家边缘激活概率</text><text font-size="14" fill="#1E293B" x="558" y="212">PPSWOR 代理公式 (33)/(40)</text><text font-size="14" fill="#0D9488" x="558" y="232" font-weight="bold">热门专家反序配对近邻星</text><text font-size="14" fill="#52647A" x="558" y="254">冷门专家外推，闭式全局最优</text></g>
+    <text fill="#1E293B" font-size="14" x="558" y="192">离线校准专家边缘激活概率</text><text fill="#1E293B" font-size="14" x="558" y="212">PPSWOR 代理公式 (33)/(40)</text><text fill="#0D9488" font-size="14" x="558" y="232" font-weight="bold">热门专家反序配对近邻星</text><text fill="#52647A" font-size="14" x="558" y="254">冷门专家外推，闭式全局最优</text></g>
 
   <g id="cylindrical-diagram" data-pptx-bounds="48 284 710 374">
     <rect x="48" y="284" width="710" height="374" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
@@ -44,7 +44,7 @@
 
     
     <line x1="92" y1="330" x2="92" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
-    <text font-size="14" font-weight="bold" text-anchor="end" fill="#D9483B" x="84" y="458">反向</text><text font-size="14" font-weight="bold" text-anchor="end" fill="#D9483B" x="84" y="476">接缝</text><line x1="712" y1="330" x2="712" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
+    <text fill="#D9483B" font-size="14" font-weight="bold" text-anchor="end" x="84" y="458">反向</text><text fill="#D9483B" font-size="14" font-weight="bold" text-anchor="end" x="84" y="476">接缝</text><line x1="712" y1="330" x2="712" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
 
     
     <g stroke="#94A3B8" stroke-width="1.5">
@@ -227,11 +227,11 @@
   <g id="ablation-explain" data-pptx-bounds="780 456 452 202">
     <rect x="780" y="456" width="452" height="202" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <text x="798" y="486" font-size="18" font-weight="bold" fill="#0F2E5A">三级对照分别剥离什么收益？</text>
-    <text font-size="16" fill="#0F2E5A" x="798" y="518" font-weight="bold">1. SpaceMoE → RandIntra-CG</text><text font-size="16" fill="#52647A" x="798" y="540">剥离“层内定理 1 热门专家反序配对”收益</text><text font-size="16" fill="#1D64C8" x="798" y="568" font-weight="bold">2. RandIntra-CG → RandIntra</text><text font-size="16" fill="#52647A" x="798" y="590">剥离“子网几何中心网关 CG 选址”收益</text><text font-size="16" fill="#D97706" x="798" y="618" font-weight="bold">3. RandIntra → RandPlace</text><text font-size="16" fill="#52647A" x="798" y="640">剥离“层间环形子网局部性”收益</text></g>
+    <text fill="#0F2E5A" font-size="16" x="798" y="518" font-weight="bold">1. SpaceMoE → RandIntra-CG</text><text fill="#52647A" font-size="16" x="798" y="540">剥离“层内定理 1 热门专家反序配对”收益</text><text fill="#1D64C8" font-size="16" x="798" y="568" font-weight="bold">2. RandIntra-CG → RandIntra</text><text fill="#52647A" font-size="16" x="798" y="590">剥离“子网几何中心网关 CG 选址”收益</text><text fill="#D97706" font-size="16" x="798" y="618" font-weight="bold">3. RandIntra → RandPlace</text><text fill="#52647A" font-size="16" x="798" y="640">剥离“层间环形子网局部性”收益</text></g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
     <text x="48" y="692" font-size="14" fill="#52647A">注：PAT（指向-捕获-跟踪）、ISL（星间激光链路）、PPSWOR（不放回按规模比例抽样）</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">03 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">03 / 12</text>
   </g>
 </svg>

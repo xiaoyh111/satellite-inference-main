@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 物理现象验证与实验可靠性核验</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">极区高纬断链与理论预测一致，全套实验通过正确性与长跑核验</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <!-- Left Top: Per-layer surrogate latency chart L1-L10 -->
+  <g id="per-layer-decode-chart" data-pptx-bounds="48 144 740 366" data-pptx-replace-with="chart" data-pptx-fallback-sha256="264ca077087905988a8bbf8cedbd62e2dba6e26f4ebec458be9d50b11ead3830">
+    <metadata type="application/json">
+      {
+        "name": "per-layer-decode-chart",
+        "x": 48, "y": 144, "width": 740, "height": 366,
+        "type": "column",
+        "title": {"text": "TinyMoE 140 星各层期望路由时延（红柱为途经极区层）", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["L1", "L2", "L3", "L4", "L5", "L6", "L7(极区)", "L8(极区)", "L9", "L10"],
+        "series": [
+          {
+            "name": "理论代理逐层时延",
+            "values": [25.9, 28.2, 29.0, 26.2, 30.3, 28.1, 39.3, 43.6, 26.6, 30.2],
+            "point_colors": ["#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#D9483B", "#D9483B", "#1D64C8", "#1D64C8"]
+          }
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 50, "major_unit": 10},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 108, "y": 206, "width": 656, "height": 250},
+        "style": {"colors": ["#1D64C8"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "L7/L8 过极区，理论与实测时延均偏高", "width": 250},
+          {"text": "期望路由时延 (ms)", "width": 120},
+          {"text": "TinyMoE 网络层序号", "width": 130}
+        ]
+      }
+    </metadata>
+    <rect x="48" y="144" width="740" height="366" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="66" y="170" font-size="17" font-weight="bold" fill="#0F2E5A">TinyMoE 140 星各层期望路由时延（红柱为途经极区层）</text>
+    <text x="766" y="170" font-size="13" font-weight="bold" fill="#D9483B" text-anchor="end">L7/L8 过极区，理论与实测时延均偏高</text>
+    <text x="66" y="196" font-size="12" fill="#52647A">期望路由时延 (ms)</text>
+
+    <g id="per-layer-decode-chart-chartArea">
+      <!-- Subtle polar highlight backdrop -->
+      <rect x="502" y="206" width="132" height="250" fill="#FEF2F2"/>
+      <g id="per-layer-decode-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="108" y1="406" x2="764" y2="406"/>
+        <line x1="108" y1="356" x2="764" y2="356"/>
+        <line x1="108" y1="306" x2="764" y2="306"/>
+        <line x1="108" y1="256" x2="764" y2="256"/>
+        <line x1="108" y1="206" x2="764" y2="206"/>
+      </g>
+      <g id="per-layer-decode-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="108" y1="206" x2="108" y2="456"/>
+        <line x1="108" y1="456" x2="764" y2="456"/>
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="100" y="461">0</text>
+        <text x="100" y="411">10</text>
+        <text x="100" y="361">20</text>
+        <text x="100" y="311">30</text>
+        <text x="100" y="261">40</text>
+        <text x="100" y="211">50</text>
+      </g>
+      <!-- chart-plot-area: object=per-layer-decode-chart | 108,206,764,456 -->
+      <!-- Scale: 5 px/ms; 10 slots width 65.6; bar w=38, x = 121.8 + 65.6*i -->
+      <rect x="121.8" y="326.5" width="38" height="129.5" fill="#1D64C8"/>
+      <text x="140.8" y="321" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">25.9</text>
+      <rect x="187.4" y="315.0" width="38" height="141.0" fill="#1D64C8"/>
+      <text x="206.4" y="309" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">28.2</text>
+      <rect x="253.0" y="311.0" width="38" height="145.0" fill="#1D64C8"/>
+      <text x="272.0" y="305" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">29.0</text>
+      <rect x="318.6" y="325.0" width="38" height="131.0" fill="#1D64C8"/>
+      <text x="337.6" y="319" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">26.2</text>
+      <rect x="384.2" y="304.5" width="38" height="151.5" fill="#1D64C8"/>
+      <text x="403.2" y="299" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">30.3</text>
+      <rect x="449.8" y="315.5" width="38" height="140.5" fill="#1D64C8"/>
+      <text x="468.8" y="310" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">28.1</text>
+
+      <rect x="515.4" y="259.5" width="38" height="196.5" fill="#D9483B"/>
+      <text x="534.4" y="253" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">39.3</text>
+      <rect x="581.0" y="238.0" width="38" height="218.0" fill="#D9483B"/>
+      <text x="600.0" y="232" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">43.6</text>
+
+      <rect x="646.6" y="323.0" width="38" height="133.0" fill="#1D64C8"/>
+      <text x="665.6" y="317" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">26.6</text>
+      <rect x="712.2" y="305.0" width="38" height="151.0" fill="#1D64C8"/>
+      <text x="731.2" y="299" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">30.2</text>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="140.8" y="476">L1</text>
+        <text x="206.4" y="476">L2</text>
+        <text x="272.0" y="476">L3</text>
+        <text x="337.6" y="476">L4</text>
+        <text x="403.2" y="476">L5</text>
+        <text x="468.8" y="476">L6</text>
+        <text x="534.4" y="476" font-weight="bold" fill="#D9483B">L7(极区)</text>
+        <text x="600.0" y="476" font-weight="bold" fill="#D9483B">L8(极区)</text>
+        <text x="665.6" y="476">L9</text>
+        <text x="731.2" y="476">L10</text>
+      </g>
+      <text x="436" y="499" font-size="12" fill="#52647A" text-anchor="middle">TinyMoE 网络层序号</text>
+    </g>
+  </g>
+
+  <!-- Left Bottom: Polar Event Trace Box -->
+  <g id="polar-trace-note" data-pptx-bounds="48 524 740 134">
+    <rect x="48" y="524" width="740" height="134" rx="4" fill="#F4F7FA" stroke="#D9483B" stroke-width="1"/>
+    <rect x="48" y="524" width="5" height="134" fill="#D9483B"/>
+    <text x="66" y="552" font-size="18" font-weight="bold" fill="#0F2E5A">实测验证：极区物理断链与自动恢复（证明网络仿真真实有效）</text>
+    <text x="66" y="578" font-size="14" fill="#1E293B">· 现象：140 星 64 条评测仅 2 条出现 <tspan font-weight="bold">7.4–8.6 s</tspan> 卡顿，且恰好全部落在 <tspan font-weight="bold" fill="#D9483B">L7 / L8 极区层</tspan>；<tspan x="66" dy="25">· 原因：极区跨轨角速率超限（&gt;0.12 deg/s）叠加空间天气断链，致单星短暂孤立 1 个时隙；</tspan><tspan x="66" dy="25">· 恢复：下个 5 s 快照恢复连通后，内核 TCP 自动重传续传，零报错且输出逐 token 完全一致。</tspan></text>
+  </g>
+
+  <!-- Right 3 Audit KPI Cards -->
+  <g id="audit-kpi-1" data-pptx-bounds="812 144 420 160">
+    <rect x="812" y="144" width="420" height="160" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+    <rect x="812" y="144" width="420" height="4" fill="#0D9488"/>
+    <use data-icon="tabler-outline/shield-check" x="832" y="168" width="32" height="32" fill="#0D9488" stroke-width="2"/>
+    <text x="876" y="198" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#0D9488">22 / 22</text>
+    <text x="832" y="232" font-size="18" font-weight="bold" fill="#0F2E5A">本阶段全部实验输出 100% 一致</text>
+    <text x="832" y="260" font-size="15" fill="#52647A">16 组并发主实验 + 2 组串行对照 + 4 组压测<tspan x="832" dy="22">65/65 请求均与单进程推理逐 token 完全等价</tspan></text>
+  </g>
+
+  <g id="audit-kpi-2" data-pptx-bounds="812 322 420 160">
+    <rect x="812" y="322" width="420" height="160" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <use data-icon="tabler-outline/route" x="832" y="346" width="32" height="32" fill="#1D64C8" stroke-width="2"/>
+    <text x="876" y="376" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#1D64C8">26 / 26</text>
+    <text x="832" y="410" font-size="18" font-weight="bold" fill="#0F2E5A">前期各阶段实验全部兼容无回退</text>
+    <text x="832" y="438" font-size="15" fill="#52647A">7 星稠密、9 星单层与异构、48 星单拆分层<tspan x="832" dy="22">在新架构下均通过一致性校验，无功能回退</tspan></text>
+  </g>
+
+  <g id="audit-kpi-3" data-pptx-bounds="812 500 420 158">
+    <rect x="812" y="500" width="420" height="158" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <use data-icon="tabler-outline/refresh" x="832" y="524" width="32" height="32" fill="#0F2E5A" stroke-width="2"/>
+    <text x="876" y="554" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">40 min / 477 次</text>
+    <text x="832" y="588" font-size="18" font-weight="bold" fill="#0F2E5A">长时间动态运行无内存泄漏或衰减</text>
+    <text x="832" y="616" font-size="15" fill="#52647A">最长 120 星实验连跑 40 分钟（13 轮窗口、477 次刷新）<tspan x="832" dy="22">WSL 内存稳在 4.14 GiB · 刷新均值稳在 184.6 ms</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">10 / 12</text>
+  </g>
+</svg>

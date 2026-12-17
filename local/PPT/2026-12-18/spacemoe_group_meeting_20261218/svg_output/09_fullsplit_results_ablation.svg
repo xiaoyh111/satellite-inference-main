@@ -221,6 +221,6 @@
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
     <text x="48" y="692" font-size="14" fill="#52647A">实验条件：排除第 1 条预热后取 64 条评测均值；开启并发刷新并循环回放 180 s 规划窗口（2.1–13.3 轮），65/65 逐 token 等价</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 12</text>
   </g>
 </svg>

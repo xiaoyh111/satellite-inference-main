@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="ending">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">07 · 存在问题与改进方向</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">当前局限与改进方向：从仿真保真度到网关放置策略优化</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <!-- Card 1 (Top-Left): Python Simplified Orbit -> STK -->
+  <g id="limit-card-1" data-pptx-bounds="48 142 580 232">
+    <rect x="48" y="142" width="580" height="232" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="48" y="142" width="580" height="4" fill="#1D64C8"/>
+    <use data-icon="tabler-outline/satellite" x="66" y="158" width="24" height="24" fill="#1D64C8" stroke-width="2"/>
+    <text x="98" y="177" font-size="18" font-weight="bold" fill="#0F2E5A">① 轨道与拓扑仿真精度：Python 简化模型 → STK 导出</text>
+
+    <rect x="66" y="194" width="544" height="82" rx="4" fill="#FEF2F2" stroke="#E8EEF5" stroke-width="1"/>
+    <rect x="66" y="194" width="4" height="82" fill="#D9483B"/>
+    <text x="80" y="216" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#D9483B">存在问题：</tspan>当前星间拓扑由 Python 理想圆轨道脚本仿真生成，仅考虑<tspan x="80" dy="22">简化二体运动与视距角速率门限，未计入轨道摄动、姿态指向与真实</tspan><tspan x="80" dy="22">光链路预算，拓扑准确率仍有限。</tspan></text>
+
+    <rect x="66" y="286" width="544" height="72" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="66" y="286" width="4" height="72" fill="#0D9488"/>
+    <text x="80" y="310" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0D9488">改进方向：</tspan>替换为专业卫星仿真软件 <tspan font-weight="bold" fill="#0F2E5A">STK</tspan> 导出的高精度星历与星间<tspan x="80" dy="24">可见性/链路参数拓扑，提升真机容器实验的物理真实性。</tspan></text>
+  </g>
+
+  <!-- Card 2 (Top-Right): Trace Looping -> Continuous Orbit & Rolling Re-plan -->
+  <g id="limit-card-2" data-pptx-bounds="652 142 580 232">
+    <rect x="652" y="142" width="580" height="232" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="652" y="142" width="580" height="4" fill="#D97706"/>
+    <use data-icon="tabler-outline/refresh" x="670" y="158" width="24" height="24" fill="#D97706" stroke-width="2"/>
+    <text x="702" y="177" font-size="18" font-weight="bold" fill="#0F2E5A">② 拓扑循环回放机制：180 s 循环 → 连续轨道滚动规划</text>
+
+    <rect x="670" y="194" width="544" height="82" rx="4" fill="#FEF2F2" stroke="#E8EEF5" stroke-width="1"/>
+    <rect x="670" y="194" width="4" height="82" fill="#D9483B"/>
+    <text x="684" y="216" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#D9483B">存在问题：</tspan>550 km 物理轨道周期约 95.5 分钟，当前循环播放 180 s<tspan x="684" dy="22">窗口在首尾处存在非物理跳变（24–32 条链路切换），且极区固定落在</tspan><tspan x="684" dy="22">同一批网络层，未覆盖跨窗口重规划与权重迁移对结果的长期影响。</tspan></text>
+
+    <rect x="670" y="286" width="544" height="72" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="670" y="286" width="4" height="72" fill="#0D9488"/>
+    <text x="684" y="310" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0D9488">改进方向：</tspan>接入连续长时/整轨动态拓扑，结合定时滚动重规划与<tspan x="684" dy="24">专家权重在线迁移机制，真实评估跨规划窗口的端到端性能与开销。</tspan></text>
+  </g>
+
+  <!-- Card 3 (Bottom-Left): Polar Orbit Rationale & Realistic Inclined Constellations -->
+  <g id="limit-card-3" data-pptx-bounds="48 392 580 264">
+    <rect x="48" y="392" width="580" height="264" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="48" y="392" width="580" height="4" fill="#0F2E5A"/>
+    <use data-icon="tabler-outline/network" x="66" y="408" width="24" height="24" fill="#0F2E5A" stroke-width="2"/>
+    <text x="98" y="427" font-size="18" font-weight="bold" fill="#0F2E5A">③ 星座构型假设：极轨星座 → 倾斜轨与多层异构星座</text>
+
+    <rect x="66" y="444" width="544" height="82" rx="4" fill="#EFF6FF" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="66" y="444" width="4" height="82" fill="#1D64C8"/>
+    <text x="80" y="464" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">论文采用极轨的原因与优势：</tspan>① 构成规整圆柱网格，便于均分环形子网与<tspan x="80" dy="22">闭式求网关；② 同轨闭环天然契合自回归逐词回传；③ 覆盖高纬极区，</tspan><tspan x="80" dy="22">且近极轨晨昏面利于持续获取太阳能（契合太空数据中心供电优势）。</tspan></text>
+
+    <rect x="66" y="534" width="544" height="52" rx="4" fill="#FEF2F2" stroke="#E8EEF5" stroke-width="1"/>
+    <rect x="66" y="534" width="4" height="52" fill="#D9483B"/>
+    <text x="80" y="555" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#D9483B">存在问题：</tspan>现实主流星座多为倾斜轨（如 Starlink 53°）或多层混合<tspan x="80" dy="21">星座，建链与切换几何不同于纯极轨，与现实部署存在偏差。</tspan></text>
+
+    <rect x="66" y="594" width="544" height="52" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="66" y="594" width="4" height="52" fill="#0D9488"/>
+    <text x="80" y="615" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0D9488">改进方向：</tspan>拓展至 Walker-Delta 倾斜轨及多层异构星座，改用一般<tspan x="80" dy="21">时变图划分与图中心（Medoid）网关选址，摆脱规则极轨网格依赖。</tspan></text>
+  </g>
+
+  <!-- Card 4 (Bottom-Right): Center Gateway Backtracking when y_delta >= 3 -->
+  <g id="limit-card-4" data-pptx-bounds="652 392 580 264">
+    <rect x="652" y="392" width="580" height="264" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+    <rect x="652" y="392" width="580" height="4" fill="#0D9488"/>
+    <use data-icon="tabler-outline/route" x="670" y="408" width="24" height="24" fill="#0D9488" stroke-width="2"/>
+    <text x="702" y="427" font-size="18" font-weight="bold" fill="#0F2E5A">④ 网关选址缺陷：几何中心回传 → 沿轨入口偏置优化</text>
+
+    <text x="670" y="456" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#D9483B">存在问题：</tspan>当子网沿轨槽位数 <tspan font-weight="bold">y_Δ ≥ 3</tspan> 时，论文将网关放几何中心（如 y1），<tspan x="670" dy="21">位于其上游的专家（y0）需<tspan font-weight="bold" fill="#D9483B">先逆轨道方向回传</tspan>再正向送往下一层，徒增跳数。</tspan></text>
+
+    <!-- Crisp 1D intra-orbit routing schematic comparing Center GW vs Entry-edge GW (y_delta = 3) -->
+    <rect x="670" y="492" width="544" height="104" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+
+    <!-- Row 1: Original Center Gateway (y1) -> y0 backtracks -->
+    <text x="680" y="523" font-size="12" font-weight="bold" fill="#D9483B">原方案(中心网关)</text>
+    <line x1="792" y1="519" x2="1014" y2="519" stroke="#CBD5E1" stroke-width="2"/>
+    <!-- Backward path GW(864) -> y0(804) on upper track -->
+    <line x1="852" y1="511" x2="816" y2="511" stroke="#D9483B" stroke-width="2"/>
+    <polygon points="814,511 821,507 821,515" fill="#D9483B"/>
+    <!-- Forward return path y0(804) -> GW'(1010) on lower track -->
+    <line x1="804" y1="535" x2="996" y2="535" stroke="#D9483B" stroke-width="2" stroke-dasharray="4,2"/>
+    <polygon points="1000,535 993,531 993,539" fill="#D9483B"/>
+
+    <circle cx="804" cy="519" r="10" fill="#FEF2F2" stroke="#D9483B" stroke-width="1.5"/>
+    <text x="804" y="523" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">y0</text>
+    <circle cx="864" cy="519" r="12" fill="#0F2E5A"/>
+    <text x="864" y="523" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GW</text>
+    <circle cx="924" cy="519" r="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="924" y="523" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">y2</text>
+    <circle cx="1010" cy="519" r="12" fill="#1D64C8"/>
+    <text x="1010" y="523" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GW'</text>
+    <text x="1204" y="523" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="end">y0 走 5 跳 (+2 回传)</text>
+
+    <line x1="680" y1="546" x2="1204" y2="546" stroke="#E8EEF5" stroke-width="1"/>
+
+    <!-- Row 2: Improved Entry-Edge Gateway (y0) -> strictly monotonic forward -->
+    <text x="680" y="576" font-size="12" font-weight="bold" fill="#0D9488">改进(入口网关)</text>
+    <line x1="816" y1="572" x2="996" y2="572" stroke="#0D9488" stroke-width="2.5"/>
+    <polygon points="852,572 845,568 845,576" fill="#0D9488"/>
+    <polygon points="912,572 905,568 905,576" fill="#0D9488"/>
+    <polygon points="996,572 989,568 989,576" fill="#0D9488"/>
+
+    <circle cx="804" cy="572" r="12" fill="#0F2E5A"/>
+    <text x="804" y="576" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GW</text>
+    <circle cx="864" cy="572" r="10" fill="#E6F5F3" stroke="#0D9488" stroke-width="1.5"/>
+    <text x="864" y="576" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0D9488" text-anchor="middle">y1</text>
+    <circle cx="924" cy="572" r="10" fill="#E6F5F3" stroke="#0D9488" stroke-width="1.5"/>
+    <text x="924" y="576" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#0D9488" text-anchor="middle">y2</text>
+    <circle cx="1010" cy="572" r="12" fill="#1D64C8"/>
+    <text x="1010" y="576" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GW'</text>
+    <text x="1204" y="576" font-size="12" font-weight="bold" fill="#0D9488" text-anchor="end">全槽均 3 跳 (0 回传)</text>
+
+    <text x="670" y="620" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0D9488">改进方向：</tspan>跨轨仍取中心（x = ⌊N_x/2⌋），沿轨将网关前移至子网<tspan font-weight="bold" fill="#0F2E5A">入口边界</tspan><tspan x="670" dy="21">（y = (ℓ-1)y_Δ），使子网内全部专家均沿流水线单向推进，消除逆向回传。</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：STK（卫星仿真工具包） · 感谢各位老师与同学聆听，欢迎批评指正与交流讨论</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">12 / 12</text>
+  </g>
+</svg>

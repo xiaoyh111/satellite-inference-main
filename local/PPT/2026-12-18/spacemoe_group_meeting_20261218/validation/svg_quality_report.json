@@ -4,8 +4,8 @@
   "target": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218",
   "source_fingerprint": {
     "algorithm": "sha256",
-    "digest": "a34bd04fe2ba9b01ca0aa0c4f13ec23b674507af6bdcd69008e5f5802b0905b9",
-    "file_count": 11,
+    "digest": "99609e88d483fdc514bc044c91f35ea6c01e37933422f63f81668e34a5aed5f2",
+    "file_count": 12,
     "files": [
       {
         "file": "01_cover.svg",
@@ -13,49 +13,53 @@
       },
       {
         "file": "02_platform_evolution.svg",
-        "sha256": "6d0910c44cb8f2f128e330e08ef837af31e0ea636b71bf15aa36b51165537114"
+        "sha256": "16ecd5d12f389daf5a4d62c4c3f2dffc6bb7b4a58e3a25885c3f45aa7f45cd93"
       },
       {
         "file": "03_algorithm_and_baselines.svg",
-        "sha256": "26a4c6dff73fcc5e7be788549e3f7305953c75ca23d33e1bb4ac45f109b827c6"
+        "sha256": "2343e4caca693dd604e1985c64f431fe6d0c6372c137c922183551b0343a5335"
       },
       {
         "file": "04_offline_1056sat_sweep.svg",
-        "sha256": "dc8b63c9ee6a2ae054e4f09fc880f60178e401d615b79894d1025919f4d24a1c"
+        "sha256": "56e5408b69a03d86d654b93718477f480945064d713f58d219fbb2c8f05b63be"
       },
       {
         "file": "05_resource_bottleneck.svg",
-        "sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
+        "sha256": "80c5a21f23d67a4f22dfe29421fb4b3b122eb2642e21463ace7f97bd6f16b3ca"
       },
       {
         "file": "06_route4_gpu_proxy.svg",
-        "sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
+        "sha256": "956ab2242b8497258a89999e9cde6b13b8e9d18ef1d7bbe6b5196dc7fbb7bd69"
       },
       {
         "file": "07_concurrent_network_refresh.svg",
-        "sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
+        "sha256": "3d394a44b9d43db90880660b74ddec7b2674d6260d3a5b9daa19e784384131c7"
       },
       {
         "file": "08_task1_48sat_validation.svg",
-        "sha256": "dad8e6429605b3d0b192a35dadc31e60e00c368837190c785f8987b1ce43e6a8"
+        "sha256": "e40ea7a53194719b36e7f4b902692c87d888d52036d09ad8da53acb4cd25ebeb"
       },
       {
         "file": "09_fullsplit_results_ablation.svg",
-        "sha256": "48e9acd19d8b602749b03ea67f41a9860a2e91667820c49ab4b101bbd9e91381"
+        "sha256": "bbcb311064ff9eb3a2cd827a1ebe578080684856d666b96fc70e99e6e36dae46"
       },
       {
         "file": "10_polar_trace_and_audit.svg",
-        "sha256": "3ec49da044635a92eeefebfb3aaf3b254fae6709fba48a7001b182fcb8e2d85e"
+        "sha256": "5f6cd1785c75a69eb8d145d2feef72a2487b13a6538f05b3265661b3b907c759"
       },
       {
         "file": "11_summary.svg",
-        "sha256": "b0c81b1283227f637eaf03c6d1e8b04c8d961c453081c01c313b592f77ea9872"
+        "sha256": "116784c84f310e1fb7f2fa1b3756304be181a1294f48821fc442461ecff613c1"
+      },
+      {
+        "file": "12_limitations_and_future.svg",
+        "sha256": "c04ca0dd32d530b9df4e229fabe69ef6c73577c2126ffed9ae9edf17e0acad5e"
       }
     ]
   },
   "summary": {
-    "total": 11,
-    "passed": 11,
+    "total": 12,
+    "passed": 12,
     "warnings": 0,
     "errors": 0
   },
@@ -100,12 +104,14 @@
         "07_concurrent_network_refresh.svg",
         "08_task1_48sat_validation.svg",
         "09_fullsplit_results_ablation.svg",
-        "10_polar_trace_and_audit.svg"
+        "10_polar_trace_and_audit.svg",
+        "12_limitations_and_future.svg"
       ],
       "#CBD5E1": [
         "03_algorithm_and_baselines.svg",
         "08_task1_48sat_validation.svg",
-        "11_summary.svg"
+        "11_summary.svg",
+        "12_limitations_and_future.svg"
       ],
       "#DCE6F2": [
         "02_platform_evolution.svg",
@@ -118,7 +124,8 @@
         "03_algorithm_and_baselines.svg"
       ],
       "#E6F5F3": [
-        "03_algorithm_and_baselines.svg"
+        "03_algorithm_and_baselines.svg",
+        "12_limitations_and_future.svg"
       ],
       "#E8F1FC": [
         "03_algorithm_and_baselines.svg"
@@ -128,13 +135,15 @@
         "05_resource_bottleneck.svg",
         "06_route4_gpu_proxy.svg",
         "08_task1_48sat_validation.svg",
-        "09_fullsplit_results_ablation.svg"
+        "09_fullsplit_results_ablation.svg",
+        "12_limitations_and_future.svg"
       ],
       "#FEF2F2": [
         "05_resource_bottleneck.svg",
         "06_route4_gpu_proxy.svg",
         "07_concurrent_network_refresh.svg",
-        "10_polar_trace_and_audit.svg"
+        "10_polar_trace_and_audit.svg",
+        "12_limitations_and_future.svg"
       ]
     },
     "fonts": {},
@@ -142,41 +151,41 @@
   },
   "carrier_receipt": {
     "scope": "informational-not-a-quota",
-    "pages": 11,
+    "pages": 12,
     "totals": {
-      "text_elements": 475,
+      "text_elements": 503,
       "image_placements": 0,
-      "icons": 12,
-      "svg_geometry_elements": 448,
+      "icons": 16,
+      "svg_geometry_elements": 494,
       "preset_shapes": 17,
-      "page_frame_elements": 33,
+      "page_frame_elements": 36,
       "marker_uses": 0,
-      "inline_emphasis_runs": 36,
+      "inline_emphasis_runs": 49,
       "gradient_uses": 0,
       "filter_uses": 0,
       "text_effects": 0
     },
     "pages_with": {
       "images": 0,
-      "icons": 6,
+      "icons": 7,
       "presets": 6,
       "charts": 7,
       "tables": 1,
       "formulas": 0,
-      "inline_emphasis_runs": 9,
+      "inline_emphasis_runs": 10,
       "gradient_uses": 0,
       "filter_uses": 0,
       "text_effects": 0
     },
-    "relationship_pages": 8,
+    "relationship_pages": 9,
     "geometry_elements": {
-      "circle": 93,
+      "circle": 101,
       "ellipse": 0,
-      "line": 158,
+      "line": 167,
       "path": 0,
-      "polygon": 0,
+      "polygon": 5,
       "polyline": 16,
-      "rect": 181
+      "rect": 205
     },
     "preset_names": {
       "chevron": 7,
@@ -324,7 +333,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "6d0910c44cb8f2f128e330e08ef837af31e0ea636b71bf15aa36b51165537114"
+      "source_sha256": "16ecd5d12f389daf5a4d62c4c3f2dffc6bb7b4a58e3a25885c3f45aa7f45cd93"
     },
     {
       "file": "03_algorithm_and_baselines.svg",
@@ -396,7 +405,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "26a4c6dff73fcc5e7be788549e3f7305953c75ca23d33e1bb4ac45f109b827c6"
+      "source_sha256": "2343e4caca693dd604e1985c64f431fe6d0c6372c137c922183551b0343a5335"
     },
     {
       "file": "04_offline_1056sat_sweep.svg",
@@ -460,7 +469,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "dc8b63c9ee6a2ae054e4f09fc880f60178e401d615b79894d1025919f4d24a1c"
+      "source_sha256": "56e5408b69a03d86d654b93718477f480945064d713f58d219fbb2c8f05b63be"
     },
     {
       "file": "05_resource_bottleneck.svg",
@@ -528,7 +537,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "24463fa375c2a016c59b32a1fddbc26c66192c86bd3cc9dc1c964fb748132bf6"
+      "source_sha256": "80c5a21f23d67a4f22dfe29421fb4b3b122eb2642e21463ace7f97bd6f16b3ca"
     },
     {
       "file": "06_route4_gpu_proxy.svg",
@@ -598,7 +607,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "033fb75864288c806a3fce9821cd9881b3ada57150555ee173cc6982befe3457"
+      "source_sha256": "956ab2242b8497258a89999e9cde6b13b8e9d18ef1d7bbe6b5196dc7fbb7bd69"
     },
     {
       "file": "07_concurrent_network_refresh.svg",
@@ -665,7 +674,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "aa2c1060f76a2db49039dd59a68ed389d83de64770cb4b44ba7bb967210abbf7"
+      "source_sha256": "3d394a44b9d43db90880660b74ddec7b2674d6260d3a5b9daa19e784384131c7"
     },
     {
       "file": "08_task1_48sat_validation.svg",
@@ -732,7 +741,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "dad8e6429605b3d0b192a35dadc31e60e00c368837190c785f8987b1ce43e6a8"
+      "source_sha256": "e40ea7a53194719b36e7f4b902692c87d888d52036d09ad8da53acb4cd25ebeb"
     },
     {
       "file": "09_fullsplit_results_ablation.svg",
@@ -799,7 +808,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "48e9acd19d8b602749b03ea67f41a9860a2e91667820c49ab4b101bbd9e91381"
+      "source_sha256": "bbcb311064ff9eb3a2cd827a1ebe578080684856d666b96fc70e99e6e36dae46"
     },
     {
       "file": "10_polar_trace_and_audit.svg",
@@ -864,7 +873,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "3ec49da044635a92eeefebfb3aaf3b254fae6709fba48a7001b182fcb8e2d85e"
+      "source_sha256": "5f6cd1785c75a69eb8d145d2feef72a2487b13a6538f05b3265661b3b907c759"
     },
     {
       "file": "11_summary.svg",
@@ -875,7 +884,7 @@
       "info": {
         "viewbox": "0 0 1280 720",
         "carrier_receipt": {
-          "text_elements": 18,
+          "text_elements": 17,
           "images": {
             "placements": 0,
             "files": [],
@@ -919,7 +928,7 @@
           "Arial, Microsoft YaHei, sans-serif",
           "Microsoft YaHei, Arial, sans-serif"
         ],
-        "text_elements": 18,
+        "text_elements": 17,
         "tspan_elements": 22,
         "contextual_values": {
           "colors": [
@@ -928,7 +937,75 @@
         }
       },
       "passed": true,
-      "source_sha256": "b0c81b1283227f637eaf03c6d1e8b04c8d961c453081c01c313b592f77ea9872"
+      "source_sha256": "116784c84f310e1fb7f2fa1b3756304be181a1294f48821fc442461ecff613c1"
+    },
+    {
+      "file": "12_limitations_and_future.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\12_limitations_and_future.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 29,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 13,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 24,
+              "circle": 8,
+              "ellipse": 0,
+              "line": 9,
+              "polyline": 0,
+              "polygon": 5,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 29,
+        "tspan_elements": 25,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#CBD5E1",
+            "#E6F5F3",
+            "#EFF6FF",
+            "#FEF2F2"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "c04ca0dd32d530b9df4e229fabe69ef6c73577c2126ffed9ae9edf17e0acad5e"
     }
   ]
 }

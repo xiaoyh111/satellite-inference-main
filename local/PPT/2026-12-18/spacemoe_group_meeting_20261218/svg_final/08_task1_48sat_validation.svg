@@ -145,25 +145,25 @@
     <rect x="900" y="222" width="4" height="134" fill="#0F2E5A" />
     <text x="918" y="266" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">89.4%–97.2%</text>
     <text x="918" y="298" font-size="16" font-weight="bold" fill="#1E293B">纯拆分层热态纯网络占比</text>
-    <text font-size="14" fill="#52647A" x="918" y="324">剥离未拆分层后，网络传输占绝对主导</text><text font-size="14" fill="#52647A" x="918" y="344">精准反映星间拓扑与路由策略差异</text></g>
+    <text fill="#52647A" font-size="14" x="918" y="324">剥离未拆分层后，网络传输占绝对主导</text><text fill="#52647A" font-size="14" x="918" y="344">精准反映星间拓扑与路由策略差异</text></g>
 
   <g id="task1-kpi-2" data-pptx-bounds="900 372 332 134">
     <rect x="900" y="372" width="332" height="134" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <rect x="900" y="372" width="4" height="134" fill="#0D9488" />
     <text x="918" y="416" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0D9488">-0.13%～+9.6%</text>
     <text x="918" y="448" font-size="16" font-weight="bold" fill="#1E293B">真机与论文理论全线误差 &lt; 10%</text>
-    <text font-size="14" fill="#52647A" x="918" y="474">TinyMoE 实测 100.0 vs 理论 100.2 ms</text><text font-size="14" fill="#52647A" x="918" y="494">验证论文公式 (33) 与容器网络高度对齐</text></g>
+    <text fill="#52647A" font-size="14" x="918" y="474">TinyMoE 实测 100.0 vs 理论 100.2 ms</text><text fill="#52647A" font-size="14" x="918" y="494">验证论文公式 (33) 与容器网络高度对齐</text></g>
 
   <g id="task1-kpi-3" data-pptx-bounds="900 522 332 136">
     <rect x="900" y="522" width="332" height="136" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1" />
     <rect x="900" y="522" width="4" height="136" fill="#1D64C8" />
     <text x="918" y="566" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#1D64C8">2.41× / 2.43×</text>
     <text x="918" y="598" font-size="16" font-weight="bold" fill="#0F2E5A">纯拆分层实测纯网络加速比</text>
-    <text font-size="14" fill="#1E293B" x="918" y="624">几乎重合理论代理（2.32× / 2.42×）</text><text font-size="14" fill="#52647A" x="918" y="644">四策略严格单调 · 全模型 TPOT 1.73–1.76×</text></g>
+    <text fill="#1E293B" font-size="14" x="918" y="624">几乎重合理论代理（2.32× / 2.42×）</text><text fill="#52647A" font-size="14" x="918" y="644">四策略严格单调 · 全模型 TPOT 1.73–1.76×</text></g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
     <text x="48" y="692" font-size="14" fill="#52647A">注：SM=SpaceMoE、CG=RandIntra-CG、In=RandIntra、Pl=RandPlace；理论代理值由论文公式(33)/(40)计算（48 星 550 km）</text>
-    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">08 / 11</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">08 / 12</text>
   </g>
 </svg>
