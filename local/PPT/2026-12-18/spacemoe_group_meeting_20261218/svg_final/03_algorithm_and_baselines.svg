@@ -44,7 +44,7 @@
 
     
     <line x1="92" y1="330" x2="92" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
-    <text text-anchor="end" font-weight="bold" font-size="14" fill="#D9483B" x="84" y="458">反向</text><text text-anchor="end" font-weight="bold" font-size="14" fill="#D9483B" x="84" y="476">接缝</text><line x1="712" y1="330" x2="712" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
+    <text text-anchor="end" font-size="14" fill="#D9483B" font-weight="bold" x="84" y="458">反向</text><text text-anchor="end" font-size="14" fill="#D9483B" font-weight="bold" x="84" y="476">接缝</text><line x1="712" y1="330" x2="712" y2="584" stroke="#D9483B" stroke-width="2" stroke-dasharray="6,4" />
 
     
     <g stroke="#94A3B8" stroke-width="1.5">

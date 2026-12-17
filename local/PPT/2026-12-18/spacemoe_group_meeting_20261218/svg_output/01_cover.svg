@@ -1,64 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
      font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="cover">
   <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
-  <rect id="right-field" data-pptx-role="decoration" x="836" y="48" width="396" height="624" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
-  <line id="top-accent" data-pptx-role="decoration" x1="72" y1="72" x2="216" y2="72" stroke="#0F2E5A" stroke-width="4"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="bottom-rule" data-pptx-role="decoration" x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
 
-  <g id="cover-title-block" data-pptx-bounds="72 108 728 340">
-    <text x="72" y="132" font-size="18" font-weight="bold" fill="#1D64C8">动态卫星网络大模型协同推理 · 组会汇报</text>
-    <text x="72" y="218" font-size="52" font-weight="bold" fill="#0F2E5A">动态卫星网络下的<tspan x="72" dy="68">SpaceMoE 协同推理</tspan></text>
-    <text x="72" y="346" font-size="28" fill="#52647A">算法复现 · 单卡百星系统架构突破<tspan x="72" dy="40">与论文 8 数据集全四策略真机验证</tspan></text>
-    <text x="72" y="434" font-size="16" fill="#52647A">SpaceMoE：Space Mixture-of-Experts（面向空间网络的分布式混合专家）</text>
-  </g>
-
-  <g id="cover-metrics" data-pptx-bounds="72 496 736 156">
-    <line x1="72" y1="496" x2="808" y2="496" stroke="#D6DFE9" stroke-width="1"/>
-    <line x1="72" y1="496" x2="132" y2="496" stroke="#0F2E5A" stroke-width="3"/>
-    <text x="72" y="556" font-family="Arial, Microsoft YaHei, sans-serif" font-size="42" font-weight="bold" fill="#0F2E5A">8 GB</text>
-    <text x="72" y="592" font-size="18" font-weight="bold" fill="#1E293B">单张消费级 GPU</text>
-    <text x="72" y="618" font-size="14" fill="#52647A">图形处理器 · 消费级单卡</text>
-
-    <line x1="304" y1="496" x2="364" y2="496" stroke="#1D64C8" stroke-width="3"/>
-    <text x="304" y="556" font-family="Arial, Microsoft YaHei, sans-serif" font-size="42" font-weight="bold" fill="#1D64C8">140 星</text>
-    <text x="304" y="592" font-size="18" font-weight="bold" fill="#1E293B">全层闭环真实容器</text>
-    <text x="304" y="618" font-size="14" fill="#52647A">120 / 140 星零地球遮挡极轨</text>
-
-    <line x1="544" y1="496" x2="604" y2="496" stroke="#0D9488" stroke-width="3"/>
-    <text x="544" y="556" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#0D9488">4.22× / 6.63×</text>
-    <text x="544" y="592" font-size="18" font-weight="bold" fill="#1E293B">TPOT / TTFT 加速</text>
-    <text x="544" y="618" font-size="14" fill="#52647A">单 token / 首 token 延迟实测</text>
-  </g>
-
-  <g id="p01-orbit-arc-outer" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="blockArc" data-pptx-frame="884 190 300 300" data-pptx-av-adj1="val 12000000" data-pptx-av-adj2="val 20400000" data-pptx-av-adj3="val 7500" fill="#0F2E5A" stroke="none" fill-opacity="0.14">
-    <path d="M 893.05 288.7 A 150 150 0 0 1 1174.95 288.7 L 1153.81 296.39 A 127.5 127.5 0 0 0 914.19 296.39 Z"/>
-  </g>
-  <g id="p01-orbit-arc-inner" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="blockArc" data-pptx-frame="924 230 220 220" data-pptx-av-adj1="val 1800000" data-pptx-av-adj2="val 10200000" data-pptx-av-adj3="val 8500" fill="#1D64C8" stroke="none" fill-opacity="0.22">
-    <path d="M 1129.26 395 A 110 110 0 0 1 925.67 359.1 L 944.09 355.85 A 91.3 91.3 0 0 0 1113.07 385.65 Z"/>
-  </g>
-
-  <g id="cover-orbit-graphic" data-pptx-bounds="860 96 348 548">
-    <circle cx="1034" cy="340" r="150" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
-    <circle cx="1034" cy="340" r="110" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3,4"/>
-    <circle cx="1034" cy="340" r="64" fill="#FFFFFF" stroke="#0F2E5A" stroke-width="2"/>
-    <line x1="1034" y1="158" x2="1034" y2="522" stroke="#D6DFE9" stroke-width="1"/>
-    <line x1="872" y1="340" x2="1196" y2="340" stroke="#D6DFE9" stroke-width="1"/>
-    <use data-icon="tabler-outline/satellite" x="1010" y="316" width="48" height="48" fill="#0F2E5A" stroke-width="2"/>
-
-    <circle cx="1034" cy="190" r="8" fill="#0F2E5A"/>
-    <circle cx="1144" cy="340" r="7" fill="#1D64C8"/>
-    <circle cx="924" cy="340" r="7" fill="#1D64C8"/>
-    <circle cx="1034" cy="490" r="8" fill="#0D9488"/>
-    <circle cx="1126" cy="248" r="5" fill="#0D9488"/>
-    <circle cx="942" cy="432" r="5" fill="#52647A"/>
-
-    <rect x="880" y="106" width="128" height="28" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
-    <text x="944" y="125" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="middle">LEO 550 km</text>
-
-    <rect x="1056" y="106" width="132" height="28" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
-    <text x="1122" y="125" font-size="14" font-weight="bold" fill="#1D64C8" text-anchor="middle">极轨圆柱网格</text>
-
-    <line x1="880" y1="556" x2="1188" y2="556" stroke="#D6DFE9" stroke-width="1"/>
-    <text x="1034" y="586" font-size="16" font-weight="bold" fill="#0F2E5A" text-anchor="middle">OpenSN 真实容器多跳星间网络</text>
-    <text x="1034" y="614" font-size="14" fill="#52647A" text-anchor="middle">65/65 逐 token 精确等价 · 22 组真机归档</text>
+  <g id="cover-title-block" data-pptx-bounds="140 200 1000 320">
+    <line x1="560" y1="218" x2="720" y2="218" stroke="#0F2E5A" stroke-width="4"/>
+    <text x="640" y="294" font-size="52" font-weight="bold" fill="#0F2E5A" text-anchor="middle">动态卫星网络下的<tspan x="640" dy="72">SpaceMoE 协同推理</tspan></text>
+    <text x="640" y="434" font-size="26" fill="#52647A" text-anchor="middle">论文算法复现 · 百星容器部署优化与真机评测</text>
+    <text x="640" y="486" font-size="16" fill="#52647A" text-anchor="middle">SpaceMoE：Space Mixture-of-Experts（面向空间网络的分布式混合专家）</text>
   </g>
 </svg>

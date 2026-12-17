@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
      font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
-  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
-  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
-  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1" />
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3" />
 
   <g id="header" data-pptx-bounds="48 44 1184 86">
     <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">01 · 平台演进与近期工作总览</text>
     <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">从 7 星稠密流水线演进至 140 星全层闭环真机验证平台</text>
-    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1" />
   </g>
 
   <g id="scale-strip" data-pptx-bounds="48 142 1184 64">
-    <rect x="48" y="144" width="1184" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
-    <use data-icon="tabler-outline/satellite" x="64" y="157" width="32" height="32" fill="#0F2E5A" stroke-width="2"/>
-    <text x="108" y="180" font-size="18" fill="#1E293B">基于 OpenSN（开放卫星网络）仿真平台，单张 8 GB 消费级显卡规模跨越 <tspan font-weight="bold" fill="#0F2E5A">7 星 → 9 星 → 48 星 → 120/140 星（20×）</tspan></text>
+    <rect x="48" y="144" width="1184" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
+    <use data-icon="tabler-outline/satellite" x="64" y="157" width="32" height="32" fill="#0F2E5A" stroke-width="2" />
+    <text x="108" y="180" font-size="18" fill="#1E293B">基于 OpenSN（开放卫星网络）仿真平台，单张 8 GB 消费级显卡节点规模演进：<tspan font-weight="bold" fill="#0F2E5A">7 星 → 9 星 → 48 星 → 120/140 星</tspan></text>
   </g>
 
   <g id="p02-stage-1-chevron" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="48 224 286 52" data-pptx-av-adj="val 14000" fill="#E2E8F0" stroke="none">
-    <path d="M 48 224 L 326.72 224 L 334 250 L 326.72 276 L 48 276 L 55.28 250 Z"/>
+    <path d="M 48 224 L 326.72 224 L 334 250 L 326.72 276 L 48 276 L 55.28 250 Z" />
   </g>
   <g id="p02-stage-2-chevron" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="348 224 286 52" data-pptx-av-adj="val 14000" fill="#DCE6F2" stroke="none">
-    <path d="M 348 224 L 626.72 224 L 634 250 L 626.72 276 L 348 276 L 355.28 250 Z"/>
+    <path d="M 348 224 L 626.72 224 L 634 250 L 626.72 276 L 348 276 L 355.28 250 Z" />
   </g>
   <g id="p02-stage-3-chevron" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="648 224 286 52" data-pptx-av-adj="val 14000" fill="#1D64C8" stroke="none">
-    <path d="M 648 224 L 926.72 224 L 934 250 L 926.72 276 L 648 276 L 655.28 250 Z"/>
+    <path d="M 648 224 L 926.72 224 L 934 250 L 926.72 276 L 648 276 L 655.28 250 Z" />
   </g>
   <g id="p02-stage-4-chevron" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="948 224 284 52" data-pptx-av-adj="val 14000" fill="#0F2E5A" stroke="none">
-    <path d="M 948 224 L 1224.72 224 L 1232 250 L 1224.72 276 L 948 276 L 955.28 250 Z"/>
+    <path d="M 948 224 L 1224.72 224 L 1232 250 L 1224.72 276 L 948 276 L 955.28 250 Z" />
   </g>
 
   <g id="chevron-labels" data-pptx-bounds="48 232 1184 38" font-size="16" font-weight="bold" text-anchor="middle">
@@ -37,53 +37,53 @@
   </g>
 
   <g id="stage-1-card" data-pptx-bounds="48 286 284 220">
-    <rect x="48" y="286" width="284" height="220" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="48" y="286" width="284" height="220" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <text x="64" y="318" font-size="22" font-weight="bold" fill="#0F2E5A">9 星单层 MoE 起步</text>
     <text x="64" y="346" font-size="14" fill="#52647A">MoE：混合专家 · EP：专家并行</text>
     <text x="64" y="382" font-size="16" fill="#1E293B">· 7 星稠密 → 9 星 3×3 网格<tspan x="64" dy="30">· 打通 gateway / expert 协议</tspan><tspan x="64" dy="30">· 静态/断链逐 token 100% 等价</tspan><tspan x="64" dy="30" fill="#52647A">· 奠定分布式专家通信底座</tspan></text>
   </g>
 
   <g id="stage-2-card" data-pptx-bounds="348 286 284 220">
-    <rect x="348" y="286" width="284" height="220" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="348" y="286" width="284" height="220" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
     <text x="364" y="318" font-size="22" font-weight="bold" fill="#0F2E5A">节点与链路资源异构</text>
     <text x="364" y="346" font-size="14" fill="#52647A">CPU：中央处理器 · RAM：主存</text>
     <text x="364" y="382" font-size="16" fill="#1E293B">· 逐星 CPU / RAM 配额与绑核<tspan x="364" dy="30">· 逐链路带宽与延时精细整形</tspan><tspan x="364" dy="30">· 宿主机容量准入与超卖控制</tspan><tspan x="364" dy="30" fill="#52647A">· 容器实效参数离线闭环核验</tspan></text>
   </g>
 
   <g id="stage-3-card" data-pptx-bounds="648 286 284 220">
-    <rect x="648" y="286" width="284" height="220" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5"/>
-    <rect x="648" y="286" width="284" height="4" fill="#1D64C8"/>
+    <rect x="648" y="286" width="284" height="220" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
+    <rect x="648" y="286" width="284" height="4" fill="#1D64C8" />
     <text x="664" y="318" font-size="22" font-weight="bold" fill="#1D64C8">SpaceMoE 算法与千星</text>
     <text x="664" y="346" font-size="14" fill="#52647A">48 星真机 + 1056 星离线扫描</text>
     <text x="664" y="382" font-size="16" fill="#1E293B">· 圆柱网格 + 激光断链物理层<tspan x="664" dy="30">· 两级放置求解器与三组基线</tspan><tspan x="664" dy="30">· 零显存 <tspan font-weight="bold" fill="#0F2E5A">relay</tspan> 纯中继容器</tspan><tspan x="664" dy="30">· 1056 星 <tspan font-weight="bold" fill="#1D64C8">3.65×</tspan> / 2080 星 5.41×</tspan></text>
   </g>
 
   <g id="stage-4-card" data-pptx-bounds="948 286 284 220">
-    <rect x="948" y="286" width="284" height="220" rx="4" fill="#FFFFFF" stroke="#0F2E5A" stroke-width="2"/>
-    <rect x="948" y="286" width="284" height="4" fill="#0F2E5A"/>
+    <rect x="948" y="286" width="284" height="220" rx="4" fill="#FFFFFF" stroke="#0F2E5A" stroke-width="2" />
+    <rect x="948" y="286" width="284" height="4" fill="#0F2E5A" />
     <text x="964" y="318" font-size="22" font-weight="bold" fill="#0F2E5A">120/140 星全层闭环</text>
     <text x="964" y="346" font-size="14" fill="#0D9488">论文 8 数据集 × 全四策略收官</text>
     <text x="964" y="382" font-size="16" fill="#1E293B">· 48 星连续两层拆分理论对齐<tspan x="964" dy="30">· 路线 4 代理降内存 <tspan font-weight="bold" fill="#0D9488">4×</tspan></tspan><tspan x="964" dy="30">· 并发刷新提速 <tspan font-weight="bold" fill="#0D9488">8.1×–12.2×</tspan></tspan><tspan x="964" dy="30">· 真机 TPOT <tspan font-weight="bold" fill="#0F2E5A">4.22×</tspan> / TTFT <tspan font-weight="bold" fill="#0F2E5A">6.63×</tspan></tspan></text>
   </g>
 
   <g id="track-1" data-pptx-bounds="48 526 580 128">
-    <rect x="48" y="526" width="580" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
-    <rect x="48" y="526" width="5" height="128" fill="#1D64C8"/>
-    <use data-icon="tabler-outline/target" x="68" y="544" width="32" height="32" fill="#1D64C8" stroke-width="2"/>
+    <rect x="48" y="526" width="580" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
+    <rect x="48" y="526" width="5" height="128" fill="#1D64C8" />
+    <use data-icon="tabler-outline/target" x="68" y="544" width="32" height="32" fill="#1D64C8" stroke-width="2" />
     <text x="112" y="566" font-size="22" font-weight="bold" fill="#0F2E5A">汇报主线一 · 论文算法高保真复现</text>
     <text x="68" y="602" font-size="16" fill="#1E293B">完整落地空间物理层（含角速率单位纠偏）、两级解耦放置与三组基线，<tspan x="68" dy="28">通过千星离线扫描与 48/120/140 星论文 8 数据集真机实测验证收益。</tspan></text>
   </g>
 
   <g id="track-2" data-pptx-bounds="652 526 580 128">
-    <rect x="652" y="526" width="580" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
-    <rect x="652" y="526" width="5" height="128" fill="#0D9488"/>
-    <use data-icon="tabler-outline/cpu" x="672" y="544" width="32" height="32" fill="#0D9488" stroke-width="2"/>
+    <rect x="652" y="526" width="580" height="128" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
+    <rect x="652" y="526" width="5" height="128" fill="#0D9488" />
+    <use data-icon="tabler-outline/cpu" x="672" y="544" width="32" height="32" fill="#0D9488" stroke-width="2" />
     <text x="716" y="566" font-size="22" font-weight="bold" fill="#0F2E5A">汇报主线二 · 单卡百星系统工程攻坚</text>
     <text x="672" y="602" font-size="16" fill="#1E293B">直面真实容器显存/内存天花板与动态网络控制面熔断，以路线 4<tspan x="672" dy="28">共享单 GPU 代理和并发刷新破局，保持 ~90% 真实网络高保真度。</tspan></text>
   </g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
-    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
     <text x="48" y="692" font-size="14" fill="#52647A">来源：satellite-inference 项目演进归档（2026-11-30 至 2026-12-17）</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">02 / 11</text>
   </g>
