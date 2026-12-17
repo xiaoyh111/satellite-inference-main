@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1" />
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3" />
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">04 · 系统架构演进与工程攻坚（一）</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">独立容器固定底座触顶 30.9 GB 内存，阻断百星全层拆分</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1" />
+  </g>
+
+  <g id="groundwork-panel" data-pptx-bounds="48 144 524 146">
+    <rect x="48" y="144" width="524" height="146" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
+    
+  <g transform="translate(66, 160) scale(1.16667)" fill="none" stroke="#1D64C8" stroke-width="2">
+    <path d="M12 6l-8 4l8 4l8 -4l-8 -4" />
+    <path d="M4 14l8 4l8 -4" />
+  </g>
+    <text x="104" y="182" font-size="22" font-weight="bold" fill="#0F2E5A">48 星双层拆分的两项基础升级</text>
+    <text font-size="17" fill="#1E293B" x="66" y="218">· 零 VRAM（显存）<tspan font-weight="bold" fill="#0F2E5A">relay 纯中继容器</tspan>：跳过 GPU 挂载，</text><text font-size="17" fill="#1E293B" x="66" y="244">  单星仅 6–8 MiB，仍走完整 Linux 内核多跳转发</text><text font-size="17" fill="#1E293B" x="66" y="272"><tspan>· 链式 <tspan font-weight="bold" fill="#1D64C8">gateway_join</tspan> 角色：打通连续多层与全层闭环</tspan></text></g>
+
+  <g id="bottleneck-panel" data-pptx-bounds="48 308 524 348">
+    <rect x="48" y="308" width="524" height="348" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1.5" />
+    <rect x="48" y="308" width="5" height="348" fill="#D9483B" />
+    
+  <g transform="translate(66, 324) scale(1.16667)" fill="none" stroke="#D9483B" stroke-width="2">
+    <path d="M12 9v4" />
+    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+    <path d="M12 16h.01" />
+  </g>
+    <text x="104" y="346" font-size="22" font-weight="bold" fill="#D9483B">独立容器（container_gpu）为何撞墙？</text>
+
+    <text x="66" y="388" font-size="20" font-weight="bold" fill="#0F2E5A">1. 进程级固定显存底座线性复制</text>
+    <text font-size="18" fill="#1E293B" x="66" y="418">CUDA 按进程隔离上下文、cuBLAS 工作区与缓存池，</text><text font-size="18" fill="#1E293B" x="66" y="444"><tspan>单活跃星固定底座约 <tspan font-weight="bold" fill="#D9483B">350–450 MiB</tspan>；全层拆分需</tspan></text><text font-size="18" fill="#1E293B" x="66" y="470"><tspan>60–90 活跃星，仅空壳底座即需 <tspan font-weight="bold" fill="#D9483B">20–40 GiB</tspan> 显存。</tspan></text><line x1="66" y1="490" x2="554" y2="490" stroke="#E8EEF5" stroke-width="1" />
+    <text x="66" y="520" font-size="20" font-weight="bold" fill="#0F2E5A">2. 宿主机私有内存同步冲顶</text>
+    <text font-size="17" fill="#1E293B" x="66" y="550">每容器加载 PyTorch/CUDA 私有堆峰值 <tspan font-weight="bold" fill="#0F2E5A">0.8–1.45 GiB</tspan>；</text><text font-size="17" fill="#1E293B" x="66" y="576"><tspan>48 星 TinyMoE 仅 <tspan font-weight="bold" fill="#D9483B">20 活跃星</tspan> 已占 WSL 活跃 RAM</tspan></text><text font-size="17" fill="#1E293B" x="66" y="602"><tspan><tspan font-weight="bold" fill="#D9483B">18.1 GiB</tspan> + 页缓存 5.4 + 系统 7 GB ≈ <tspan font-weight="bold" fill="#D9483B">30.5/30.9 GB</tspan></tspan></text></g>
+
+  <g id="container-memory-chart" data-pptx-bounds="596 144 636 420" data-pptx-replace-with="chart" data-pptx-fallback-sha256="0b5b80e1b7786b789935be0f711dac61847d0dc0462c9f802f4aebbd56476894">
+    <metadata type="application/json">
+      {
+        "name": "container-memory-chart",
+        "x": 596, "y": 144, "width": 636, "height": 420,
+        "type": "column",
+        "grouping": "stacked",
+        "title": {"text": "48 星独立容器实测显存构成：模型权重 vs 进程底座 (GiB)", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["Mixtral 8星(1层)", "Mixtral 12星(2层)", "TinyMoE 11星(1层)", "TinyMoE 20星(2层)"],
+        "series": [
+          {"name": "模型切片权重(全网1份)", "values": [1.31, 1.31, 0.19, 0.19]},
+          {"name": "多进程 CUDA 固定底座与缓存池", "values": [3.53, 3.24, 3.76, 3.91]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 6, "major_unit": 1},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "center", "number_format": "0.00", "font_size": 13, "color": "#FFFFFF", "bold": true},
+        "plot_area": {"x": 664, "y": 212, "width": 544, "height": 288},
+        "show_legend": true,
+        "legend_position": "top",
+        "style": {"colors": ["#0F2E5A", "#D97706"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "总 4.84", "width": 64},
+          {"text": "总 4.55*", "width": 68},
+          {"text": "总 3.95", "width": 64},
+          {"text": "总 4.10*", "width": 68},
+          {"text": "*2层已收紧分配池，但 95% 仍被进程底座占据", "width": 320}
+        ]
+      }
+    </metadata>
+    <rect x="596" y="144" width="636" height="420" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <text x="614" y="172" font-size="17" font-weight="bold" fill="#0F2E5A">48 星独立容器实测显存构成：模型权重 vs 进程底座 (GiB)</text>
+
+    
+    <rect x="614" y="186" width="14" height="12" rx="2" fill="#0F2E5A" />
+    <text x="634" y="197" font-size="14" fill="#1E293B">模型切片权重(全网1份)</text>
+    <rect x="814" y="186" width="14" height="12" rx="2" fill="#D97706" />
+    <text x="834" y="197" font-size="14" fill="#1E293B">多进程 CUDA 固定底座与缓存池</text>
+
+    <g id="container-memory-chart-chartArea">
+      <g id="container-memory-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="664" y1="452" x2="1208" y2="452" />
+        <line x1="664" y1="404" x2="1208" y2="404" />
+        <line x1="664" y1="356" x2="1208" y2="356" />
+        <line x1="664" y1="308" x2="1208" y2="308" />
+        <line x1="664" y1="260" x2="1208" y2="260" />
+        <line x1="664" y1="212" x2="1208" y2="212" />
+      </g>
+      <g id="container-memory-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="664" y1="212" x2="664" y2="500" />
+        <line x1="664" y1="500" x2="1208" y2="500" />
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" fill="#52647A" text-anchor="end">
+        <text x="654" y="505">0</text>
+        <text x="654" y="457">1</text>
+        <text x="654" y="409">2</text>
+        <text x="654" y="361">3</text>
+        <text x="654" y="313">4</text>
+        <text x="654" y="265">5</text>
+        <text x="654" y="217">6</text>
+      </g>
+      
+      
+      <rect x="698" y="437.1" width="68" height="62.9" fill="#0F2E5A" />
+      <rect x="698" y="267.7" width="68" height="169.4" fill="#D97706" />
+      <text x="732" y="473" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1.31</text>
+      <text x="732" y="357" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3.53</text>
+      <text x="732" y="258" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="middle">总 4.84</text>
+
+      
+      <rect x="834" y="437.1" width="68" height="62.9" fill="#0F2E5A" />
+      <rect x="834" y="281.6" width="68" height="155.5" fill="#D97706" />
+      <text x="868" y="473" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1.31</text>
+      <text x="868" y="364" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3.24</text>
+      <text x="868" y="272" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="middle">总 4.55*</text>
+
+      
+      <rect x="970" y="490.9" width="68" height="9.1" fill="#0F2E5A" />
+      <rect x="970" y="310.4" width="68" height="180.5" fill="#D97706" />
+      <text x="1004" y="405" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3.76</text>
+      <text x="1004" y="301" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="middle">总 3.95</text>
+
+      
+      <rect x="1106" y="490.9" width="68" height="9.1" fill="#0F2E5A" />
+      <rect x="1106" y="303.2" width="68" height="187.7" fill="#D97706" />
+      <text x="1140" y="401" font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3.91</text>
+      <text x="1140" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#D9483B" text-anchor="middle">总 4.10*</text>
+
+      <g font-size="13" fill="#52647A" text-anchor="middle">
+        <text x="732" y="522">Mixtral 8星(1层)</text>
+        <text x="868" y="522">Mixtral 12星(2层)</text>
+        <text x="1004" y="522">TinyMoE 11星(1层)</text>
+        <text x="1140" y="522">TinyMoE 20星(2层)</text>
+      </g>
+      <text x="1208" y="550" font-size="13" fill="#52647A" text-anchor="end">*2层已收紧分配池，但 95% 仍被进程底座占据</text>
+    </g>
+  </g>
+
+  <g id="p05-gap-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="896 608 36 22" fill="#D9483B" stroke="none">
+    <path d="M 896 613.5 L 921 613.5 L 921 608 L 932 619 L 921 630 L 921 624.5 L 896 624.5 Z" />
+  </g>
+
+  <g id="bottleneck-conclusion-left" data-pptx-bounds="596 582 290 74">
+    <rect x="596" y="582" width="290" height="74" rx="4" fill="#FEF2F2" stroke="#D9483B" stroke-width="1" />
+    <text x="612" y="610" font-size="16" font-weight="bold" fill="#D9483B">20 活跃星已触顶 30.5/30.9 GB</text>
+    <text x="612" y="638" font-size="14" fill="#52647A">全层拆分需 60–90 活跃星，无路可走</text>
+  </g>
+
+  <g id="bottleneck-conclusion-right" data-pptx-bounds="942 582 290 74">
+    <rect x="942" y="582" width="290" height="74" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1" />
+    <text x="958" y="610" font-size="16" font-weight="bold" fill="#0F2E5A">破局方向 → 路线 4 代理架构</text>
+    <text x="958" y="638" font-size="14" fill="#1D64C8">将 N 份进程底座坍缩为宿主机 1 份</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
+    <text x="48" y="692" font-size="14" fill="#52647A">注：CUDA（统一计算设备架构）、WSL（Windows 的 Linux 子系统）、cuBLAS（CUDA 基础线性代数子程序库）；数据源自 cgroup v2 实测峰值</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">05 / 11</text>
+  </g>
+</svg>

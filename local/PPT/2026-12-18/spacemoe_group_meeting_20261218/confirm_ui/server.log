@@ -1,0 +1,9 @@
+[17:19:19] [INFO] confirm_ui: running at http://127.0.0.1:5050
+[17:19:19] [INFO] confirm_ui: project: E:\Git\projects\satellite-inference-main\local\PPT\2026-12-18\spacemoe_group_meeting_20261218
+[17:19:19] [INFO] confirm_ui: idle timeout: 900s (0 = disabled)
+ * Serving Flask app 'server'
+ * Debug mode: off
+[17:19:19] [INFO] confirm_ui: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5050
+[17:19:19] [INFO] confirm_ui: [33mPress CTRL+C to quit[0m
+[17:19:21] [INFO] confirm_ui: 127.0.0.1 - - [17/Dec/2026 17:19:21] "GET /api/health HTTP/1.1" 200 -

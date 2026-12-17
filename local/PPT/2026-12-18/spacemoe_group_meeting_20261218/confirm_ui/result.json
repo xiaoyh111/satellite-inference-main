@@ -1,0 +1,69 @@
+{
+  "primary_language": "zh-CN",
+  "canvas": "ppt169",
+  "audience": "课题组导师与同门研究生，熟悉大语言模型与计算机网络基础，关注论文算法复现的严谨性及单卡百星真实系统工程突破",
+  "communication_intent": "以平台演进总览切入，系统汇报 SpaceMoE 论文物理建模、两级放置算法与千星/百星复现效果，并阐释单张 8 GB 消费级显卡攻克容器显存内存瓶颈（路线 4 共享单 GPU 代理）与百星动态网络并发刷新瓶颈的工程方案及 8 数据集全四策略真机实测结果",
+  "audience_outcome": "听众清晰把握从 7 星到 140 星的平台演进脉络，认同两级放置算法在真实容器 8 数据集上的三级消融收益，并信服路线 4 代理架构与并发刷新的高保真度、低代理开销与 100% 逐 token 数值一致性",
+  "core_message": "依托零显存中继、路线 4 共享单 GPU 代理（内存降 4 倍、单次本地进程间通信开销占单 token 时延不足 3.5%）与并发动态网络刷新（提速 8.1 至 12.2 倍），我们在单张 8 GB 消费级显卡上跑通 120/140 星全层闭环真实容器推理，在论文 8 个标准基准数据集上实测验证 SpaceMoE 较随机放置取得 4.00–4.22 倍稳态单 token 时延加速与 5.36–6.63 倍首 token 延迟加速",
+  "delivery_context": "主要为 2026 年 12 月 18 日课题组会现场投影汇报（逻辑清晰、图表直观、关键信息突出而不堆砌文字）；次要为会后可供导师与组员翻阅核对核心指标与架构原理的汇报材料",
+  "artifact_afterlife": "作为本阶段科研进展归档与会前/会后继续修订的演示文稿底稿（封面信息暂空，便于汇报前自行补充）",
+  "content_divergence": "",
+  "delivery_purpose": "balanced",
+  "page_count": "11",
+  "mode": "custom",
+  "mode_behavior": "以 pyramid 作为唯一目录基底，按已商定的 11 页顺序推进：每页标题直接陈述核心结论或突破结果，紧接关键数据图表或架构对照作为证据支撑，模块间由上一阶段实测暴露的瓶颈自然引出下一阶段工程破局。",
+  "visual_style": "custom",
+  "visual_style_behavior": "由 swiss-minimal 主导严格模块栅格、精准列对齐、直角与极微圆角几何及充沛留白，由 data-journalism 负责多子图编排、发丝分隔线、语义数据着色与精简脚注；纯白画布零冗余装饰、无阴影无渐变，以图表、架构线框与对比字重承载视觉层级。",
+  "color": {
+    "name": "深空学术蓝",
+    "palette": {
+      "background": "#FFFFFF",
+      "secondary_bg": "#F4F7FA",
+      "primary": "#0F2E5A",
+      "accent": "#1D64C8",
+      "secondary_accent": "#0D9488",
+      "body_text": "#1E293B"
+    }
+  },
+  "icons": "tabler-outline",
+  "typography": {
+    "name": "微软雅黑 + Arial（现代无衬线）",
+    "heading": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body_size": 22,
+    "sizes": {
+      "title": 38,
+      "subtitle": 30,
+      "annotation": 18
+    },
+    "note": "",
+    "body_size_unit": "px"
+  },
+  "image_usage": [
+    "none"
+  ],
+  "image_notes": "全部 9 组数据图表、圆柱网格放置原理图与路线 4 GPU 调用前后架构对比图均采用原生可编辑矢量绘制，保证实验数值与系统标注零误差且支持 PowerPoint 直接编辑；封面使用简洁原生几何轨道视觉元素，无需外部位图或 AI 生图。",
+  "proactive_speaker_notes": true,
+  "proactive_custom_animations": false,
+  "proactive_narration_audio": false,
+  "generation_mode": "continuous",
+  "refine_spec": false,
+  "design_spec_depth": "brief",
+  "stage": "final",
+  "status": "confirmed",
+  "stage1_sha256": "f66a3cbdfe25e9e766bb8e48d7ca6abc862dab01af7d214cb48cb87e4eb3ca26",
+  "selection_sha256": "520c882359ca96fca7eaae110b95e7625905a3d3973ddace73804439e1f3b681",
+  "confirmed_at": "2026-12-17T17:25:53"
+}

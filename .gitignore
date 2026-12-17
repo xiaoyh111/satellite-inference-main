@@ -17,3 +17,8 @@ satellite-inference-main/models/
 Thumbs.db
 .vscode/
 .idea/
+
+# PPT 实时预览临时锁文件
+local/PPT/**/live_preview/
+local/PPT/**/.preview/
+local/PPT/**/.import-sources.lock

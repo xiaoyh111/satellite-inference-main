@@ -1,0 +1,165 @@
+{
+  "stage": "stage2",
+  "selection_sha256": "520c882359ca96fca7eaae110b95e7625905a3d3973ddace73804439e1f3b681",
+  "lang": "zh",
+  "recommend": {
+    "delivery_purpose": "balanced",
+    "mode": "custom",
+    "visual_style": "custom",
+    "image_strategy": "custom",
+    "image_usage": ["none"],
+    "generation_mode": "continuous"
+  },
+  "page_count": {
+    "value": "11"
+  },
+  "image_notes": {
+    "value": "全部 9 组数据图表、圆柱网格放置原理图与路线 4 GPU 调用前后架构对比图均采用原生可编辑矢量绘制，保证实验数值与系统标注零误差且支持 PowerPoint 直接编辑；封面使用简洁原生几何轨道视觉元素，无需外部位图或 AI 生图。"
+  },
+  "proactive_speaker_notes": {
+    "value": true
+  },
+  "proactive_custom_animations": {
+    "value": false
+  },
+  "proactive_narration_audio": {
+    "value": false
+  },
+  "refine_spec": {
+    "value": false
+  },
+  "design_spec_depth": {
+    "value": "brief"
+  },
+  "design_directions": {
+    "selected": 0,
+    "candidates": [
+      {
+        "id": "academic-swiss-precision",
+        "name": "学术极简栅格（推荐）",
+        "note": "白底深空蓝配精密数据图排版，强调严格对齐、充沛留白与结论先行，投影清晰度最高。",
+        "mode": "custom",
+        "mode_behavior": "以 pyramid 作为唯一目录基底，按已商定的 11 页顺序推进：每页标题直接陈述核心结论或突破结果，紧接关键数据图表或架构对照作为证据支撑，模块间由上一阶段实测暴露的瓶颈自然引出下一阶段工程破局。",
+        "visual_style": "custom",
+        "visual_style_behavior": "由 swiss-minimal 主导严格模块栅格、精准列对齐、直角与极微圆角几何及充沛留白，由 data-journalism 负责多子图编排、发丝分隔线、语义数据着色与精简脚注；纯白画布零冗余装饰、无阴影无渐变，以图表、架构线框与对比字重承载视觉层级。",
+        "icons": "tabler-outline",
+        "color": {
+          "name": "深空学术蓝",
+          "palette": {
+            "background": "#FFFFFF",
+            "secondary_bg": "#F4F7FA",
+            "primary": "#0F2E5A",
+            "accent": "#1D64C8",
+            "secondary_accent": "#0D9488",
+            "body_text": "#1E293B"
+          }
+        },
+        "typography": {
+          "name": "微软雅黑 + Arial（现代无衬线）",
+          "heading": {
+            "primary": "Microsoft YaHei",
+            "english": "Arial",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Arial",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "极简矢量原理图",
+          "rendering": "custom",
+          "visual": "纯白画布上的平涂几何块与均匀细线架构图，零透视、零渐变",
+          "mood": "克制、精密，如同顶级计算机系统论文的矢量插图",
+          "behavior": "由 minimalist-swiss 负责严格栅格留白与克制色块面积，vector-illustration 负责 1.5–2px 清晰矢量轮廓与语义色块编码，严格服从当前演示文稿色板，零阴影与装饰性材质。"
+        }
+      },
+      {
+        "id": "academic-editorial-rigor",
+        "name": "期刊论文编辑风",
+        "note": "极浅暖白纸底搭配衬线大标题与藏青琥珀双色，呈现学术期刊综述与数据长文的严谨气质。",
+        "mode": "custom",
+        "mode_behavior": "结合 narrative 的问题递进弧线与 pyramid 的核心结果页结论前置，围绕演进起步、算法复现、内存撞墙与路线 4 破局、刷新熔断与并发提速、8 数据集收官验证展开，突出工程转折与实证落点。",
+        "visual_style": "custom",
+        "visual_style_behavior": "由 editorial 负责学术期刊式分栏骨架、顶底发丝规则线、眉标层级与衬线大标题的权威气质，由 data-journalism 负责多图对照、紧凑表注与语义数据标注；极浅暖白纸底平铺展开，以细线与留白替代厚重卡片边框。",
+        "icons": "phosphor-duotone",
+        "color": {
+          "name": "刊物藏青琥珀",
+          "palette": {
+            "background": "#FAFBFD",
+            "secondary_bg": "#F1F4F8",
+            "primary": "#14284B",
+            "accent": "#C27803",
+            "secondary_accent": "#3B6EA5",
+            "body_text": "#1F2937"
+          }
+        },
+        "typography": {
+          "name": "宋体 + Cambria 标题 × 微软雅黑正文",
+          "heading": {
+            "primary": "SimSun",
+            "english": "Cambria",
+            "css": "serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Arial",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "期刊蓝图示意",
+          "rendering": "custom",
+          "visual": "浅纸底细线工程原理图配合局部语义高亮节点与标尺",
+          "mood": "沉稳、学术、兼具期刊信息图的编辑质感",
+          "behavior": "由 editorial 负责分栏比例与细规则线节奏，blueprint 负责 1–1.5px 精准架构连线、直角路由与锚点标记，以极淡网格暗示工程精度并严格继承演示文稿主色与强调色。"
+        }
+      },
+      {
+        "id": "clean-systems-cards",
+        "name": "清爽系统工程卡片风",
+        "note": "纯白画布配柔和圆角模块分区与靛蓝青碧配色，视觉更轻快友好，便于并列对比系统改前改后机制。",
+        "mode": "custom",
+        "mode_behavior": "结合 briefing 的清晰主题导航与 instructional 的步进机制拆解，把算法原理、GPU 调用前后机制对照与网络刷新四步优化组织为平行可扫描结构，方便组会现场跟随与会后快速查数。",
+        "visual_style": "custom",
+        "visual_style_behavior": "由 soft-rounded 负责统一柔和圆角分区、浅蓝灰托底卡片与清晰编号徽标以区隔改前改后对照块，由 swiss-minimal 约束列对齐纪律与克制背景装饰，呈现轻快通透的浅色系统工程观感。",
+        "icons": "tabler-filled",
+        "color": {
+          "name": "清透靛蓝青碧",
+          "palette": {
+            "background": "#FFFFFF",
+            "secondary_bg": "#F1F5F9",
+            "primary": "#1E40AF",
+            "accent": "#0891B2",
+            "secondary_accent": "#D97706",
+            "body_text": "#1E293B"
+          }
+        },
+        "typography": {
+          "name": "黑体 + Segoe UI 标题 × 微软雅黑正文",
+          "heading": {
+            "primary": "SimHei",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "现代扁平架构图",
+          "rendering": "custom",
+          "visual": "扁平色块与圆角模块分层叠放的清晰系统示意图",
+          "mood": "轻快、现代、易于一眼看清模块边界与数据流向",
+          "behavior": "由 flat 负责利落的纯色模块与平层叠放关系，vector-illustration 负责统一细描边与简洁几何符号，完全采用演示文稿色板且不引入复杂阴影或杂色纹理。"
+        }
+      }
+    ]
+  }
+}

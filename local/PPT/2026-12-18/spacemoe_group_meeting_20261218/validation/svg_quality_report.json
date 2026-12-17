@@ -1,0 +1,944 @@
+{
+  "schema": "ppt-master.svg-quality-report.v1",
+  "stage": "final",
+  "target": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218",
+  "source_fingerprint": {
+    "algorithm": "sha256",
+    "digest": "ab1e89077434b789a2d8af687b5ab3a12d060f768f4f837760874cdca96bf6be",
+    "file_count": 11,
+    "files": [
+      {
+        "file": "01_cover.svg",
+        "sha256": "5b4d6aaa1261383b0c4fe2aa42f1cc636c83c43c69582327c24f857d3e6066e9"
+      },
+      {
+        "file": "02_platform_evolution.svg",
+        "sha256": "e01f8b14abb323d6ae5d1a89080c1304761cc23e1a968cc76dfb3381c1ac376d"
+      },
+      {
+        "file": "03_algorithm_and_baselines.svg",
+        "sha256": "d15c2ec0c8b438116a75701e93a6be9a3fb78f1fca66365e5986079380dcacc7"
+      },
+      {
+        "file": "04_offline_1056sat_sweep.svg",
+        "sha256": "c04d507807bb2ff3d41efadbc1a6f2f8319e1566555f5cd85127d737962c7367"
+      },
+      {
+        "file": "05_resource_bottleneck.svg",
+        "sha256": "0ac4acbf97cfa5126547fcf2173053209ce732ea304a83c05aed9aad6754da68"
+      },
+      {
+        "file": "06_route4_gpu_proxy.svg",
+        "sha256": "ac64863a1d025797e7eaa1d9b4cc1c5dfed8d24248bf58216e199e1411b69040"
+      },
+      {
+        "file": "07_concurrent_network_refresh.svg",
+        "sha256": "e59e4aa14a6681a5c17859b5967f78c136d0c65d4d9359398c7509c2c73a0d14"
+      },
+      {
+        "file": "08_task1_48sat_validation.svg",
+        "sha256": "0df506c5c225838b1b7a5b1691154d848d52a18ca9287411dce9cd05ddbdb4cf"
+      },
+      {
+        "file": "09_fullsplit_results_ablation.svg",
+        "sha256": "5c213bd4512c13151b414d70c878516419cc9ecf0d0934834bfa77bd23739619"
+      },
+      {
+        "file": "10_polar_trace_and_audit.svg",
+        "sha256": "bc249cd6d6fd5965eff192e7589a9d6fcf55307aaff219840bd7ff1f84bda325"
+      },
+      {
+        "file": "11_summary.svg",
+        "sha256": "95e92b4a29c3d160fa254309443655399f3090a5719a251b4ba9800d87cda282"
+      }
+    ]
+  },
+  "summary": {
+    "total": 11,
+    "passed": 11,
+    "warnings": 0,
+    "errors": 0
+  },
+  "issue_types": {},
+  "categories": {
+    "blocking": {
+      "count": 0,
+      "issues": []
+    },
+    "introduced": {
+      "count": 0,
+      "issues": []
+    },
+    "inherited": {
+      "count": 0,
+      "issues": []
+    },
+    "source-import": {
+      "count": 0,
+      "summary": {
+        "warning_count": 0,
+        "by_code": {}
+      }
+    }
+  },
+  "drift": {
+    "colors": {
+      "#334155": [
+        "03_algorithm_and_baselines.svg"
+      ],
+      "#60A5FA": [
+        "08_task1_48sat_validation.svg"
+      ],
+      "#64748B": [
+        "03_algorithm_and_baselines.svg"
+      ],
+      "#94A3B8": [
+        "01_cover.svg",
+        "03_algorithm_and_baselines.svg",
+        "04_offline_1056sat_sweep.svg",
+        "05_resource_bottleneck.svg",
+        "06_route4_gpu_proxy.svg",
+        "07_concurrent_network_refresh.svg",
+        "08_task1_48sat_validation.svg",
+        "09_fullsplit_results_ablation.svg",
+        "10_polar_trace_and_audit.svg"
+      ],
+      "#CBD5E1": [
+        "01_cover.svg",
+        "03_algorithm_and_baselines.svg",
+        "08_task1_48sat_validation.svg",
+        "11_summary.svg"
+      ],
+      "#DCE6F2": [
+        "02_platform_evolution.svg",
+        "06_route4_gpu_proxy.svg"
+      ],
+      "#E2E8F0": [
+        "02_platform_evolution.svg"
+      ],
+      "#E6F0FA": [
+        "03_algorithm_and_baselines.svg"
+      ],
+      "#E6F5F3": [
+        "03_algorithm_and_baselines.svg"
+      ],
+      "#E8F1FC": [
+        "03_algorithm_and_baselines.svg"
+      ],
+      "#EFF6FF": [
+        "05_resource_bottleneck.svg",
+        "06_route4_gpu_proxy.svg",
+        "08_task1_48sat_validation.svg",
+        "09_fullsplit_results_ablation.svg"
+      ],
+      "#FEF2F2": [
+        "05_resource_bottleneck.svg",
+        "06_route4_gpu_proxy.svg",
+        "07_concurrent_network_refresh.svg",
+        "10_polar_trace_and_audit.svg"
+      ]
+    },
+    "fonts": {},
+    "sizes": {}
+  },
+  "carrier_receipt": {
+    "scope": "informational-not-a-quota",
+    "pages": 11,
+    "totals": {
+      "text_elements": 476,
+      "image_placements": 0,
+      "icons": 15,
+      "svg_geometry_elements": 464,
+      "preset_shapes": 20,
+      "page_frame_elements": 33,
+      "marker_uses": 0,
+      "inline_emphasis_runs": 36,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "pages_with": {
+      "images": 0,
+      "icons": 7,
+      "presets": 7,
+      "charts": 7,
+      "tables": 1,
+      "formulas": 0,
+      "inline_emphasis_runs": 9,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "relationship_pages": 8,
+    "geometry_elements": {
+      "circle": 102,
+      "ellipse": 0,
+      "line": 159,
+      "path": 0,
+      "polygon": 0,
+      "polyline": 16,
+      "rect": 187
+    },
+    "preset_names": {
+      "blockArc": 2,
+      "chevron": 7,
+      "rightArrow": 9,
+      "upDownArrow": 2
+    },
+    "native_objects": {
+      "chart": 13,
+      "formula_block": 0,
+      "formula_inline": 0,
+      "other": 0,
+      "table": 1
+    },
+    "image_page_max_frame_share_range": []
+  },
+  "project_issues": {
+    "template": [],
+    "animation": [],
+    "illustration": [],
+    "communication_trace": [],
+    "pptx_structure": []
+  },
+  "files": [
+    {
+      "file": "01_cover.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\01_cover.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 17,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 4,
+              "circle": 9,
+              "ellipse": 0,
+              "line": 8,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 2,
+            "preset_names": {
+              "blockArc": 2
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 17,
+        "tspan_elements": 2,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#CBD5E1"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "5b4d6aaa1261383b0c4fe2aa42f1cc636c83c43c69582327c24f857d3e6066e9"
+    },
+    {
+      "file": "02_platform_evolution.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\02_platform_evolution.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 25,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 7,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 12,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 4,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 4,
+            "preset_names": {
+              "chevron": 4
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 25,
+        "tspan_elements": 21,
+        "contextual_values": {
+          "colors": [
+            "#DCE6F2",
+            "#E2E8F0"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "e01f8b14abb323d6ae5d1a89080c1304761cc23e1a968cc76dfb3381c1ac376d"
+    },
+    {
+      "file": "03_algorithm_and_baselines.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\03_algorithm_and_baselines.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 51,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 1,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 10,
+              "circle": 25,
+              "ellipse": 0,
+              "line": 23,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 2,
+            "preset_names": {
+              "rightArrow": 2
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 51,
+        "tspan_elements": 16,
+        "contextual_values": {
+          "colors": [
+            "#334155",
+            "#64748B",
+            "#94A3B8",
+            "#CBD5E1",
+            "#E6F0FA",
+            "#E6F5F3",
+            "#E8F1FC"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "d15c2ec0c8b438116a75701e93a6be9a3fb78f1fca66365e5986079380dcacc7"
+    },
+    {
+      "file": "04_offline_1056sat_sweep.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\04_offline_1056sat_sweep.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 56,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 4,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 6,
+              "circle": 68,
+              "ellipse": 0,
+              "line": 31,
+              "polyline": 16,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 4,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 56,
+        "tspan_elements": 4,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "c04d507807bb2ff3d41efadbc1a6f2f8319e1566555f5cd85127d737962c7367"
+    },
+    {
+      "file": "05_resource_bottleneck.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\05_resource_bottleneck.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 40,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 2,
+          "effects": {
+            "inline_emphasis_runs": 8,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 17,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 13,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 1,
+            "preset_names": {
+              "rightArrow": 1
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 40,
+        "tspan_elements": 14,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#EFF6FF",
+            "#FEF2F2"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "0ac4acbf97cfa5126547fcf2173053209ce732ea304a83c05aed9aad6754da68"
+    },
+    {
+      "file": "06_route4_gpu_proxy.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\06_route4_gpu_proxy.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 53,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 25,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 16,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 4,
+            "preset_names": {
+              "rightArrow": 2,
+              "upDownArrow": 2
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 2,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 53,
+        "tspan_elements": 8,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#DCE6F2",
+            "#EFF6FF",
+            "#FEF2F2"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "ac64863a1d025797e7eaa1d9b4cc1c5dfed8d24248bf58216e199e1411b69040"
+    },
+    {
+      "file": "07_concurrent_network_refresh.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\07_concurrent_network_refresh.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 67,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 1,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 32,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 16,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 4,
+            "preset_names": {
+              "rightArrow": 4
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 2,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 67,
+        "tspan_elements": 10,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#FEF2F2"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "e59e4aa14a6681a5c17859b5967f78c136d0c65d4d9359398c7509c2c73a0d14"
+    },
+    {
+      "file": "08_task1_48sat_validation.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\08_task1_48sat_validation.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 52,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 27,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 12,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 52,
+        "tspan_elements": 6,
+        "contextual_values": {
+          "colors": [
+            "#60A5FA",
+            "#94A3B8",
+            "#CBD5E1",
+            "#EFF6FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "0df506c5c225838b1b7a5b1691154d848d52a18ca9287411dce9cd05ddbdb4cf"
+    },
+    {
+      "file": "09_fullsplit_results_ablation.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\09_fullsplit_results_ablation.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 54,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 26,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 18,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 3,
+            "preset_names": {
+              "chevron": 3
+            },
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 2,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 54,
+        "tspan_elements": 2,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#EFF6FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "5c213bd4512c13151b414d70c878516419cc9ecf0d0934834bfa77bd23739619"
+    },
+    {
+      "file": "10_polar_trace_and_audit.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\10_polar_trace_and_audit.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 43,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 2,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 19,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 11,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 43,
+        "tspan_elements": 7,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#FEF2F2"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "bc249cd6d6fd5965eff192e7589a9d6fcf55307aaff219840bd7ff1f84bda325"
+    },
+    {
+      "file": "11_summary.svg",
+      "path": "e:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218\\svg_output\\11_summary.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 18,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 7,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 9,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 7,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 3,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif"
+        ],
+        "text_elements": 18,
+        "tspan_elements": 22,
+        "contextual_values": {
+          "colors": [
+            "#CBD5E1"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "95e92b4a29c3d160fa254309443655399f3090a5719a251b4ba9800d87cda282"
+    }
+  ]
+}

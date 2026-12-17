@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1" />
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3" />
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">04 · 系统架构演进与工程攻坚（二）</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">路线 4 共享单 GPU 代理：内存降 4×、IPC &lt; 3.5%，解锁 140 星</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1" />
+  </g>
+
+  
+  <g id="arch-before" data-pptx-bounds="48 140 700 144">
+    <rect x="48" y="140" width="700" height="144" rx="4" fill="#FEF2F2" stroke="#D9483B" stroke-width="1" />
+    <rect x="48" y="140" width="5" height="144" fill="#D9483B" />
+    <text x="66" y="166" font-size="16" font-weight="bold" fill="#D9483B">修改前：container_gpu（独立容器直调 GPU，每星复制底座）</text>
+
+    <rect x="66" y="180" width="260" height="90" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1" />
+    <text x="80" y="204" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 A（挂载 /dev/dxg）</text>
+    <text font-size="14" fill="#1E293B" x="80" y="228">完整 PyTorch + 独立 CUDA 上下文</text><text font-size="14" fill="#D9483B" x="80" y="250">~400 MiB VRAM / ~1.0 GiB RAM</text><rect x="438" y="180" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#D9483B" stroke-width="1" />
+    <text x="452" y="204" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 B（挂载 /dev/dxg）</text>
+    <text font-size="14" fill="#1E293B" x="452" y="228">各自独立建上下文、单卡分时竞争</text><text font-size="14" fill="#D9483B" x="452" y="250">N 颗星线性复制 N 份固定底座</text><text x="382" y="204" font-size="13" font-weight="bold" fill="#52647A" text-anchor="middle">OpenSN</text>
+    <text x="382" y="256" font-size="13" fill="#52647A" text-anchor="middle">真实多跳 TCP</text>
+  </g>
+  <g id="p06-before-net-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="336 214 92 24" fill="#D9483B" stroke="none">
+    <path d="M 336 220 L 416 220 L 416 214 L 428 226 L 416 238 L 416 232 L 336 232 Z" />
+  </g>
+
+  
+  <g id="arch-after" data-pptx-bounds="48 298 700 274">
+    <rect x="48" y="298" width="700" height="274" rx="4" fill="#F4F7FA" stroke="#0D9488" stroke-width="1.5" />
+    <rect x="48" y="298" width="5" height="274" fill="#0D9488" />
+    <text x="66" y="324" font-size="16" font-weight="bold" fill="#0D9488">修改后：shared_gpu_proxy（路线 4 共享单 GPU 代理 · 严格“只算不转发”）</text>
+
+    
+    <rect x="66" y="336" width="666" height="84" rx="4" fill="#0F2E5A" />
+    
+  <g transform="translate(82, 358) scale(1.5)" fill="none" stroke="#FFFFFF" stroke-width="2">
+    <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2" />
+    <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2" />
+    <path d="M7 8l0 .01" />
+    <path d="M7 16l0 .01" />
+  </g>
+    <text x="130" y="366" font-size="16" font-weight="bold" fill="#FFFFFF">宿主机唯一进程 SharedGPUProxyServer（1 份 CUDA 底座 + 1 份权重）</text>
+    <text x="130" y="394" font-size="14" fill="#DCE6F2">按星编号逻辑隔离模块与 KV 缓存 · 线程池 + 独立 CUDA Stream 并发 · 严禁内部跨星传数据</text>
+
+    
+    <text x="220" y="446" font-size="13" font-weight="bold" fill="#0D9488">① UDS 本地二进制 RPC</text>
+    <text x="220" y="464" font-size="13" fill="#52647A">中位 0.36 ms（送张量→原路取回）</text>
+    <text x="620" y="446" font-size="13" font-weight="bold" fill="#0D9488">③ UDS 本地 RPC</text>
+    <text x="620" y="464" font-size="13" fill="#52647A">容器 B 算下一层</text>
+
+    
+    <rect x="66" y="474" width="260" height="90" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
+    <text x="80" y="498" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 A（无 GPU / 无 Torch）</text>
+    <text font-size="14" fill="#1E293B" x="80" y="522">纯 Python 标准库代理（<tspan font-weight="bold" fill="#0D9488">15–29 MiB</tspan>）</text><text font-size="14" fill="#52647A" x="80" y="544">单容器内存骤降约 50×</text><rect x="438" y="474" width="294" height="90" rx="4" fill="#FFFFFF" stroke="#1D64C8" stroke-width="1.5" />
+    <text x="452" y="498" font-size="16" font-weight="bold" fill="#0F2E5A">卫星容器 B（无 GPU / 无 Torch）</text>
+    <text font-size="14" fill="#1E293B" x="452" y="522">全网 140 星张量 100% 经由真实网络</text><text font-size="14" fill="#52647A" x="452" y="544">veth + tc 传播时延 + 动态路由转发</text><text x="382" y="494" font-size="13" font-weight="bold" fill="#1D64C8" text-anchor="middle">② OpenSN</text>
+    <text x="382" y="544" font-size="13" font-weight="bold" fill="#1D64C8" text-anchor="middle">真实多跳 TCP</text>
+  </g>
+  <g id="p06-after-uds-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="upDownArrow" data-pptx-frame="188 424 24 46" fill="#0D9488" stroke="none">
+    <path d="M 188 436 L 200 424 L 212 436 L 206 436 L 206 458 L 212 458 L 200 470 L 188 458 L 194 458 L 194 436 Z" />
+  </g>
+  <g id="p06-after-uds-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="upDownArrow" data-pptx-frame="588 424 24 46" fill="#0D9488" stroke="none">
+    <path d="M 588 436 L 600 424 L 612 436 L 606 436 L 606 458 L 612 458 L 600 470 L 588 458 L 594 458 L 594 436 Z" />
+  </g>
+  <g id="p06-after-net-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="336 502 92 24" fill="#1D64C8" stroke="none">
+    <path d="M 336 508 L 416 508 L 416 502 L 428 514 L 416 526 L 416 520 L 336 520 Z" />
+  </g>
+
+  
+  <g id="new-constellations" data-pptx-bounds="48 582 700 78">
+    <rect x="48" y="582" width="700" height="78" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1" />
+    <text x="66" y="605" font-size="15" font-weight="bold" fill="#0F2E5A">全层闭环新星座（H=550 km · 每层 2 槽位 y_Δ=2 · 全周期 0 地球遮挡）</text>
+    <text font-size="14" fill="#1E293B" x="66" y="628">· <tspan font-weight="bold" fill="#1D64C8">5×24 = 120 星</tspan>（TinyMixtral 全 12 层，60 活跃 + 60 中继）</text><text font-size="14" fill="#1E293B" x="66" y="649"><tspan>· <tspan font-weight="bold" fill="#0D9488">7×20 = 140 星</tspan>（TinyMoE 全 10 层，90 活跃 + 50 中继）</tspan></text></g>
+
+  
+  <g id="ram-comparison-chart" data-pptx-bounds="768 140 464 242" data-pptx-replace-with="chart" data-pptx-fallback-sha256="0974120d6e4f20c9ad3b362d790670a346c17f59491c8f56995fec2db0c9d0e4">
+    <metadata type="application/json">
+      {
+        "name": "ram-comparison-chart",
+        "x": 768, "y": 140, "width": 464, "height": 242,
+        "type": "bar",
+        "title": {"text": "WSL 总内存峰值骤降 4×（GiB）", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["48星独立(20活)", "120星路线4(60活)", "140星路线4(90活)"],
+        "series": [
+          {
+            "name": "WSL 峰值内存",
+            "values": [18.12, 4.11, 4.58],
+            "point_colors": ["#D9483B", "#1D64C8", "#0D9488"]
+          }
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 20, "major_unit": 5},
+          "category": {"kind": "text", "reverse": true}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.00", "font_size": 14, "bold": true, "color": "#0F2E5A"},
+        "plot_area": {"x": 918, "y": 192, "width": 270, "height": 144},
+        "style": {"colors": ["#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#52647A", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [{"text": "VRAM 仅 1.87–3.62 GiB", "width": 160}]
+      }
+    </metadata>
+    <rect x="768" y="140" width="464" height="242" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <text x="784" y="168" font-size="17" font-weight="bold" fill="#0F2E5A">WSL 总内存峰值骤降 4×（GiB）</text>
+    <text x="1216" y="168" font-size="13" font-weight="bold" fill="#0D9488" text-anchor="end">VRAM 仅 1.87–3.62 GiB</text>
+    <g id="ram-comparison-chart-chartArea">
+      <g id="ram-comparison-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="985.5" y1="192" x2="985.5" y2="336" />
+        <line x1="1053" y1="192" x2="1053" y2="336" />
+        <line x1="1120.5" y1="192" x2="1120.5" y2="336" />
+        <line x1="1188" y1="192" x2="1188" y2="336" />
+      </g>
+      <g id="ram-comparison-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="918" y1="192" x2="918" y2="336" />
+        <line x1="918" y1="336" x2="1188" y2="336" />
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="middle">
+        <text x="918" y="356">0</text>
+        <text x="985.5" y="356">5</text>
+        <text x="1053" y="356">10</text>
+        <text x="1120.5" y="356">15</text>
+        <text x="1188" y="356">20</text>
+      </g>
+      <g font-size="13" fill="#1E293B" text-anchor="end">
+        <text x="910" y="221">48星独立(20活)</text>
+        <text x="910" y="269">120星路线4(60活)</text>
+        <text x="910" y="317">140星路线4(90活)</text>
+      </g>
+      
+      <rect x="918" y="203" width="244.6" height="26" fill="#D9483B" />
+      <text x="1170" y="221" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A">18.12</text>
+
+      <rect x="918" y="251" width="55.5" height="26" fill="#1D64C8" />
+      <text x="981" y="269" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A">4.11</text>
+
+      <rect x="918" y="299" width="61.8" height="26" fill="#0D9488" />
+      <text x="988" y="317" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A">4.58</text>
+    </g>
+  </g>
+
+  
+  <g id="latency-breakdown-chart" data-pptx-bounds="768 396 464 262" data-pptx-replace-with="chart" data-pptx-fallback-sha256="0a8dbd21cb50833d49f30c9271b3fd7ec1b30049591b6b322dcafc5d5bd9c915">
+    <metadata type="application/json">
+      {
+        "name": "latency-breakdown-chart",
+        "x": 768, "y": 396, "width": 464, "height": 262,
+        "type": "bar",
+        "grouping": "stacked",
+        "title": {"text": "路线 4 单 token 时延三笔账构成（%）", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["Mixtral 120星", "TinyMoE 140星"],
+        "series": [
+          {"name": "UDS IPC 代理", "values": [3.3, 2.9]},
+          {"name": "GPU 算子计算", "values": [5.7, 7.6]},
+          {"name": "OpenSN 真实网络", "values": [91.0, 89.5]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 100, "major_unit": 25},
+          "category": {"kind": "text", "reverse": true}
+        },
+        "plot_area": {"x": 904, "y": 466, "width": 300, "height": 132},
+        "show_legend": true,
+        "legend_position": "top",
+        "style": {"colors": ["#D97706", "#1D64C8", "#0F2E5A"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#1E293B", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "91.0% (351 ms)", "width": 120},
+          {"text": "89.5% (327 ms)", "width": 120},
+          {"text": "结论：~90% 以上为真实星间多跳网络，保真度高", "width": 340}
+        ]
+      }
+    </metadata>
+    <rect x="768" y="396" width="464" height="262" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <text x="784" y="424" font-size="17" font-weight="bold" fill="#0F2E5A">路线 4 单 token 时延三笔账构成（%）</text>
+    <rect x="784" y="438" width="12" height="12" rx="2" fill="#D97706" />
+    <text x="802" y="449" font-size="13" fill="#1E293B">UDS IPC 代理</text>
+    <rect x="904" y="438" width="12" height="12" rx="2" fill="#1D64C8" />
+    <text x="922" y="449" font-size="13" fill="#1E293B">GPU 算子计算</text>
+    <rect x="1032" y="438" width="12" height="12" rx="2" fill="#0F2E5A" />
+    <text x="1050" y="449" font-size="13" fill="#1E293B">OpenSN 真实网络</text>
+
+    <g id="latency-breakdown-chart-chartArea">
+      <g id="latency-breakdown-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="979" y1="466" x2="979" y2="598" />
+        <line x1="1054" y1="466" x2="1054" y2="598" />
+        <line x1="1129" y1="466" x2="1129" y2="598" />
+        <line x1="1204" y1="466" x2="1204" y2="598" />
+      </g>
+      <g id="latency-breakdown-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="904" y1="466" x2="904" y2="598" />
+        <line x1="904" y1="598" x2="1204" y2="598" />
+      </g>
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="middle">
+        <text x="904" y="616">0</text>
+        <text x="979" y="616">25</text>
+        <text x="1054" y="616">50</text>
+        <text x="1129" y="616">75</text>
+        <text x="1204" y="616">100</text>
+      </g>
+      <g font-size="13" fill="#1E293B" text-anchor="end">
+        <text x="896" y="505">Mixtral 120星</text>
+        <text x="896" y="571">TinyMoE 140星</text>
+      </g>
+      
+      
+      <rect x="904" y="482" width="9.9" height="34" fill="#D97706" />
+      <rect x="913.9" y="482" width="17.1" height="34" fill="#1D64C8" />
+      <rect x="931.0" y="482" width="273.0" height="34" fill="#0F2E5A" />
+      <text x="1067" y="504" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">91.0% (351 ms)</text>
+
+      
+      <rect x="904" y="548" width="8.7" height="34" fill="#D97706" />
+      <rect x="912.7" y="548" width="22.8" height="34" fill="#1D64C8" />
+      <rect x="935.5" y="548" width="268.5" height="34" fill="#0F2E5A" />
+      <text x="1070" y="570" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">89.5% (327 ms)</text>
+
+      <text x="784" y="644" font-size="14" font-weight="bold" fill="#0D9488">结论：~90% 以上为真实星间多跳网络，保真度高</text>
+    </g>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
+    <text x="48" y="692" font-size="14" fill="#52647A">注：UDS（Unix 域套接字）、IPC（进程间通信）、RPC（远程过程调用）、KV（键值缓存）；源码见 gpu_proxy_server.py 与 proxy_worker.py</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">06 / 11</text>
+  </g>
+</svg>

@@ -23,6 +23,7 @@
 | [121717-spacemoe-core-mechanisms.md](121717-spacemoe-core-mechanisms.md) | SpaceMoE 核心工程机制深度解析（四维参数扫描、环网释放风暴、容器显存/内存机理与路线 4 GPU 调用、并发网络刷新） |
 | [spacemoe/](spacemoe/README.md) | SpaceMoE 论文算法拆解、代码库差异映射与分阶段实现方案（含圆柱星座、定理 1 排序放置与双后端设计） |
 | [spacemoe-code-walkthrough/](spacemoe-code-walkthrough/README.md) | SpaceMoE 实验代码全链路分模块深度解析（按真实执行顺序拆分 9 大模块，逐函数剖析功能、实现与实测效果） |
+| [PPT/2026-12-18/](PPT/2026-12-18/) | 2026-12-18 组会汇报 PPTX（PowerPoint Open XML Presentation，幻灯片演示文稿）与完整可编辑工程目录 |
 
 ## 不属于这里的
 

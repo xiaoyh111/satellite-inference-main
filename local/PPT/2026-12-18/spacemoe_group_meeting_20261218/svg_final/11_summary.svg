@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="ending">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1" />
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3" />
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">06 · 核心工作总结</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">核心工作总结：算法完备复现、单卡百星突破与可信底座</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1" />
+  </g>
+
+  
+  <g id="pillar-1" data-pptx-bounds="48 148 376 384">
+    <rect x="48" y="148" width="376" height="384" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <rect x="48" y="148" width="376" height="4" fill="#0F2E5A" />
+    
+  <g transform="translate(72, 170) scale(1.33333)" fill="none" stroke="#0F2E5A" stroke-width="2">
+    <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+    <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+    <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+    <path d="M4 20h14" />
+  </g>
+    <text x="114" y="193" font-size="18" font-weight="bold" fill="#0F2E5A">支柱一 · 算法复现完备</text>
+    <text x="72" y="250" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">4.22× / 6.63×</text>
+    <text x="72" y="276" font-size="14" fill="#52647A">120/140 星全层 TPOT 与 TTFT 实测加速</text>
+    <line x1="72" y1="294" x2="400" y2="294" stroke="#E8EEF5" stroke-width="1" />
+    <text font-size="16" fill="#1E293B" x="72" y="328">· 完整落地空间物理层与两级求解器，</text><text font-size="16" fill="#1E293B" x="72" y="354">实算纠偏论文 PAT 角速率量级（deg/s）；</text><text font-size="16" fill="#1E293B" x="72" y="392"><tspan>· 千星离线 1056 星 <tspan font-weight="bold" fill="#0F2E5A">3.65×</tspan>，2080 星 <tspan font-weight="bold" fill="#0F2E5A">5.41×</tspan>，</tspan></text><text font-size="16" fill="#1E293B" x="72" y="418">四维扫描单调，DP 代理误差仅 1.4%；</text><text font-size="16" fill="#1E293B" x="72" y="456">· 论文 8 数据集 120/140 星全层实测，</text><text font-size="16" fill="#1E293B" x="72" y="482">定量拆解定理 1 / 中心网关 / 子网三级收益。</text></g>
+
+  
+  <g id="pillar-2" data-pptx-bounds="452 148 376 384">
+    <rect x="452" y="148" width="376" height="384" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <rect x="452" y="148" width="376" height="4" fill="#0D9488" />
+    
+  <g transform="translate(476, 170) scale(1.33333)" fill="none" stroke="#0D9488" stroke-width="2">
+    <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />
+  </g>
+    <text x="518" y="193" font-size="18" font-weight="bold" fill="#0D9488">支柱二 · 单卡系统突破</text>
+    <text x="476" y="250" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0D9488">4× / 12.2×</text>
+    <text x="476" y="276" font-size="14" fill="#52647A">路线 4 降内存 4× · 并发刷新提速最高 12.2×</text>
+    <line x1="476" y1="294" x2="804" y2="294" stroke="#E8EEF5" stroke-width="1" />
+    <text font-size="16" fill="#1E293B" x="476" y="328">· 新增零显存 <tspan font-weight="bold" fill="#0F2E5A">relay</tspan> 中继与链式汇聚角色，</text><text font-size="16" fill="#1E293B" x="476" y="354">打通 48 星双层至 140 星全层闭环架构；</text><text font-size="16" fill="#1E293B" x="476" y="392"><tspan>· 路线 4 共享单 GPU 代理将内存降 <tspan font-weight="bold" fill="#0D9488">4×</tspan>，</tspan></text><text font-size="16" fill="#1E293B" x="476" y="418">IPC 仅 0.36 ms（&lt;3.5%），网络占 ~90%；</text><text font-size="16" fill="#1E293B" x="476" y="456"><tspan>· 动态网络刷新并发化提速 <tspan font-weight="bold" fill="#0D9488">8.1×–12.2×</tspan>，</tspan></text><text font-size="16" fill="#1E293B" x="476" y="482">单卡 8 GB 消费级显卡稳跑 140 星全层拆分。</text></g>
+
+  
+  <g id="pillar-3" data-pptx-bounds="856 148 376 384">
+    <rect x="856" y="148" width="376" height="384" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1" />
+    <rect x="856" y="148" width="376" height="4" fill="#1D64C8" />
+    
+  <g transform="translate(880, 170) scale(1.33333)" fill="none" stroke="#1D64C8" stroke-width="2">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" />
+    <path d="M15 19l2 2l4 -4" />
+  </g>
+    <text x="922" y="193" font-size="18" font-weight="bold" fill="#1D64C8">支柱三 · 平台严谨可信</text>
+    <text x="880" y="250" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#1D64C8">22 / 22 · 100%</text>
+    <text x="880" y="276" font-size="14" fill="#52647A">全套真机归档通过离线审计与逐 token 核验</text>
+    <line x1="880" y1="294" x2="1208" y2="294" stroke="#E8EEF5" stroke-width="1" />
+    <text font-size="16" fill="#1E293B" x="880" y="328">· <tspan font-weight="bold" fill="#1D64C8">22 / 22</tspan> 组本轮真机归档全通过离线核验，</text><text font-size="16" fill="#1E293B" x="880" y="354">65 / 65 请求逐 token 100% 精确等价；</text><text font-size="16" fill="#1E293B" x="880" y="392">· 精准复现 L7 / L8 极区动态断链长尾现象，</text><text font-size="16" fill="#1E293B" x="880" y="418">与离线 DP 热点预测吻合且 TCP 自动恢复；</text><text font-size="16" fill="#1E293B" x="880" y="456"><tspan>· 历史 <tspan font-weight="bold" fill="#0F2E5A">26 / 26</tspan> 组全阶段归档回归零破坏，</tspan></text><text font-size="16" fill="#1E293B" x="880" y="482">40 min / 477 次动态刷新长跑零内存漂移。</text></g>
+
+  
+  <g id="closing-banner" data-pptx-bounds="48 556 1184 94">
+    <rect x="48" y="556" width="1184" height="94" rx="4" fill="#0F2E5A" />
+    <rect x="48" y="556" width="6" height="94" fill="#0D9488" />
+    
+  <g transform="translate(76, 587) scale(1.33333)" fill="none" stroke="#FFFFFF" stroke-width="2">
+    <path d="M3.707 6.293l2.586 -2.586a1 1 0 0 1 1.414 0l5.586 5.586a1 1 0 0 1 0 1.414l-2.586 2.586a1 1 0 0 1 -1.414 0l-5.586 -5.586a1 1 0 0 1 0 -1.414" />
+    <path d="M6 10l-3 3l3 3l3 -3" />
+    <path d="M10 6l3 -3l3 3l-3 3" />
+    <path d="M12 12l1.5 1.5" />
+    <path d="M14.5 17a2.5 2.5 0 0 0 2.5 -2.5" />
+    <path d="M15 21a6 6 0 0 0 6 -6" />
+  </g>
+    <text x="124" y="596" font-size="20" font-weight="bold" fill="#FFFFFF">以单张 8 GB 消费级显卡完成千星离线到 140 星全层闭环真机的 SpaceMoE 完整复现</text>
+    <text x="124" y="628" font-size="16" fill="#CBD5E1">沉淀出 100% 逐 token 数值可验、~90% 真实多跳网络高保真、支持动态拓扑并发刷新的卫星协同推理底座</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />
+    <text x="48" y="692" font-size="14" fill="#52647A">感谢各位老师与同学聆听 · 欢迎批评指正与交流讨论</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">11 / 11</text>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+{
+  "stage": "stage1",
+  "lang": "zh",
+  "primary_language": "zh-CN",
+  "template_options": {
+    "schema_version": 1,
+    "phase": "template",
+    "lang": "zh",
+    "default_mode": "free_design",
+    "explicit_workspace_roots": []
+  },
+  "recommend": {
+    "canvas": "ppt169"
+  },
+  "audience": {
+    "value": "课题组导师与同门研究生，熟悉大语言模型与计算机网络基础，关注论文算法复现的严谨性及单卡百星真实系统工程突破"
+  },
+  "communication_intent": {
+    "value": "以平台演进总览切入，系统汇报 SpaceMoE 论文物理建模、两级放置算法与千星/百星复现效果，并重点阐释单张 8 GB 消费级显卡攻克容器显存内存瓶颈（路线 4 共享单 GPU 代理）与百星动态网络并发刷新瓶颈的工程方案及 8 数据集全四策略真机实测结果"
+  },
+  "audience_outcome": {
+    "value": "听众清晰把握从 7 星到 140 星的平台演进脉络，认同两级放置算法在真实容器 8 数据集上的三级消融收益，并信服路线 4 代理架构与并发刷新的高保真度、低代理开销与 100% 逐 token 数值一致性"
+  },
+  "core_message": {
+    "value": "依托零显存中继、路线 4 共享单 GPU 代理（内存降 4 倍、单次本地进程间通信开销占单 token 时延不足 3.5%）与并发动态网络刷新（提速 8.1 至 12.2 倍），我们在单张 8 GB 消费级显卡上跑通 120/140 星全层闭环真实容器推理，在论文 8 个标准基准数据集上实测验证 SpaceMoE 较随机放置取得 4.00–4.22 倍稳态单 token 时延加速与 5.36–6.63 倍首 token 延迟加速"
+  },
+  "delivery_context": {
+    "value": "主要为 2026 年 12 月 18 日课题组会现场投影汇报（逻辑清晰、图表直观、关键信息突出而不堆砌文字）；次要为会后可供导师与组员翻阅核对核心指标与架构原理的汇报材料"
+  },
+  "artifact_afterlife": {
+    "value": "作为本阶段科研进展归档与会前/会后继续修订的演示文稿底稿（封面信息暂空，便于汇报前自行补充）"
+  },
+  "content_divergence": {
+    "value": ""
+  }
+}
