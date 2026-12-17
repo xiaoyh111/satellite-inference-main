@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"
+     font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <line id="top-rule" data-pptx-role="decoration" x1="48" y1="36" x2="1232" y2="36" stroke="#D6DFE9" stroke-width="1"/>
+  <line id="top-rule-accent" data-pptx-role="decoration" x1="48" y1="36" x2="196" y2="36" stroke="#0F2E5A" stroke-width="3"/>
+
+  <g id="header" data-pptx-bounds="48 44 1184 86">
+    <text x="48" y="64" font-size="16" font-weight="bold" fill="#1D64C8">05 · 真机 8 数据集评测（一）：48 星连续两层拆分对齐</text>
+    <text x="48" y="108" font-size="36" font-weight="bold" fill="#0F2E5A">论文 8 数据集防泄漏评测：48 星纯拆分层与理论误差 &lt; 10%</text>
+    <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
+  </g>
+
+  <!-- Unified Protocol Strip -->
+  <g id="protocol-strip" data-pptx-bounds="48 138 1184 70">
+    <rect x="48" y="138" width="1184" height="70" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="66" y="164" font-size="15" font-weight="bold" fill="#0F2E5A">统一评测规范</text>
+    <text x="184" y="164" font-size="15" fill="#1E293B">· <tspan font-weight="bold">平台</tspan>：单张 8 GB 显卡 + WSL 24 GiB RAM</text>
+    <text x="530" y="164" font-size="15" fill="#1E293B">· <tspan font-weight="bold">双 Top-2 模型</tspan>：TinyMixtral(12层 4E) / TinyMoE(10层 8E)</text>
+    <text x="66" y="192" font-size="15" fill="#1E293B">· <tspan font-weight="bold" fill="#1D64C8">论文 8 基准防泄漏切分</tspan>：OpenBookQA / PIQA / ARC-E / ARC-C / WinoGrande / BoolQ / SciQ / HellaSwag（128 训练集校准 · 64 互不相交测试集评测）</text>
+  </g>
+
+  <!-- Main Grouped Column Chart -->
+  <g id="split-layer-validation-chart" data-pptx-bounds="48 222 830 436" data-pptx-replace-with="chart" data-pptx-fallback-sha256="301d74823ce4629f61b1b60d883def9b679d8119e7e14ed36b904181a4306c8b">
+    <metadata type="application/json">
+      {
+        "name": "split-layer-validation-chart",
+        "x": 48, "y": 222, "width": 830, "height": 436,
+        "type": "column",
+        "title": {"text": "48 星纯拆分两层热态 Decode 纯网络时延：真机实测 vs 理论代理值 (ms)", "font_size": 17, "color": "#0F2E5A"},
+        "categories": ["Mix·SM", "Mix·CG", "Mix·In", "Mix·Pl", "MoE·SM", "MoE·CG", "MoE·In", "MoE·Pl"],
+        "series": [
+          {"name": "真机实测纯网络均值", "values": [99.7, 160.4, 193.8, 240.2, 100.0, 140.9, 198.9, 243.2]},
+          {"name": "论文理论代理值", "values": [94.6, 149.7, 179.2, 219.3, 100.2, 130.3, 183.2, 241.9]}
+        ],
+        "axes": {
+          "value": {"minimum": 0, "maximum": 250, "major_unit": 50},
+          "category": {"kind": "text"}
+        },
+        "data_labels": {"show_value": true, "position": "outside_end", "number_format": "0.0", "font_size": 12, "color": "#1E293B"},
+        "plot_area": {"x": 114, "y": 300, "width": 740, "height": 270},
+        "show_legend": true,
+        "legend_position": "top",
+        "style": {"colors": ["#0F2E5A", "#60A5FA"], "axis_color": "#94A3B8", "grid_color": "#E8EEF5", "text_color": "#1E293B", "chart_area_fill": "#FFFFFF", "plot_area_fill": "none"},
+        "notes": [
+          {"text": "纯网络时延 (ms)", "width": 110},
+          {"text": "模型与放置策略", "width": 110},
+          {"text": "TinyMixtral (L8–L9, 12 活跃) → 2.41×", "width": 290},
+          {"text": "TinyMoE (L5–L6, 20 活跃) → 2.43×", "width": 280}
+        ]
+      }
+    </metadata>
+    <rect x="48" y="222" width="830" height="436" rx="4" fill="#FFFFFF" stroke="#D6DFE9" stroke-width="1"/>
+    <text x="66" y="250" font-size="17" font-weight="bold" fill="#0F2E5A">48 星纯拆分两层热态 Decode 纯网络时延：真机实测 vs 理论代理值 (ms)</text>
+
+    <!-- Y-axis title & Legend -->
+    <text x="66" y="286" font-size="12" fill="#52647A">纯网络时延 (ms)</text>
+    <rect x="512" y="264" width="14" height="12" rx="2" fill="#0F2E5A"/>
+    <text x="532" y="275" font-size="14" fill="#1E293B">真机实测纯网络均值</text>
+    <rect x="688" y="264" width="14" height="12" rx="2" fill="#60A5FA"/>
+    <text x="708" y="275" font-size="14" fill="#1E293B">论文理论代理值</text>
+
+    <g id="split-layer-validation-chart-chartArea">
+      <g id="split-layer-validation-chart-grid" stroke="#E8EEF5" stroke-width="1">
+        <line x1="114" y1="516" x2="854" y2="516"/>
+        <line x1="114" y1="462" x2="854" y2="462"/>
+        <line x1="114" y1="408" x2="854" y2="408"/>
+        <line x1="114" y1="354" x2="854" y2="354"/>
+        <line x1="114" y1="300" x2="854" y2="300"/>
+      </g>
+      <g id="split-layer-validation-chart-axis" stroke="#94A3B8" stroke-width="1.5">
+        <line x1="114" y1="300" x2="114" y2="570"/>
+        <line x1="114" y1="570" x2="854" y2="570"/>
+      </g>
+      <line x1="484" y1="300" x2="484" y2="624" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" fill="#52647A" text-anchor="end">
+        <text x="106" y="575">0</text>
+        <text x="106" y="521">50</text>
+        <text x="106" y="467">100</text>
+        <text x="106" y="413">150</text>
+        <text x="106" y="359">200</text>
+        <text x="106" y="305">250</text>
+      </g>
+
+      <!-- chart-plot-area: object=split-layer-validation-chart | 114,300,854,570 -->
+      <!-- Scale: 1.08 px/ms; 8 slots width 92.5, centers 160.25 + 92.5*i; bar w=28, x1=c-30, x2=c+2 -->
+      <rect x="130.25" y="462.3" width="28" height="107.7" fill="#0F2E5A"/>
+      <text x="144.25" y="457" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">99.7</text>
+      <rect x="162.25" y="467.8" width="28" height="102.2" fill="#60A5FA"/>
+      <text x="176.25" y="462" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">94.6</text>
+
+      <rect x="222.75" y="396.8" width="28" height="173.2" fill="#0F2E5A"/>
+      <text x="236.75" y="391" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">160.4</text>
+      <rect x="254.75" y="408.3" width="28" height="161.7" fill="#60A5FA"/>
+      <text x="268.75" y="403" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">149.7</text>
+
+      <rect x="315.25" y="360.7" width="28" height="209.3" fill="#0F2E5A"/>
+      <text x="329.25" y="355" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">193.8</text>
+      <rect x="347.25" y="376.5" width="28" height="193.5" fill="#60A5FA"/>
+      <text x="361.25" y="371" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">179.2</text>
+
+      <rect x="407.75" y="310.6" width="28" height="259.4" fill="#0F2E5A"/>
+      <text x="421.75" y="305" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">240.2</text>
+      <rect x="439.75" y="333.2" width="28" height="236.8" fill="#60A5FA"/>
+      <text x="453.75" y="328" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">219.3</text>
+
+      <rect x="500.25" y="462.0" width="28" height="108.0" fill="#0F2E5A"/>
+      <text x="514.25" y="456" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.0</text>
+      <rect x="532.25" y="461.8" width="28" height="108.2" fill="#60A5FA"/>
+      <text x="546.25" y="456" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">100.2</text>
+
+      <rect x="592.75" y="417.8" width="28" height="152.2" fill="#0F2E5A"/>
+      <text x="606.75" y="412" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">140.9</text>
+      <rect x="624.75" y="429.3" width="28" height="140.7" fill="#60A5FA"/>
+      <text x="638.75" y="424" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">130.3</text>
+
+      <rect x="685.25" y="355.2" width="28" height="214.8" fill="#0F2E5A"/>
+      <text x="699.25" y="350" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">198.9</text>
+      <rect x="717.25" y="372.1" width="28" height="197.9" fill="#60A5FA"/>
+      <text x="731.25" y="367" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">183.2</text>
+
+      <rect x="777.75" y="307.3" width="28" height="262.7" fill="#0F2E5A"/>
+      <text x="791.75" y="302" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">243.2</text>
+      <rect x="809.75" y="308.7" width="28" height="261.3" fill="#60A5FA"/>
+      <text x="823.75" y="303" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">241.9</text>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#52647A" text-anchor="middle">
+        <text x="160.25" y="589">Mix·SM</text>
+        <text x="252.75" y="589">Mix·CG</text>
+        <text x="345.25" y="589">Mix·In</text>
+        <text x="437.75" y="589">Mix·Pl</text>
+        <text x="530.25" y="589">MoE·SM</text>
+        <text x="622.75" y="589">MoE·CG</text>
+        <text x="715.25" y="589">MoE·In</text>
+        <text x="807.75" y="589">MoE·Pl</text>
+      </g>
+      <text x="299" y="616" font-size="14" font-weight="bold" fill="#1D64C8" text-anchor="middle">TinyMixtral (L8–L9, 12 活跃) → 2.41×</text>
+      <text x="669" y="616" font-size="14" font-weight="bold" fill="#0D9488" text-anchor="middle">TinyMoE (L5–L6, 20 活跃) → 2.43×</text>
+      <text x="484" y="644" font-size="12" fill="#52647A" text-anchor="middle">模型与放置策略</text>
+    </g>
+  </g>
+
+  <!-- Right 3 KPI Takeaway Cards -->
+  <g id="task1-kpi-1" data-pptx-bounds="900 222 332 134">
+    <rect x="900" y="222" width="332" height="134" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="900" y="222" width="4" height="134" fill="#0F2E5A"/>
+    <text x="918" y="266" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">89.4%–97.2%</text>
+    <text x="918" y="298" font-size="16" font-weight="bold" fill="#1E293B">纯拆分层热态纯网络占比</text>
+    <text x="918" y="324" font-size="14" fill="#52647A">剥离未拆分层后，网络传输占绝对主导<tspan x="918" dy="20">精准反映星间拓扑与路由策略差异</tspan></text>
+  </g>
+
+  <g id="task1-kpi-2" data-pptx-bounds="900 372 332 134">
+    <rect x="900" y="372" width="332" height="134" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
+    <rect x="900" y="372" width="4" height="134" fill="#0D9488"/>
+    <text x="918" y="416" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0D9488">-0.13%～+9.6%</text>
+    <text x="918" y="448" font-size="16" font-weight="bold" fill="#1E293B">真机与论文理论全线误差 &lt; 10%</text>
+    <text x="918" y="474" font-size="14" fill="#52647A">TinyMoE 实测 100.0 vs 理论 100.2 ms<tspan x="918" dy="20">验证论文公式 (33) 与容器网络高度对齐</tspan></text>
+  </g>
+
+  <g id="task1-kpi-3" data-pptx-bounds="900 522 332 136">
+    <rect x="900" y="522" width="332" height="136" rx="4" fill="#EFF6FF" stroke="#1D64C8" stroke-width="1"/>
+    <rect x="900" y="522" width="4" height="136" fill="#1D64C8"/>
+    <text x="918" y="566" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#1D64C8">2.41× / 2.43×</text>
+    <text x="918" y="598" font-size="16" font-weight="bold" fill="#0F2E5A">纯拆分层实测纯网络加速比</text>
+    <text x="918" y="624" font-size="14" fill="#1E293B">几乎重合理论代理（2.32× / 2.42×）<tspan x="918" dy="20" fill="#52647A">四策略严格单调 · 全模型 TPOT 1.73–1.76×</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
+    <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
+    <text x="48" y="692" font-size="14" fill="#52647A">注：SM=SpaceMoE、CG=RandIntra-CG、In=RandIntra、Pl=RandPlace；理论代理值由论文公式(33)/(40)计算（48 星 550 km）</text>
+    <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">08 / 11</text>
+  </g>
+</svg>

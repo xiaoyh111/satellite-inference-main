@@ -10,7 +10,7 @@
     <line x1="48" y1="126" x2="1232" y2="126" stroke="#E8EEF5" stroke-width="1"/>
   </g>
 
-  <!-- Left Top: Per-layer DP chart L1-L10 -->
+  <!-- Left Top: Per-layer surrogate latency chart L1-L10 -->
   <g id="per-layer-decode-chart" data-pptx-bounds="48 144 740 366" data-pptx-replace-with="chart" data-pptx-fallback-sha256="264ca077087905988a8bbf8cedbd62e2dba6e26f4ebec458be9d50b11ead3830">
     <metadata type="application/json">
       {
@@ -21,7 +21,7 @@
         "categories": ["L1", "L2", "L3", "L4", "L5", "L6", "L7(极区)", "L8(极区)", "L9", "L10"],
         "series": [
           {
-            "name": "DP 理论逐层时延",
+            "name": "理论代理逐层时延",
             "values": [25.9, 28.2, 29.0, 26.2, 30.3, 28.1, 39.3, 43.6, 26.6, 30.2],
             "point_colors": ["#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#D9483B", "#D9483B", "#1D64C8", "#1D64C8"]
           }
@@ -139,7 +139,7 @@
     <use data-icon="tabler-outline/refresh" x="832" y="524" width="32" height="32" fill="#0F2E5A" stroke-width="2"/>
     <text x="876" y="554" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">40 min / 477 次</text>
     <text x="832" y="588" font-size="18" font-weight="bold" fill="#0F2E5A">长时间动态运行无内存泄漏或衰减</text>
-    <text x="832" y="616" font-size="15" fill="#52647A">最长 120 星实验连跑 40 分钟（13 周期、477 次刷新）<tspan x="832" dy="22">WSL 内存稳在 4.14 GiB · 刷新均值稳在 184.6 ms</tspan></text>
+    <text x="832" y="616" font-size="15" fill="#52647A">最长 120 星实验连跑 40 分钟（13 轮窗口、477 次刷新）<tspan x="832" dy="22">WSL 内存稳在 4.14 GiB · 刷新均值稳在 184.6 ms</tspan></text>
   </g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">

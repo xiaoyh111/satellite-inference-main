@@ -4,7 +4,7 @@
   "target": "E:\\Git\\projects\\satellite-inference-main\\local\\PPT\\2026-12-18\\spacemoe_group_meeting_20261218",
   "source_fingerprint": {
     "algorithm": "sha256",
-    "digest": "9e1e02682820dc33dcb7599abe3b35cd2e3188703d3eccf8991aa4871da52a7a",
+    "digest": "a34bd04fe2ba9b01ca0aa0c4f13ec23b674507af6bdcd69008e5f5802b0905b9",
     "file_count": 11,
     "files": [
       {
@@ -17,11 +17,11 @@
       },
       {
         "file": "03_algorithm_and_baselines.svg",
-        "sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
+        "sha256": "26a4c6dff73fcc5e7be788549e3f7305953c75ca23d33e1bb4ac45f109b827c6"
       },
       {
         "file": "04_offline_1056sat_sweep.svg",
-        "sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
+        "sha256": "dc8b63c9ee6a2ae054e4f09fc880f60178e401d615b79894d1025919f4d24a1c"
       },
       {
         "file": "05_resource_bottleneck.svg",
@@ -37,19 +37,19 @@
       },
       {
         "file": "08_task1_48sat_validation.svg",
-        "sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
+        "sha256": "dad8e6429605b3d0b192a35dadc31e60e00c368837190c785f8987b1ce43e6a8"
       },
       {
         "file": "09_fullsplit_results_ablation.svg",
-        "sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
+        "sha256": "48e9acd19d8b602749b03ea67f41a9860a2e91667820c49ab4b101bbd9e91381"
       },
       {
         "file": "10_polar_trace_and_audit.svg",
-        "sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
+        "sha256": "3ec49da044635a92eeefebfb3aaf3b254fae6709fba48a7001b182fcb8e2d85e"
       },
       {
         "file": "11_summary.svg",
-        "sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
+        "sha256": "b0c81b1283227f637eaf03c6d1e8b04c8d961c453081c01c313b592f77ea9872"
       }
     ]
   },
@@ -396,7 +396,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "8414b3715eda75228996e323006445a5fdea868e8bd6ed305a4ab1138b0e44bb"
+      "source_sha256": "26a4c6dff73fcc5e7be788549e3f7305953c75ca23d33e1bb4ac45f109b827c6"
     },
     {
       "file": "04_offline_1056sat_sweep.svg",
@@ -460,7 +460,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "5b77d183f10de03b0b2077c249d6b71cf00dab40c5d480e26c4ad51782b38ae0"
+      "source_sha256": "dc8b63c9ee6a2ae054e4f09fc880f60178e401d615b79894d1025919f4d24a1c"
     },
     {
       "file": "05_resource_bottleneck.svg",
@@ -732,7 +732,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "252e8ef6e3fdd97bff30e0d373335338a3c8a112d79a48cf7142a2d10bb3634a"
+      "source_sha256": "dad8e6429605b3d0b192a35dadc31e60e00c368837190c785f8987b1ce43e6a8"
     },
     {
       "file": "09_fullsplit_results_ablation.svg",
@@ -799,7 +799,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "ce280b0236467d586db5bb81e97746f4a1b2c75d017d60593bf82d7645ed9177"
+      "source_sha256": "48e9acd19d8b602749b03ea67f41a9860a2e91667820c49ab4b101bbd9e91381"
     },
     {
       "file": "10_polar_trace_and_audit.svg",
@@ -864,7 +864,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "94f371b3e0ecc18188882b6b3895ab804b4b96919e587145531b1179b9ec8b64"
+      "source_sha256": "3ec49da044635a92eeefebfb3aaf3b254fae6709fba48a7001b182fcb8e2d85e"
     },
     {
       "file": "11_summary.svg",
@@ -928,7 +928,7 @@
         }
       },
       "passed": true,
-      "source_sha256": "7a443558dd1ea19b846230f4c993fa865912e906dca561b279ff27f32ee4e1d6"
+      "source_sha256": "b0c81b1283227f637eaf03c6d1e8b04c8d961c453081c01c313b592f77ea9872"
     }
   ]
 }

@@ -13,7 +13,7 @@
   <g id="top-summary" data-pptx-bounds="48 134 1184 60">
     <rect x="48" y="134" width="1184" height="58" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1"/>
     <text x="64" y="157" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">离线计算方法：</tspan>在动态快照上算星间最短路（光速传播+传输），按专家热度随机抽 Top-2 取最慢分支求和，抽样 400 次求单 token 均时延</text>
-    <text x="64" y="181" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">1056 星基准（200 快照）：</tspan>SpaceMoE <tspan font-weight="bold" fill="#0F2E5A">1.642 s</tspan>（提速 <tspan font-weight="bold" fill="#0D9488">3.65×</tspan>，DP 理论误差 <tspan font-weight="bold" fill="#0D9488">1.4%</tspan>）</text>
+    <text x="64" y="181" font-size="14" fill="#1E293B"><tspan font-weight="bold" fill="#0F2E5A">1056 星基准（200 快照）：</tspan>SpaceMoE <tspan font-weight="bold" fill="#0F2E5A">1.642 s</tspan>（提速 <tspan font-weight="bold" fill="#0D9488">3.65×</tspan>，理论代理误差 <tspan font-weight="bold" fill="#0D9488">1.4%</tspan>）</text>
     <line x1="678" y1="176" x2="700" y2="176" stroke="#0F2E5A" stroke-width="3"/>
     <circle cx="689" cy="176" r="4" fill="#0F2E5A"/>
     <text x="706" y="181" font-size="13" font-weight="bold" fill="#0F2E5A">SpaceMoE</text>

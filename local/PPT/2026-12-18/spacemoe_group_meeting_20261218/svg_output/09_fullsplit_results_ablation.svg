@@ -24,7 +24,7 @@
   </g>
 
   <!-- Left Chart: Steady-state TPOT -->
-  <g id="fullsplit-tpot-chart" data-pptx-bounds="48 176 580 358" data-pptx-replace-with="chart" data-pptx-fallback-sha256="487810a8749318967332bc705737a111075f03123a9831f2db0a14c6a6a32e66">
+  <g id="fullsplit-tpot-chart" data-pptx-bounds="48 176 580 358" data-pptx-replace-with="chart" data-pptx-fallback-sha256="699db72f9ba103eed050bead818f74e9959662d298c11e213a1d19cec4189da8">
     <metadata type="application/json">
       {
         "name": "fullsplit-tpot-chart",
@@ -48,8 +48,8 @@
         "notes": [
           {"text": "TPOT 均值 (ms)", "width": 110},
           {"text": "模型与星座规模", "width": 110},
-          {"text": "4.22× (DP 4.50×)", "width": 140},
-          {"text": "4.00× (DP 3.77×)", "width": 140}
+          {"text": "4.22× (理论 4.50×)", "width": 146},
+          {"text": "4.00× (理论 3.77×)", "width": 146}
         ]
       }
     </metadata>
@@ -89,7 +89,7 @@
       <text x="263" y="383" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">657.3</text>
       <rect x="292" y="258.7" width="42" height="217.3" fill="#D9483B"/>
       <text x="313" y="253" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">1629.5</text>
-      <text x="218" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.22× (DP 4.50×)</text>
+      <text x="218" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.22× (理论 4.50×)</text>
 
       <!-- TinyMoE 140sat -->
       <rect x="386" y="425.8" width="42" height="50.2" fill="#0F2E5A"/>
@@ -100,7 +100,7 @@
       <text x="507" y="377" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#1E293B" text-anchor="middle">702.3</text>
       <rect x="536" y="275.1" width="42" height="200.9" fill="#D9483B"/>
       <text x="557" y="270" font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#D9483B" text-anchor="middle">1506.5</text>
-      <text x="462" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.00× (DP 3.77×)</text>
+      <text x="462" y="294" font-family="Arial, Microsoft YaHei, sans-serif" font-size="15" font-weight="bold" fill="#0D9488" text-anchor="middle">4.00× (理论 3.77×)</text>
 
       <g font-size="14" font-weight="bold" fill="#1E293B" text-anchor="middle">
         <text x="238" y="498">TinyMixtral 120星 (全12层)</text>
@@ -220,7 +220,7 @@
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1"/>
-    <text x="48" y="692" font-size="14" fill="#52647A">实验条件：排除第 1 条预热后取 64 条评测均值；开启并发刷新并循环演化 180 s 轨道窗口（覆盖 2.1–13.3 周期），65/65 逐 token 等价</text>
+    <text x="48" y="692" font-size="14" fill="#52647A">实验条件：排除第 1 条预热后取 64 条评测均值；开启并发刷新并循环回放 180 s 规划窗口（2.1–13.3 轮），65/65 逐 token 等价</text>
     <text x="1232" y="692" font-family="Arial, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold" fill="#0F2E5A" text-anchor="end">09 / 11</text>
   </g>
 </svg>

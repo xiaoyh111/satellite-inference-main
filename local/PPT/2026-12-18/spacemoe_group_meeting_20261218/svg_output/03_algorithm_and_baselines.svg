@@ -31,7 +31,7 @@
   <g id="algo-step-3" data-pptx-bounds="544 140 214 128">
     <rect x="544" y="140" width="214" height="128" rx="4" fill="#F4F7FA" stroke="#0F2E5A" stroke-width="1.5"/>
     <text x="558" y="166" font-size="18" font-weight="bold" fill="#0F2E5A">③ 层内定理 1 匹配</text>
-    <text x="558" y="192" font-size="14" fill="#1E293B">离线校准专家边缘激活概率<tspan x="558" dy="20">PPSWOR + O(IK) DP 求时延</tspan><tspan x="558" dy="20" font-weight="bold" fill="#0D9488">热门专家反序配对近邻星</tspan><tspan x="558" dy="22" fill="#52647A">冷门专家外推，闭式全局最优</tspan></text>
+    <text x="558" y="192" font-size="14" fill="#1E293B">离线校准专家边缘激活概率<tspan x="558" dy="20">PPSWOR 代理公式 (33)/(40)</tspan><tspan x="558" dy="20" font-weight="bold" fill="#0D9488">热门专家反序配对近邻星</tspan><tspan x="558" dy="22" fill="#52647A">冷门专家外推，闭式全局最优</tspan></text>
   </g>
 
   <g id="cylindrical-diagram" data-pptx-bounds="48 284 710 374">

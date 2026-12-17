@@ -20,7 +20,7 @@
         "categories": ["L1", "L2", "L3", "L4", "L5", "L6", "L7(极区)", "L8(极区)", "L9", "L10"],
         "series": [
           {
-            "name": "DP 理论逐层时延",
+            "name": "理论代理逐层时延",
             "values": [25.9, 28.2, 29.0, 26.2, 30.3, 28.1, 39.3, 43.6, 26.6, 30.2],
             "point_colors": ["#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#1D64C8", "#D9483B", "#D9483B", "#1D64C8", "#1D64C8"]
           }
@@ -112,7 +112,7 @@
     <rect x="48" y="524" width="740" height="134" rx="4" fill="#F4F7FA" stroke="#D9483B" stroke-width="1" />
     <rect x="48" y="524" width="5" height="134" fill="#D9483B" />
     <text x="66" y="552" font-size="18" font-weight="bold" fill="#0F2E5A">实测验证：极区物理断链与自动恢复（证明网络仿真真实有效）</text>
-    <text fill="#1E293B" font-size="14" x="66" y="578">· 现象：140 星 64 条评测仅 2 条出现 <tspan font-weight="bold">7.4–8.6 s</tspan> 卡顿，且恰好全部落在 <tspan font-weight="bold" fill="#D9483B">L7 / L8 极区层</tspan>；</text><text fill="#1E293B" font-size="14" x="66" y="603">· 原因：极区跨轨角速率超限（&gt;0.12 deg/s）叠加空间天气断链，致单星短暂孤立 1 个时隙；</text><text fill="#1E293B" font-size="14" x="66" y="628">· 恢复：下个 5 s 快照恢复连通后，内核 TCP 自动重传续传，零报错且输出逐 token 完全一致。</text></g>
+    <text font-size="14" fill="#1E293B" x="66" y="578">· 现象：140 星 64 条评测仅 2 条出现 <tspan font-weight="bold">7.4–8.6 s</tspan> 卡顿，且恰好全部落在 <tspan font-weight="bold" fill="#D9483B">L7 / L8 极区层</tspan>；</text><text font-size="14" fill="#1E293B" x="66" y="603">· 原因：极区跨轨角速率超限（&gt;0.12 deg/s）叠加空间天气断链，致单星短暂孤立 1 个时隙；</text><text font-size="14" fill="#1E293B" x="66" y="628">· 恢复：下个 5 s 快照恢复连通后，内核 TCP 自动重传续传，零报错且输出逐 token 完全一致。</text></g>
 
   
   <g id="audit-kpi-1" data-pptx-bounds="812 144 420 160">
@@ -125,7 +125,7 @@
   </g>
     <text x="876" y="198" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#0D9488">22 / 22</text>
     <text x="832" y="232" font-size="18" font-weight="bold" fill="#0F2E5A">本阶段全部实验输出 100% 一致</text>
-    <text fill="#52647A" font-size="15" x="832" y="260">16 组并发主实验 + 2 组串行对照 + 4 组压测</text><text fill="#52647A" font-size="15" x="832" y="282">65/65 请求均与单进程推理逐 token 完全等价</text></g>
+    <text font-size="15" fill="#52647A" x="832" y="260">16 组并发主实验 + 2 组串行对照 + 4 组压测</text><text font-size="15" fill="#52647A" x="832" y="282">65/65 请求均与单进程推理逐 token 完全等价</text></g>
 
   <g id="audit-kpi-2" data-pptx-bounds="812 322 420 160">
     <rect x="812" y="322" width="420" height="160" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
@@ -137,7 +137,7 @@
   </g>
     <text x="876" y="376" font-family="Arial, Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#1D64C8">26 / 26</text>
     <text x="832" y="410" font-size="18" font-weight="bold" fill="#0F2E5A">前期各阶段实验全部兼容无回退</text>
-    <text fill="#52647A" font-size="15" x="832" y="438">7 星稠密、9 星单层与异构、48 星单拆分层</text><text fill="#52647A" font-size="15" x="832" y="460">在新架构下均通过一致性校验，无功能回退</text></g>
+    <text font-size="15" fill="#52647A" x="832" y="438">7 星稠密、9 星单层与异构、48 星单拆分层</text><text font-size="15" fill="#52647A" x="832" y="460">在新架构下均通过一致性校验，无功能回退</text></g>
 
   <g id="audit-kpi-3" data-pptx-bounds="812 500 420 158">
     <rect x="812" y="500" width="420" height="158" rx="4" fill="#F4F7FA" stroke="#D6DFE9" stroke-width="1" />
@@ -148,7 +148,7 @@
   </g>
     <text x="876" y="554" font-family="Arial, Microsoft YaHei, sans-serif" font-size="38" font-weight="bold" fill="#0F2E5A">40 min / 477 次</text>
     <text x="832" y="588" font-size="18" font-weight="bold" fill="#0F2E5A">长时间动态运行无内存泄漏或衰减</text>
-    <text fill="#52647A" font-size="15" x="832" y="616">最长 120 星实验连跑 40 分钟（13 周期、477 次刷新）</text><text fill="#52647A" font-size="15" x="832" y="638">WSL 内存稳在 4.14 GiB · 刷新均值稳在 184.6 ms</text></g>
+    <text font-size="15" fill="#52647A" x="832" y="616">最长 120 星实验连跑 40 分钟（13 轮窗口、477 次刷新）</text><text font-size="15" fill="#52647A" x="832" y="638">WSL 内存稳在 4.14 GiB · 刷新均值稳在 184.6 ms</text></g>
 
   <g id="footer" data-pptx-role="footer" data-pptx-bounds="48 672 1184 28">
     <line x1="48" y1="672" x2="1232" y2="672" stroke="#E8EEF5" stroke-width="1" />

@@ -20,7 +20,7 @@
     <path d="M12 16h.01" />
   </g>
     <text x="96" y="175" font-size="17" font-weight="bold" fill="#D9483B">原串行刷新超时引发时延失真</text>
-    <text fill="#1E293B" font-size="15" x="64" y="206">140 星串行刷新峰值 <tspan font-weight="bold" fill="#D9483B">5498.7 ms</tspan></text><text fill="#1E293B" font-size="15" x="64" y="231">超过 5000 ms 步长，导致链路通断与</text><text fill="#1E293B" font-size="15" x="64" y="256">路由更新不同步，TPOT 虚高至 919.7 ms。</text></g>
+    <text font-size="15" fill="#1E293B" x="64" y="206">140 星串行刷新峰值 <tspan font-weight="bold" fill="#D9483B">5498.7 ms</tspan></text><text font-size="15" fill="#1E293B" x="64" y="231">超过 5000 ms 步长，导致链路通断与</text><text font-size="15" fill="#1E293B" x="64" y="256">路由更新不同步，TPOT 虚高至 919.7 ms。</text></g>
 
   <g id="p07-cause-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="418 206 24 22" fill="#0D9488" stroke="none">
     <path d="M 418 211.5 L 431 211.5 L 431 206 L 442 217 L 431 228 L 431 222.5 L 418 222.5 Z" />
@@ -33,11 +33,11 @@
 
     <rect x="464" y="182" width="226" height="98" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1" />
     <text x="478" y="208" font-size="15" font-weight="bold" fill="#0F2E5A">① 批量异步改边</text>
-    <text fill="#52647A" font-size="13" x="478" y="234">缓存拓扑清单，一次性并发</text><text fill="#52647A" font-size="13" x="478" y="256">提交全部变更边，消除逐条阻塞</text><rect x="727" y="182" width="226" height="98" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" />
+    <text font-size="13" fill="#52647A" x="478" y="234">缓存拓扑清单，一次性并发</text><text font-size="13" fill="#52647A" x="478" y="256">提交全部变更边，消除逐条阻塞</text><rect x="727" y="182" width="226" height="98" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" />
     <text x="741" y="208" font-size="15" font-weight="bold" fill="#0D9488">② 全局一次批量校验</text>
-    <text fill="#1E293B" font-size="13" x="741" y="234">整轮 1 次 ip + 1 次 tc 核验，</text><text fill="#1E293B" font-size="13" x="741" y="256">替代上千子进程（2424→74 ms）</text><rect x="990" y="182" width="226" height="98" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" />
+    <text font-size="13" fill="#1E293B" x="741" y="234">整轮 1 次 ip + 1 次 tc 核验，</text><text font-size="13" fill="#1E293B" x="741" y="256">替代上千子进程（2424→74 ms）</text><rect x="990" y="182" width="226" height="98" rx="4" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" />
     <text x="1004" y="208" font-size="15" font-weight="bold" fill="#0D9488">③ 绕开 Docker 直装路由</text>
-    <text fill="#1E293B" font-size="13" x="1004" y="234">16 线程 nsenter 直入容器装表，</text><text fill="#1E293B" font-size="13" x="1004" y="256">绕开守护进程（846→160 ms）</text></g>
+    <text font-size="13" fill="#1E293B" x="1004" y="234">16 线程 nsenter 直入容器装表，</text><text font-size="13" fill="#1E293B" x="1004" y="256">绕开守护进程（846→160 ms）</text></g>
   <g id="p07-step-arrow-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="697 223 22 18" fill="#0D9488" stroke="none">
     <path d="M 697 227.5 L 710 227.5 L 710 223 L 719 232 L 710 241 L 710 236.5 L 697 236.5 Z" />
   </g>
