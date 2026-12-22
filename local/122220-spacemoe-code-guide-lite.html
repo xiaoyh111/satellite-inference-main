@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>这套卫星大模型代码是怎么跑起来的？（精简好读版）</title>
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --card: #ffffff;
+      --soft: #f5f5f4;
+      --border: #e7e5e4;
+      --ink: #1c1917;
+      --ink-2: #44403c;
+      --ink-3: #78716c;
+
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --teal: #0d9488;
+      --teal-bg: #f0fdfa;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --slate: #64748b;
+
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, Menlo, monospace;
+      --radius: 18px;
+      --shadow: 0 8px 30px rgba(28, 25, 23, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16.5px;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: #f1f5f9;
+      color: #1e3a8a;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 250, 249, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--ink);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .nav {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      text-decoration: none;
+      color: var(--ink-2);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+    .nav a:hover { background: var(--blue-bg); color: var(--blue); }
+    .print-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .print-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Main centered reading column */
+    .page {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 36px 22px 84px;
+    }
+
+    section {
+      margin-bottom: 56px;
+      scroll-margin-top: 76px;
+    }
+
+    .kicker {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 32px;
+      line-height: 1.28;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.35;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      margin: 0 0 26px;
+      color: var(--ink-2);
+      font-size: 17px;
+    }
+
+    /* Hero card */
+    .hero {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 60%, #f0fdfa 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 34px 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 52px;
+    }
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .pill {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+    .pill.blue { background: var(--blue-bg); color: var(--blue); border-color: #bfdbfe; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .metric {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .metric-num {
+      font-size: 23px;
+      font-weight: 850;
+      color: var(--ink);
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+    .metric-label {
+      font-size: 13.5px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+
+    /* Section 1: 4 simple vertical steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .step-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 850;
+      color: #ffffff;
+    }
+    .step-badge.s1 { background: var(--blue); }
+    .step-badge.s2 { background: var(--teal); }
+    .step-badge.s3 { background: var(--purple); }
+    .step-badge.s4 { background: var(--green); }
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .step-card p {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 15.5px;
+    }
+    .step-note {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--ink-3);
+    }
+
+    /* Generic card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Section 2: Simple 4-step token journey */
+    .journey-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .tab-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--purple); color: var(--purple); }
+    .tab-btn.active {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #ffffff;
+    }
+    .play-btn {
+      border: 1px solid var(--purple);
+      background: var(--purple-bg);
+      color: var(--purple);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .play-btn:hover { background: var(--purple); color: #ffffff; }
+
+    .svg-stage {
+      background: #fcfcfb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .caption-box {
+      background: var(--purple-bg);
+      border: 1px solid #ddd6fe;
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .caption-box h3 {
+      margin: 0 0 6px;
+      font-size: 17.5px;
+      color: #4c1d95;
+    }
+    .caption-box p {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 15.5px;
+    }
+
+    /* Section 3: Mode comparison */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .mode-switch button.active {
+      background: var(--card);
+      color: var(--blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .explain-clean {
+      margin-top: 16px;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: var(--soft);
+      color: var(--ink-2);
+      font-size: 15.5px;
+    }
+    .explain-clean strong { color: var(--ink); }
+
+    /* Refresh mini comparison */
+    .mini-compare {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .bar-row {
+      margin-top: 12px;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .bar-bg {
+      height: 12px;
+      background: #e7e5e4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-in { height: 100%; border-radius: 999px; }
+
+    /* Section 4: Only 5 files */
+    .file-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .file-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .role-tag {
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .r-blue { background: var(--blue-bg); color: var(--blue); }
+    .r-purple { background: var(--purple-bg); color: var(--purple); }
+    .r-teal { background: var(--teal-bg); color: var(--teal); }
+    .r-amber { background: var(--amber-bg); color: var(--amber); }
+    .r-green { background: var(--green-bg); color: var(--green); }
+
+    .file-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+    .file-desc {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+
+    /* Callout footer */
+    .tip-footer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 13.5px;
+    }
+
+    .dim { opacity: 0.25; transition: opacity 0.25s ease; }
+    .lit { opacity: 1; transition: opacity 0.25s ease; }
+
+    @media (max-width: 720px) {
+      .hero { padding: 24px 20px; }
+      h1 { font-size: 25px; }
+      .metrics { grid-template-columns: 1fr; }
+      .step-card { grid-template-columns: 1fr; gap: 10px; }
+      .card { padding: 20px 18px; }
+    }
+
+    @media print {
+      .topbar, .play-btn { display: none !important; }
+      body { background: #ffffff; font-size: 14px; }
+      .hero, .card, .step-card, .file-row { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-dot"></span><span>卫星大模型代码导读（精简版）</span></a>
+    <nav class="nav" aria-label="快捷导航">
+      <a href="#four-steps">4 步主线</a>
+      <a href="#one-token">1 个词怎么飞</a>
+      <a href="#one-gpu">1 张显卡跑 140 星</a>
+      <a href="#five-files">5 个核心文件</a>
+    </nav>
+    <button class="print-btn" type="button" onclick="window.print()">打印 / 导出离线版</button>
+  </div>
+</header>
+
+<main class="page" id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill-row">
+      <span class="pill blue">3 分钟读懂全貌</span>
+      <span class="pill">离线单文件 · 大白话版</span>
+      <span class="pill">2026-12-22</span>
+    </div>
+    <h1>这套卫星大模型代码，是怎么跑起来的？</h1>
+    <p class="lead">
+      一句话说清楚：我在一台普通电脑（单张 8 GB 显卡）上，用
+      <strong>OpenSN（Open Satellite Network，开放卫星网络）</strong>搭出了几十到上百颗互相隔离的“虚拟卫星容器”，
+      把一个 <strong>MoE（Mixture of Experts，混合专家）</strong>大模型拆开放在天上接力推理，
+      同时模拟卫星绕地球运动、星间链路每 5 秒动态变化，用来真机验证
+      <strong>SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）</strong>算法到底快了多少。
+    </p>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-num">48 ～ 140 颗星</div>
+        <div class="metric-label">真机运行独立容器网络；另有 1056 星离线评测复用同一套算法</div>
+      </div>
+      <div class="metric">
+        <div class="metric-num">最高快 4.2 倍</div>
+        <div class="metric-label">SpaceMoE 放置相比随机放置，单词生成明显提速且与理论一致</div>
+      </div>
+      <div class="metric">
+        <div class="metric-num">100% 逐词一致</div>
+        <div class="metric-label">分布式跨几十颗星算出的回答，与单机原生模型逐词完全相同</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: 4 STEPS -->
+  <section id="four-steps">
+    <div class="kicker">第一步 · 先看整套代码的主线</div>
+    <h2>敲下启动命令后，程序顺着做完 4 件事</h2>
+    <p class="lead" style="margin-bottom:0;">
+      整个项目只需要一条命令启动（<code>sudo ./satctl run ...</code>）。不用被目录里几十个文件吓到，从头到尾其实就走 4 步：
+    </p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-badge s1">1</div>
+        <div>
+          <h3>先算好“卫星怎么飞”和“谁放模型哪一块”</h3>
+          <p>
+            程序先按轨道公式算出未来 3 分钟里、每 5 秒卫星飞到哪里以及哪些星间链路会被地球挡住或断连。
+            接着运行 <strong>SpaceMoE 算法</strong>：把星座切成小片区，每片选最居中的卫星当“组长（网关）”，
+            并把被调用最频繁的“热门专家”优先安排到离组长延迟最短的卫星上。
+          </p>
+          <div class="step-note">👉 没被分到模型切片的卫星，自动当“纯快递员（中继星）”。</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-badge s2">2</div>
+        <div>
+          <h3>拉起全部卫星容器，铺好真实的虚拟星间网络</h3>
+          <p>
+            调用 OpenSN 一次性创建 48–140 个独立 Docker 容器，并用虚拟网线把相邻卫星连起来，
+            按真实的星间距离设置光速传播延迟与带宽，同时给每颗卫星写好网络路由表。
+          </p>
+          <div class="step-note">👉 <strong>省资源关键点</strong>：纯中继星容器里不跑任何大模型代码、也不占显存，只靠系统内核转发数据包。</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-badge s3">3</div>
+        <div>
+          <h3>两条线同时跑：一边跨星接力推理，一边每 5 秒更新一次网</h3>
+          <p>
+            所有活跃计算星只加载自己负责的那一小块权重（全网合起来刚好 1 份完整模型）。
+            接着同时开两条线程：<strong>一边</strong>把测试问题逐条送进第一颗卫星，跨多颗卫星接力生成回答；
+            <strong>另一边</strong>后台每隔 5 秒按最新轨道位置改链路通断、改延迟并刷新全网路由表。
+          </p>
+          <div class="step-note">👉 整个过程所有跨星数据都是真实穿过虚拟网线和中继星的，不是数学公式模拟。</div>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-badge s4">4</div>
+        <div>
+          <h3>跑完秒级收尾，自动做“全链路体检”</h3>
+          <p>
+            问题全部答完后，程序一键清理所有容器。最后用离线核对脚本自动把关两件事：
+            ① 检查日志确认每一步转发、路由刷新和资源配额都严格执行、没有作弊；
+            ② 用单机原生模型重跑一遍同样的问题，确认分布式算出的每一个词都 <strong>100% 一模一样</strong>。
+          </p>
+          <div class="step-note">👉 离线验真全部通过，才会把这组实验数据记入最终结果。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ONE TOKEN JOURNEY -->
+  <section id="one-token">
+    <div class="kicker">第二步 · 看清最核心的推理瞬间</div>
+    <h2>1 个词元（token）是怎么“飞”过几颗卫星的？</h2>
+    <p class="lead">
+      混合专家大模型每次算一层时，不会把所有专家都叫醒，而是只挑最相关的 <strong>2 个专家</strong>干活。
+      点击下面 4 个步骤（或点“自动播放”），看清数据在卫星之间是怎么接力的：
+    </p>
+
+    <div class="card">
+      <div class="journey-bar">
+        <div class="tab-group" id="journeyTabs"></div>
+        <button class="play-btn" id="playBtn" type="button">▶ 自动播放</button>
+      </div>
+
+      <div class="svg-stage" id="journeySvg"></div>
+      <div class="caption-box" id="journeyCaption"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: HOW 1 GPU RUNS 140 SATS -->
+  <section id="one-gpu">
+    <div class="kicker">第三步 · 工程上最值得讲的两个突破</div>
+    <h2>只有 1 张 8 GB 显卡，怎么跑动 140 颗卫星？</h2>
+    <p class="lead">
+      把整个模型每一层都拆开后，需要同时运行 60–90 颗活跃计算星。如果按常规做法每颗星各开一个模型进程，普通电脑的内存和显存会立刻爆掉。点击切换，30 秒看懂改造前后的差别：
+    </p>
+
+    <div class="card">
+      <div class="mode-switch" role="tablist" aria-label="切换新旧架构对比">
+        <button type="button" class="active" data-mode="new">新办法：共享算力代理（可跑 140 星）</button>
+        <button type="button" data-mode="old">老办法：每颗星独立开进程（最多 48 星）</button>
+      </div>
+
+      <div class="svg-stage" id="modeSvg"></div>
+      <div class="explain-clean" id="modeExplain"></div>
+
+      <div class="mini-compare">
+        <h3 style="margin:0 0 6px;font-size:17px;">⚡ 顺带解决的第二个瓶颈：每 5 秒动态改网提速 12 倍</h3>
+        <p style="margin:0 0 12px;font-size:15px;color:var(--ink-2);">
+          140 颗星有两百多条星间链路。以前程序一条条排队去改延迟、一个个进容器改路由，单次刷新最长要 <strong>5.5 秒</strong>（比 5 秒的轨道步长还慢！）。改成一次性批量并发下发后，压到了 <strong>0.23 秒</strong>，不再拖慢推理。
+        </p>
+
+        <div class="bar-row">
+          <div class="bar-head"><span>改前（串行一条条改）</span><span style="color:#dc2626;">最慢 5.50 秒（超时卡顿）</span></div>
+          <div class="bar-bg"><div class="bar-in" style="width:100%;background:#ef4444;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>改后（批量并发 + 直写内核路由）</span><span style="color:#15803d;">仅 0.23 秒（提速 12 倍）</span></div>
+          <div class="bar-bg"><div class="bar-in" style="width:5%;background:#16a34a;"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: ONLY 5 FILES -->
+  <section id="five-files">
+    <div class="kicker">第四步 · 如果想顺手翻一下源码</div>
+    <h2>不用翻遍整个仓库，先看这 5 处核心代码就够了</h2>
+    <p class="lead" style="margin-bottom:0;">
+      按上面讲的顺序，整个项目最核心的逻辑就集中在这 5 个位置，就像一支 5 人小队各司其职：
+    </p>
+
+    <div class="file-cards">
+      <div class="file-row">
+        <div>
+          <div class="file-title">1. 总开关与日程表 · <code>satlab/cli.py</code> &amp; <code>orchestration/experiment.py</code></div>
+          <p class="file-desc">接收命令行参数、读配置文件，并把“建网 → 推理 + 5 秒刷网 → 清理”整条流程串起来。</p>
+        </div>
+        <span class="role-tag r-blue">项目总控</span>
+      </div>
+
+      <div class="file-row">
+        <div>
+          <div class="file-title">2. 核心军师（算法本体） · <code>satlab/planning/strategies/spacemoe.py</code></div>
+          <p class="file-desc">SpaceMoE 算法所在：切分星座子网、选中心网关、按激活概率把热门专家配给最快卫星，也包含 3 组对比基线。</p>
+        </div>
+        <span class="role-tag r-purple">算法重点</span>
+      </div>
+
+      <div class="file-row">
+        <div>
+          <div class="file-title">3. 轨道与虚拟网络基建 · <code>satlab/simulation/topology.py</code> &amp; <code>opensn_controller.py</code></div>
+          <p class="file-desc">算卫星位置、判断链路通断和光速延迟，负责建出所有 Docker 容器，以及每 5 秒并发更新网速和路由。</p>
+        </div>
+        <span class="role-tag r-teal">网络仿真</span>
+      </div>
+
+      <div class="file-row">
+        <div>
+          <div class="file-title">4. 跨星推理与共享显卡 · <code>satlab/inference/proxy_worker.py</code> &amp; <code>gpu_proxy_server.py</code></div>
+          <p class="file-desc">容器里的超轻代理负责在真实星间网络收发数据；宿主机上的 GPU（Graphics Processing Unit，图形处理器）服务按卫星隔间提供算力，算完立刻原路退回。</p>
+        </div>
+        <span class="role-tag r-amber">推理执行</span>
+      </div>
+
+      <div class="file-row">
+        <div>
+          <div class="file-title">5. 自动质检员 · <code>satlab/observability/verify.py</code> &amp; <code>tests/moe/check_end_to_end_tokens.py</code></div>
+          <p class="file-desc">实验结束后离线核对全过程日志有没有漏步或违规，并和单机原生模型逐词比对结果是否 100% 一致。</p>
+        </div>
+        <span class="role-tag r-green">结果验真</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER NOTE -->
+  <div class="tip-footer">
+    <strong>📌 延伸查看：</strong>
+    如果交流时想进一步追问具体的协议格式、完整 18 文件代码地图、四组策略详细实测数字或一键复现命令，可以随时打开详版交互图解
+    <code>local/122220-spacemoe-code-walkthrough-interactive.html</code>。
+  </div>
+
+  <footer>
+    SpaceMoE 卫星分布式推理代码精简导读版 · 生成于 2026-12-22 20时 · 双击离线即可浏览
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 1. Simple 4-step Token Journey ---------- */
+  const STEPS = [
+    {
+      tab: "1. 组长星选专家",
+      title: "第 1 步：组长星算完前半段，选出最合适的 2 个专家",
+      text: "提示词进来后，当前这一层的“组长星（网关）”先算完注意力部分，再由门控网络打分，挑出最适合处理这个词的 2 颗专家卫星——没被选中的专家完全休息，白省一笔星间流量。",
+      litNodes: ["gw"],
+      litEdges: []
+    },
+    {
+      tab: "2. 经中继星发出去",
+      title: "第 2 步：穿过中继星，把任务同时发给 2 颗专家和汇总星",
+      text: "组长星通过真实虚拟星间网络同时发两路数据：一路把计算任务穿过纯中继卫星发给选中的 2 颗专家星；另一路把残差和权重直接发给下游汇总星等着合体。",
+      litNodes: ["gw", "relay", "e1", "e2", "join"],
+      litEdges: ["gw_relay", "relay_e1", "relay_e2", "gw_join"]
+    },
+    {
+      tab: "3. 专家星分别算完",
+      title: "第 3 步：2 颗专家星并行算完，把结果发往汇总星",
+      text: "2 颗被选中的专家星各自只算自己负责的专家模块（路线 4 下会向宿主机借一下算力，算完马上拿回容器），随后各自把算好的结果沿着真实星间网络发给下游汇总星。",
+      litNodes: ["e1", "e2", "join"],
+      litEdges: ["e1_join", "e2_join"]
+    },
+    {
+      tab: "4. 汇总并接力下一层",
+      title: "第 4 步：汇总星加权合并，继续往下传直到生成新词",
+      text: "汇总星等 2 颗专家的结果都到齐后，按权重相加并叠加上游传来的残差，给组长星回一句“收齐了”，接着把结果送入下一层（在全层拆分里，汇总星顺手就当下一层的组长）。全部层跑完，就吐出 1 个新词！",
+      litNodes: ["join", "gw"],
+      litEdges: ["join_back"]
+    }
+  ];
+
+  let stepIdx = 0;
+  let timer = null;
+
+  function renderJourneySvg(st) {
+    const nCls = (k) => st.litNodes.includes(k) ? "lit" : "dim";
+    const eAttr = (k, color, dash = "") => {
+      const on = st.litEdges.includes(k);
+      return `stroke="${on ? color : "#d6d3d1"}" stroke-width="${on ? 3.5 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ""} opacity="${on ? 1 : 0.45}"`;
+    };
+    const m = (k, name) => st.litEdges.includes(k) ? `url(#${name})` : "url(#mGray)";
+
+    return `
+    <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1个词元跨星推理示意图">
+      <defs>
+        <marker id="mPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#7c3aed"/></marker>
+        <marker id="mBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#2563eb"/></marker>
+        <marker id="mGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#15803d"/></marker>
+        <marker id="mGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#d6d3d1"/></marker>
+      </defs>
+
+      <!-- Edges -->
+      <line x1="168" y1="104" x2="224" y2="104" ${eAttr("gw_relay", "#7c3aed")} marker-end="${m("gw_relay", "mPurple")}"/>
+      <line x1="336" y1="92" x2="394" y2="62" ${eAttr("relay_e1", "#7c3aed")} marker-end="${m("relay_e1", "mPurple")}"/>
+      <line x1="336" y1="118" x2="394" y2="148" ${eAttr("relay_e2", "#7c3aed")} marker-end="${m("relay_e2", "mPurple")}"/>
+
+      <line x1="518" y1="62" x2="572" y2="94" ${eAttr("e1_join", "#7c3aed")} marker-end="${m("e1_join", "mPurple")}"/>
+      <line x1="518" y1="148" x2="572" y2="116" ${eAttr("e2_join", "#7c3aed")} marker-end="${m("e2_join", "mPurple")}"/>
+
+      <!-- Residual direct line -->
+      <path d="M 102 152 Q 360 232 624 152" fill="none" ${eAttr("gw_join", "#2563eb", "7 4")} marker-end="${m("gw_join", "mBlue")}"/>
+      <text x="360" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="${st.litEdges.includes("gw_join") ? "#2563eb" : "#a8a29e"}">同时把残差直发汇总星</text>
+
+      <!-- Return ack / next token loop -->
+      <path d="M 636 152 Q 360 256 90 152" fill="none" ${eAttr("join_back", "#15803d", "5 4")} marker-end="${m("join_back", "mGreen")}"/>
+      <text x="360" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="${st.litEdges.includes("join_back") ? "#15803d" : "#a8a29e"}">确认收齐 · 跑完全部层后吐出新词</text>
+
+      <!-- Node 1: Gateway -->
+      <g class="${nCls("gw")}">
+        <rect x="24" y="60" width="144" height="88" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.4"/>
+        <text x="96" y="96" text-anchor="middle" font-size="16" font-weight="800" fill="#5b21b6">组长星</text>
+        <text x="96" y="120" text-anchor="middle" font-size="12.5" fill="#6d28d9">算注意力 + 挑 2 专家</text>
+      </g>
+
+      <!-- Node 2: Relay -->
+      <g class="${nCls("relay")}">
+        <rect x="228" y="68" width="108" height="72" rx="14" fill="#f5f5f4" stroke="#78716c" stroke-width="2.2"/>
+        <text x="282" y="100" text-anchor="middle" font-size="15" font-weight="800" fill="#44403c">中继星</text>
+        <text x="282" y="122" text-anchor="middle" font-size="12" fill="#78716c">只转发 · 不算模型</text>
+      </g>
+
+      <!-- Node 3a: Expert 1 -->
+      <g class="${nCls("e1")}">
+        <rect x="398" y="26" width="120" height="64" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.4"/>
+        <text x="458" y="54" text-anchor="middle" font-size="15" font-weight="800" fill="#1e40af">专家星 A</text>
+        <text x="458" y="74" text-anchor="middle" font-size="12" fill="#3b82f6">被选中的第 1 位</text>
+      </g>
+
+      <!-- Node 3b: Expert 2 -->
+      <g class="${nCls("e2")}">
+        <rect x="398" y="118" width="120" height="64" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.4"/>
+        <text x="458" y="146" text-anchor="middle" font-size="15" font-weight="800" fill="#1e40af">专家星 B</text>
+        <text x="458" y="166" text-anchor="middle" font-size="12" fill="#3b82f6">被选中的第 2 位</text>
+      </g>
+
+      <!-- Node 4: Join -->
+      <g class="${nCls("join")}">
+        <rect x="576" y="60" width="120" height="88" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2.4"/>
+        <text x="636" y="96" text-anchor="middle" font-size="16" font-weight="800" fill="#166534">汇总星</text>
+        <text x="636" y="120" text-anchor="middle" font-size="12.5" fill="#15803d">加权合并 + 传下层</text>
+      </g>
+    </svg>`;
+  }
+
+  function renderJourney() {
+    const tabsEl = document.getElementById("journeyTabs");
+    tabsEl.innerHTML = STEPS.map((s, idx) => `
+      <button type="button" class="tab-btn ${idx === stepIdx ? "active" : ""}" data-step="${idx}">${s.tab}</button>
+    `).join("");
+    tabsEl.querySelectorAll("[data-step]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopPlay();
+        stepIdx = Number(btn.dataset.step);
+        renderJourney();
+      });
+    });
+
+    const st = STEPS[stepIdx];
+    document.getElementById("journeySvg").innerHTML = renderJourneySvg(st);
+    document.getElementById("journeyCaption").innerHTML = `
+      <h3>${st.title}</h3>
+      <p>${st.text}</p>
+    `;
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      document.getElementById("playBtn").textContent = "▶ 自动播放";
+    }
+  }
+
+  document.getElementById("playBtn").addEventListener("click", () => {
+    if (timer) {
+      stopPlay();
+    } else {
+      document.getElementById("playBtn").textContent = "⏸ 暂停";
+      timer = setInterval(() => {
+        stepIdx = (stepIdx + 1) % STEPS.length;
+        renderJourney();
+      }, 2600);
+    }
+  });
+
+  /* ---------- 2. New vs Old Mode Comparison ---------- */
+  let archMode = "new";
+
+  function renderMode() {
+    const svgEl = document.getElementById("modeSvg");
+    const expEl = document.getElementById("modeExplain");
+
+    if (archMode === "new") {
+      svgEl.innerHTML = `
+      <svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="共享算力代理示意图">
+        <defs>
+          <marker id="aAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#d97706"/></marker>
+          <marker id="aPur" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#7c3aed"/></marker>
+        </defs>
+
+        <!-- Host shared GPU window -->
+        <rect x="60" y="14" width="600" height="72" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/>
+        <text x="360" y="44" text-anchor="middle" font-size="16" font-weight="800" fill="#92400e">宿主机唯一“公共算力窗口”（1 份显存底座 · 按星隔间完全隔离）</text>
+        <text x="360" y="69" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">铁律：只帮算、绝不代传！算完立刻原路退回给调用它的卫星</text>
+
+        <!-- Arrows to host -->
+        <line x1="145" y1="146" x2="145" y2="90" stroke="#d97706" stroke-width="2.4" stroke-dasharray="5 3" marker-start="url(#aAmb)" marker-end="url(#aAmb)"/>
+        <text x="158" y="122" font-size="12.5" font-weight="700" fill="#b45309">借算力（0.36 毫秒）</text>
+
+        <line x1="575" y1="146" x2="575" y2="90" stroke="#d97706" stroke-width="2.4" stroke-dasharray="5 3" marker-start="url(#aAmb)" marker-end="url(#aAmb)"/>
+        <text x="454" y="122" font-size="12.5" font-weight="700" fill="#b45309">借算力（0.36 毫秒）</text>
+
+        <!-- Satellites -->
+        <rect x="46" y="150" width="198" height="82" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="145" y="182" text-anchor="middle" font-size="15.5" font-weight="800" fill="#5b21b6">活跃卫星 A</text>
+        <text x="145" y="206" text-anchor="middle" font-size="13" fill="#6d28d9">超轻纯收发 · 仅占 ~20 MB</text>
+
+        <rect x="296" y="160" width="128" height="62" rx="12" fill="#f5f5f4" stroke="#78716c" stroke-width="1.8"/>
+        <text x="360" y="188" text-anchor="middle" font-size="14" font-weight="800" fill="#44403c">纯中继星</text>
+        <text x="360" y="208" text-anchor="middle" font-size="12" fill="#78716c">真实星间路由</text>
+
+        <rect x="476" y="150" width="198" height="82" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="575" y="182" text-anchor="middle" font-size="15.5" font-weight="800" fill="#5b21b6">活跃卫星 B</text>
+        <text x="575" y="206" text-anchor="middle" font-size="13" fill="#6d28d9">超轻纯收发 · 仅占 ~20 MB</text>
+
+        <!-- Real network arrows -->
+        <line x1="244" y1="191" x2="292" y2="191" stroke="#7c3aed" stroke-width="3" marker-end="url(#aPur)"/>
+        <line x1="424" y1="191" x2="472" y2="191" stroke="#7c3aed" stroke-width="3" marker-end="url(#aPur)"/>
+      </svg>`;
+
+      expEl.innerHTML = `
+        <strong>为什么这样省资源还不算“作弊”？</strong><br/>
+        • <strong>资源省了 4 倍以上</strong>：整台电脑只开 1 个深度学习进程，140 颗星全跑起来显存只用 <strong>1.9 GB</strong>、内存只用 <strong>4.6 GB</strong>。<br/>
+        • <strong>网络仿真 100% 真实</strong>：每次借算力的本地往返仅 0.36 毫秒（占整网延迟不到 3.5%），跨星激活数据全部由卫星容器自己穿过真实虚拟网络与中继星，<strong>超过 90% 的延迟仍是真实的星间多跳传输</strong>。
+      `;
+    } else {
+      svgEl.innerHTML = `
+      <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立容器模式示意图">
+        <defs>
+          <marker id="aPur2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#7c3aed"/></marker>
+        </defs>
+
+        <rect x="46" y="26" width="208" height="106" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+        <text x="150" y="58" text-anchor="middle" font-size="15.5" font-weight="800" fill="#991b1b">活跃卫星 A（独立进程）</text>
+        <text x="150" y="82" text-anchor="middle" font-size="13" fill="#7f1d1d">单独启动整套 PyTorch</text>
+        <text x="150" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">光空壳就占 ~400 MB 显存 / 1 GB 内存</text>
+
+        <rect x="298" y="48" width="124" height="62" rx="12" fill="#f5f5f4" stroke="#78716c" stroke-width="1.8"/>
+        <text x="360" y="76" text-anchor="middle" font-size="14" font-weight="800" fill="#44403c">纯中继星</text>
+        <text x="360" y="96" text-anchor="middle" font-size="12" fill="#78716c">真实星间路由</text>
+
+        <rect x="466" y="26" width="208" height="106" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+        <text x="570" y="58" text-anchor="middle" font-size="15.5" font-weight="800" fill="#991b1b">活跃卫星 B（独立进程）</text>
+        <text x="570" y="82" text-anchor="middle" font-size="13" fill="#7f1d1d">单独启动整套 PyTorch</text>
+        <text x="570" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">光空壳就占 ~400 MB 显存 / 1 GB 内存</text>
+
+        <line x1="254" y1="79" x2="294" y2="79" stroke="#7c3aed" stroke-width="3" marker-end="url(#aPur2)"/>
+        <line x1="422" y1="79" x2="462" y2="79" stroke="#7c3aed" stroke-width="3" marker-end="url(#aPur2)"/>
+
+        <rect x="46" y="164" width="628" height="52" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="360" y="196" text-anchor="middle" font-size="14.5" font-weight="800" fill="#92400e">每多加 1 颗活跃星，就要在 8 GB 显卡和系统内存里多扣一份固定底座</text>
+      </svg>`;
+
+      expEl.innerHTML = `
+        <strong>老办法卡在哪里？</strong><br/>
+        每个独立容器里只要启动一次 PyTorch，就算它只放 24 MB 的小专家权重，显卡驱动和 Python 环境也会强行吃掉约 <strong>400 MB 显存 + 1 GB 内存</strong>。
+        所以在 48 星（20 颗活跃星）时内存就已经冲到 18 GB，没法继续拆到 120–140 颗星——这就是为什么要做“共享算力代理”。
+      `;
+    }
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      archMode = btn.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
+      renderMode();
+    });
+  });
+
+  /* Initial render */
+  renderJourney();
+  renderMode();
+})();
+</script>
+</body>
+</html>
