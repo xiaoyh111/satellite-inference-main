@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpaceMoE（面向空间网络的分布式混合专家）代码运行图解（离线交互版）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+
+      --c-host: #2563eb;
+      --c-host-bg: #eff6ff;
+      --c-opensn: #0d9488;
+      --c-opensn-bg: #f0fdfa;
+      --c-gpu: #d97706;
+      --c-gpu-bg: #fffbeb;
+      --c-active: #7c3aed;
+      --c-active-bg: #f5f3ff;
+      --c-relay: #475569;
+      --c-relay-bg: #f1f5f9;
+      --c-ok: #15803d;
+      --c-ok-bg: #f0fdf4;
+      --c-warn: #b45309;
+      --c-warn-bg: #fef3c7;
+
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+      --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    code {
+      background: #eef2ff;
+      color: #1e3a8a;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 500;
+    }
+
+    pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      line-height: 1.55;
+      font-size: 12.5px;
+    }
+
+    /* Top Sticky Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--c-host), var(--c-active));
+      box-shadow: 0 0 0 3px #e0e7ff;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--c-host-bg);
+      color: var(--c-host);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      border-color: var(--c-host);
+      color: var(--c-host);
+      background: var(--c-host-bg);
+    }
+    .btn-primary {
+      background: var(--c-host);
+      border-color: var(--c-host);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .btn-sm { padding: 4px 10px; font-size: 12.5px; }
+
+    /* Layout */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    section {
+      margin-bottom: 44px;
+      scroll-margin-top: 72px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--c-host);
+      margin-bottom: 4px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .section-desc {
+      margin: 6px 0 0;
+      color: var(--ink-muted);
+      font-size: 14.5px;
+      max-width: 780px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f1f5ff 55%, #f0fdfa 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow);
+      margin-bottom: 34px;
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .badge-host { background: var(--c-host-bg); color: var(--c-host); border-color: #bfdbfe; }
+    .badge-opensn { background: var(--c-opensn-bg); color: var(--c-opensn); border-color: #99f6e4; }
+    .badge-gpu { background: var(--c-gpu-bg); color: var(--c-gpu); border-color: #fde68a; }
+    .badge-active { background: var(--c-active-bg); color: var(--c-active); border-color: #ddd6fe; }
+    .badge-relay { background: var(--c-relay-bg); color: var(--c-relay); border-color: #cbd5e1; }
+    .badge-ok { background: var(--c-ok-bg); color: var(--c-ok); border-color: #bbf7d0; }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+    .hero-lead {
+      margin: 0 0 20px;
+      font-size: 15.5px;
+      color: var(--ink-secondary);
+      max-width: 920px;
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    /* Card generic */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Mode Switcher */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 11px;
+      gap: 4px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--c-host);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Section 1: Mental Model Grid */
+    .mental-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .svg-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow: hidden;
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .context-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .context-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c-host);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+    }
+    .context-item h4 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .context-item p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+    .context-item.opensn { border-left-color: var(--c-opensn); }
+    .context-item.gpu { border-left-color: var(--c-gpu); }
+    .context-item.active-sat { border-left-color: var(--c-active); }
+    .context-item.relay-sat { border-left-color: var(--c-relay); }
+
+    .mode-callout {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px dashed var(--border-strong);
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Section 2: 8-Phase Interactive Stepper */
+    .stepper-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .phase-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .phase-btn:hover {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+    .phase-btn.active {
+      border-color: var(--c-host);
+      background: var(--c-host-bg);
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.12);
+    }
+    .phase-num {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .phase-btn.active .phase-num {
+      background: var(--c-host);
+      color: #ffffff;
+    }
+    .phase-btn-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .phase-btn-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .phase-detail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .phase-detail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .phase-detail-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .phase-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-arch {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .mini-arch-caption {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .io-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .io-box h5 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+    .io-box p, .io-box ul {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .io-box ul { padding-left: 16px; }
+    .pitfall-box {
+      margin-top: 14px;
+      background: var(--c-warn-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: #78350f;
+    }
+    details.code-disclosure {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    details.code-disclosure summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--surface-alt);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.code-disclosure summary::after {
+      content: "展开源码逻辑 ▾";
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--c-host);
+    }
+    details.code-disclosure[open] summary::after {
+      content: "收起 ▴";
+    }
+    .code-disclosure-body {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Section 3: Token Journey Theater */
+    .theater-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .step-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .step-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .step-pill:hover { border-color: var(--c-active); color: var(--c-active); }
+    .step-pill.active {
+      background: var(--c-active);
+      border-color: var(--c-active);
+      color: #ffffff;
+    }
+    .theater-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .theater-explain {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .frame-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #ede9fe;
+      color: #5b21b6;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* Dynamic refresh comparison */
+    .refresh-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .refresh-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      background: var(--surface);
+    }
+    .refresh-card.good {
+      border-color: #86efac;
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+    }
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Section 4: Interactive Code Map */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .chip-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    .search-input {
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      min-width: 240px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .codemap-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .file-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .file-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .file-card:hover { border-color: #93c5fd; transform: translateY(-1px); }
+    .file-card.active {
+      border-color: var(--c-host);
+      background: var(--c-host-bg);
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.1);
+    }
+    .file-path {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-all;
+    }
+    .file-one {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+    .file-inspector {
+      position: sticky;
+      top: 70px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Section 5: Q&A */
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+    }
+    details.qa-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0;
+      overflow: hidden;
+    }
+    details.qa-card summary {
+      cursor: pointer;
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    details.qa-card summary::after {
+      content: "+";
+      font-size: 18px;
+      line-height: 1;
+      color: var(--c-host);
+      flex-shrink: 0;
+    }
+    details.qa-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    details.qa-card[open] summary::after { content: "−"; }
+    .qa-body {
+      padding: 14px 16px;
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+    }
+
+    /* Section 6: Tables & Commands */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    .cmd-box {
+      position: relative;
+      margin-top: 14px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      color: var(--ink-muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* SVG highlight animations */
+    .svg-dim { opacity: 0.28; transition: opacity 0.25s ease; }
+    .svg-lit { opacity: 1; transition: opacity 0.25s ease; }
+    .pulse-ring {
+      animation: pulseStroke 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseStroke {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.35; }
+    }
+
+    @media (max-width: 960px) {
+      .mental-grid, .stepper-layout, .theater-grid, .codemap-layout, .refresh-grid {
+        grid-template-columns: 1fr;
+      }
+      .io-grid { grid-template-columns: 1fr; }
+      .file-inspector { position: static; }
+    }
+
+    @media print {
+      .topbar, .phase-nav, .theater-controls, .step-pills, .filter-row, .copy-btn, .top-actions {
+        display: none !important;
+      }
+      body { background: #ffffff; font-size: 13px; }
+      .hero, .card, .phase-detail, .svg-box { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-dot"></span>
+      <span>SpaceMoE 代码运行图解</span>
+    </a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#mental-model">1. 全局心智</a>
+      <a href="#execution-flow">2. 八步执行流</a>
+      <a href="#token-journey">3. Token 星际漫游</a>
+      <a href="#code-map">4. 代码地图</a>
+      <a href="#qa">5. 核心问答</a>
+      <a href="#results">6. 实测与复现</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-sm" id="expandAllBtn" type="button">展开全部问答</button>
+      <button class="btn btn-sm btn-primary" onclick="window.print()" type="button">打印 / 导出文档</button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-meta">
+      <span class="badge badge-host">单文件离线交互图解</span>
+      <span class="badge badge-opensn">真实星间容器网络仿真</span>
+      <span class="badge badge-gpu">单张 8 GB 显卡跑通 48–140 星</span>
+      <span class="badge badge-ok">2026-12-22 最新代码对齐</span>
+    </div>
+    <h1>这套卫星分布式混合专家推理代码，到底是怎么跑起来的？</h1>
+    <p class="hero-lead">
+      本页面面向读者快速建立全局认知，梳理仓库 <code>satellite-inference-main</code> 中
+      <strong>SpaceMoE（Space Mixture-of-Experts，面向空间网络的分布式混合专家）</strong>系统的完整运行链路：
+      在单台 WSL（Windows Subsystem for Linux，Windows 的 Linux 子系统）2 与单张 RTX 5060 GPU（Graphics Processing Unit，图形处理器，8 GB 显存 VRAM（Video Random Access Memory，显存）、24 GiB 宿主机内存 RAM（Random Access Memory，随机存取存储器））上，
+      如何从一条终端命令出发，依托 OpenSN（Open Satellite Network，开放卫星网络）把极轨低地球轨道（LEO，Low Earth Orbit）星座变成 48–140 个相互隔离的 Docker 容器与真实 Linux 内核星间网络，
+      调度 <strong>MoE（Mixture of Experts，混合专家）</strong>大语言模型（LLM，Large Language Model）的每一层与每一颗专家星，
+      并最终核验分布式输出与单机推理 100% 逐 token 精确一致（同时导出便携文档 PDF（Portable Document Format，便携式文档格式）方便离线留存）。
+    </p>
+    <div class="hero-stats">
+      <div class="stat-card">
+        <div class="stat-label">唯一总入口命令</div>
+        <div class="stat-value"><code>satctl run</code></div>
+        <div class="stat-sub">自动串联：配置解析 → 轨道仿真 → 放置求解 → 建网 → 推理 → 动态刷网</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">支持两种 GPU 执行模式</div>
+        <div class="stat-value">独立容器 / 路线 4 代理</div>
+        <div class="stat-sub">48 星两层直跑 vs 120/140 星全层共享单卡代理（容器 0 PyTorch）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">动态拓扑与路由刷新</div>
+        <div class="stat-value">每 5 秒刷新 ≈ 60–248 ms</div>
+        <div class="stat-sub">并发批量改边 + <code>nsenter</code> 直灌内核转发表，提速 8.1×–12.2×</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">真机与千星离线双闭环</div>
+        <div class="stat-value">4.00×–4.22× 稳态加速</div>
+        <div class="stat-sub">TPOT（Time Per Output Token，单 token 生成时延）实测提速；22 组归档 100% 逐 token 等价</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: MENTAL MODEL -->
+  <section id="mental-model">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Step 0 · 先建立全局坐标系</div>
+        <h2 class="section-title">1. 四类运行进程与两种 GPU 执行模式</h2>
+        <p class="section-desc">
+          读分布式代码最容易晕的地方，是分不清“这段代码此刻跑在宿主机，还是跑在某颗卫星容器里”。
+          下面先按<strong>物理进程边界</strong>把整个系统拆干净，支持切换查看两种 GPU 执行架构（图中涉及的内核与通信缩写：CUDA（Compute Unified Device Architecture，统一计算设备架构）、KV（Key-Value，键值）缓存、UDS（Unix Domain Socket，Unix 域套接字）、RPC（Remote Procedure Call，远程过程调用）、IPC（Inter-Process Communication，进程间通信）、TCP（Transmission Control Protocol，传输控制协议）、veth（Virtual Ethernet，虚拟以太网接口）、tc（Traffic Control，流量控制））：
+        </p>
+      </div>
+      <div class="segmented" role="tablist" aria-label="切换 GPU 执行模式">
+        <button type="button" class="active" data-arch-mode="proxy">模式 B：路线 4 共享单 GPU 代理（120/140 星全层）</button>
+        <button type="button" data-arch-mode="container">模式 A：独立 GPU 容器（48 星两层拆分）</button>
+      </div>
+    </div>
+
+    <div class="mental-grid">
+      <div class="svg-box">
+        <div id="archSvgContainer"></div>
+        <div class="mode-callout" id="archModeCallout"></div>
+      </div>
+
+      <div class="context-list" id="contextList"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 8-PHASE INTERACTIVE EXECUTION FLOW -->
+  <section id="execution-flow">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Step 1 → Step 8 · 按真实执行先后顺序</div>
+        <h2 class="section-title">2. 输入 <code>sudo ./satctl run</code> 后，代码依次做了哪 8 件事？</h2>
+        <p class="section-desc">
+          点击左侧任意阶段（或使用键盘 <strong>← / →</strong> 方向键）单步推进。上方全景图会实时高亮当前正在活跃的进程层，下方可按需展开源码关键函数与数据流。
+        </p>
+      </div>
+      <div class="phase-nav">
+        <button class="btn btn-sm" id="prevPhaseBtn" type="button">← 上一阶段</button>
+        <span id="phaseCounter" style="font-size:13px;font-weight:700;color:var(--ink-muted);min-width:64px;text-align:center;">1 / 8</span>
+        <button class="btn btn-sm btn-primary" id="nextPhaseBtn" type="button">下一阶段 →</button>
+      </div>
+    </div>
+
+    <div class="stepper-layout">
+      <div class="phase-list" id="phaseList"></div>
+      <div class="phase-detail" id="phaseDetail"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: TOKEN JOURNEY THEATER -->
+  <section id="token-journey">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">核心运行时剧场 · 最直观的动态演示</div>
+        <h2 class="section-title">3. 追踪 1 个 Token 的星际漫游（与后台每 5 秒动态刷网）</h2>
+        <p class="section-desc">
+          所有容器建好并就绪后，真正的推理如何跨过多颗卫星完成 Top-2 专家扇出与合并？点击下方 6 个动作步骤或点击“自动演示”，并可实时切换模式对比容器如何借用算力而不绕过网络。
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="theater-controls">
+        <div class="segmented" role="tablist" aria-label="漫游剧场模式切换">
+          <button type="button" class="active" data-theater-mode="proxy">路线 4 代理模式（<code>proxy_worker.py</code> + <code>gpu_proxy_server.py</code>）</button>
+          <button type="button" data-theater-mode="container">独立容器模式（<code>worker.py</code> 直调 CUDA）</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-sm" id="theaterPrevBtn" type="button">上一步</button>
+          <button class="btn btn-sm btn-primary" id="theaterPlayBtn" type="button">▶ 自动演示</button>
+          <button class="btn btn-sm" id="theaterNextBtn" type="button">下一步</button>
+        </div>
+      </div>
+
+      <div class="step-pills" id="theaterPills"></div>
+
+      <div class="theater-grid">
+        <div class="svg-box" style="padding:12px;">
+          <div id="theaterSvgContainer"></div>
+        </div>
+        <div class="theater-explain" id="theaterExplain"></div>
+      </div>
+
+      <!-- Concurrent Dynamic Network Refresh Side-by-Side -->
+      <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <h3 style="margin:0;font-size:17px;">⚡ 后台并发线程：每 5 秒动态拓扑与内核路由刷新（<code>opensn_controller.py</code> + <code>routing_policy.py</code>）</h3>
+          <span class="badge badge-opensn">与推理客户端线程并行运行</span>
+        </div>
+        <p style="margin:0 0 12px;font-size:13.8px;color:var(--ink-secondary);">
+          推理进行的同时，<code>replay.py</code> 线程严格按统一单调时钟原点（<code>origin_ns</code>）每 5 秒唤醒一次，调用 <code>OpenSNController.apply()</code> 把新的链路通断、光速传播时延、带宽和 Linux 内核转发表（FIB，Forwarding Information Base）刷入全部卫星容器。
+        </p>
+        <div class="refresh-grid">
+          <div class="refresh-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>改造前：<code>network_apply_mode: serial</code></strong>
+              <span class="badge badge-warn" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;">140 星最大 5498.7 ms（超 5 s 步长）</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:#ef4444;"></div></div>
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:8px;">140 星单次均值 3269.8 ms（改边校验 2424 ms + 路由 846 ms）</div>
+            <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink-secondary);">
+              <li>每次刷新重复 HTTP（HyperText Transfer Protocol，超文本传输协议）拉取实例与链路清单；</li>
+              <li><code>for edge in links:</code> 逐条同步阻塞改边，每改 1 条就派生 3 个子进程查 <code>ip</code>/<code>tc</code>，200+ 条边引发上千次进程创建；</li>
+              <li>每颗容器经 <code>docker exec -i</code> 穿过 Docker 守护进程灌路由，引发“链—路失配黑洞”与 TCP 重传。</li>
+            </ul>
+          </div>
+          <div class="refresh-card good">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>改造后：<code>network_apply_mode: concurrent</code></strong>
+              <span class="badge badge-ok">140 星均值 234–267 ms（提速 12.2×）</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:8.2%;background:#16a34a;"></div></div>
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:8px;">仅占 5000 ms 轨道步长的 4%–5%（48 星压至 60 ms，120 星压至 180 ms）</div>
+            <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink-secondary);">
+              <li><strong>① 缓存拓扑清单</strong>：复用 <code>_cached_inventory</code>，省去重复控制面 HTTP 往返；</li>
+              <li><strong>② 异步批量改边</strong>：<code>set_edges_batch()</code> 调 <code>put_link_parameter_async()</code> 一轮并发投递全部变动边；</li>
+              <li><strong>③ 全局 O(1) 校验</strong>：整轮只跑 1 次 <code>ip -j link show</code> + 1 次 <code>tc qdisc show</code>，内存哈希表一次性验完；</li>
+              <li><strong>④ <code>nsenter</code> 直灌 FIB</strong>：16 线程池 <code>nsenter -t &lt;pid&gt; -n ip -batch -</code> 绕开 Docker 守护进程直入容器网络命名空间。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: INTERACTIVE CODE MAP -->
+  <section id="code-map">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">给读者查源码用的导航地图</div>
+        <h2 class="section-title">4. 交互式代码地图（按关注角度一键筛选）</h2>
+        <p class="section-desc">
+          不需要从头翻遍目录。按角色视角（例如“只看算法求解”或“只看分布式推理与路线 4”）筛选，点击任意文件卡片即可查看其运行位置、关键函数与上下游调用关系。
+        </p>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <div class="chip-group" id="mapChips"></div>
+      <input class="search-input" id="mapSearch" type="search" placeholder="搜索文件名、函数名或关键词..." aria-label="搜索代码地图" />
+    </div>
+
+    <div class="codemap-layout">
+      <div class="file-list" id="fileList"></div>
+      <div class="file-inspector" id="fileInspector"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: Q&A FOR SENIOR SISTER -->
+  <section id="qa">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">提前帮读者拆解最关键的机制疑问</div>
+        <h2 class="section-title">5. 交流时最可能被追问的 6 个核心问题</h2>
+        <p class="section-desc">点击卡片即可展开带源码证据和实测数据的简明回答。</p>
+      </div>
+    </div>
+    <div class="qa-grid" id="qaGrid"></div>
+  </section>
+
+  <!-- SECTION 6: REAL BENCHMARKS & REPRODUCTION -->
+  <section id="results">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">代码跑出来到底是什么效果</div>
+        <h2 class="section-title">6. 真机实测数据快照与一键复现入口</h2>
+        <p class="section-desc">
+          以下数据均来自单张 NVIDIA GeForce RTX 5060（8151 MiB 显存）+ WSL2（24 GiB 可用内存）上跑完论文 8 个标准基准数据集（65 条提示词）并 100% 通过逐 token 校验的真实运行归档。
+        </p>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom:18px;">
+      <table>
+        <thead>
+          <tr>
+            <th>实验体系与规模</th>
+            <th>执行模式 &amp; 刷网模式</th>
+            <th><code>spacemoe</code> 稳态 TPOT</th>
+            <th><code>rand_place</code> 稳态 TPOT</th>
+            <th>实测加速比（vs DP 理论）</th>
+            <th>峰值显存 / WSL 内存</th>
+            <th>校验结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>任务一：48 星连续两层拆分</strong><br/><span style="color:var(--ink-muted);font-size:12px;">TinyMixtral（L8–L9，12 活跃 + 36 中继）</span></td>
+            <td><code>container_gpu</code> + <code>concurrent</code></td>
+            <td><strong>209.1 ms</strong><br/><span style="color:var(--ink-muted);font-size:12px;">纯两层网络 99.7 ms</span></td>
+            <td>361.0 ms<br/><span style="color:var(--ink-muted);font-size:12px;">纯两层网络 240.2 ms</span></td>
+            <td>纯两层 <strong>2.41×</strong>（理论 2.32×）</td>
+            <td>4652 MiB / 12.20 GiB</td>
+            <td><span class="badge badge-ok">65/65 逐 token 一致</span></td>
+          </tr>
+          <tr>
+            <td><strong>任务一：48 星连续两层拆分</strong><br/><span style="color:var(--ink-muted);font-size:12px;">TinyMoE 8 专家（L5–L6，20 活跃 + 28 中继）</span></td>
+            <td><code>container_gpu</code> + <code>concurrent</code></td>
+            <td><strong>209.8 ms</strong><br/><span style="color:var(--ink-muted);font-size:12px;">纯两层网络 100.0 ms</span></td>
+            <td>368.3 ms<br/><span style="color:var(--ink-muted);font-size:12px;">纯两层网络 243.2 ms</span></td>
+            <td>纯两层 <strong>2.43×</strong>（理论 2.42×）</td>
+            <td>4095 MiB / 18.05 GiB</td>
+            <td><span class="badge badge-ok">65/65 逐 token 一致</span></td>
+          </tr>
+          <tr>
+            <td><strong>任务二：120 星全 12 层闭环拆分</strong><br/><span style="color:var(--ink-muted);font-size:12px;">TinyMixtral（5×24 网格，60 活跃 + 60 中继）</span></td>
+            <td><code>shared_gpu_proxy</code> + <code>concurrent</code></td>
+            <td><strong>386.1 ms</strong><br/><span style="color:var(--ink-muted);font-size:12px;">IPC 中位 0.356 ms</span></td>
+            <td>1629.5 ms<br/><span style="color:var(--ink-muted);font-size:12px;">TTFT 6.63× 加速</span></td>
+            <td>TPOT <strong>4.22×</strong>（理论 4.50×）</td>
+            <td><strong>3624 MiB / 4.11 GiB</strong></td>
+            <td><span class="badge badge-ok">65/65 逐 token 一致</span></td>
+          </tr>
+          <tr>
+            <td><strong>任务二：140 星全 10 层闭环拆分</strong><br/><span style="color:var(--ink-muted);font-size:12px;">TinyMoE 8 专家（7×20 网格，90 活跃 + 50 中继）</span></td>
+            <td><code>shared_gpu_proxy</code> + <code>concurrent</code></td>
+            <td><strong>376.2 ms</strong><br/><span style="color:var(--ink-muted);font-size:12px;">IPC 中位 0.359 ms</span></td>
+            <td>1506.5 ms<br/><span style="color:var(--ink-muted);font-size:12px;">TTFT 5.36× 加速</span></td>
+            <td>TPOT <strong>4.00×</strong>（理论 3.77×）</td>
+            <td><strong>1868 MiB / 4.58 GiB</strong></td>
+            <td><span class="badge badge-ok">65/65 逐 token 一致</span></td>
+          </tr>
+          <tr>
+            <td><strong>离线千星四维参数扫描</strong><br/><span style="color:var(--ink-muted);font-size:12px;">288–2080 星 × 32 层全 MoE（默认 1056 星）</span></td>
+            <td>纯 Python 离线蒙特卡洛（复用同一求解器）</td>
+            <td colspan="2">与论文默认 1056 星趋势吻合，DP 代理时延误差 1.4%</td>
+            <td>最高达 <strong>5.07×–5.41×</strong></td>
+            <td>仅 CPU 秒级完成</td>
+            <td><span class="badge badge-host">覆盖 4 维物理扫描</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px;font-size:16px;">WSL 端最小复现命令（在 <code>/home/satlab/satellite-inference</code> 执行）</h3>
+      <div class="cmd-box">
+        <button class="copy-btn" type="button" data-copy-target="reproCmd">复制命令</button>
+        <pre id="reproCmd"># 1. 仅查看解析后的配置与 SpaceMoE 放置方案（不建容器，1 秒看清角色与期望时延）
+./satctl plan --config examples/local-rtx4060-spacemoe-fullsplit/experiment-tinymixtral-120sat.yaml --strategy spacemoe
+
+# 2. 运行 48 星连续两层拆分（独立 GPU 容器 + 并发刷网）
+sudo ./satctl run --config examples/local-rtx4060-spacemoe-48sat/experiment-2layer-tinymixtral.yaml \
+  --strategy spacemoe --network-apply-mode concurrent
+
+# 3. 运行 120 星全层拆分（路线 4 共享单 GPU 代理，默认已开启 concurrent）
+sudo ./satctl run --config examples/local-rtx4060-spacemoe-fullsplit/experiment-tinymixtral-120sat.yaml \
+  --strategy spacemoe
+
+# 4. 回收容器、执行六维离线审计、生成剥离指标报告、验证 65/65 逐 token 精确等价
+run_dir="runtime/runs/$(cat runtime/active-run)"
+sudo ./satctl down
+./satctl verify "$run_dir"
+python3 tools/analyze_spacemoe_benchmark.py "$run_dir"
+./runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py "$run_dir"</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>SpaceMoE 卫星分布式推理实验平台（<code>satellite-inference-main</code>）· 代码运行图解</div>
+    <div>文档生成日期：2026-12-22 20时 ｜ 完全离线单文件，可直接发给同事双击浏览</div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== 1. ARCHITECTURE MENTAL MODEL ==================== */
+  let archMode = "proxy";
+
+  const ARCH_CONTEXTS = {
+    proxy: [
+      {
+        cls: "host",
+        title: "1. 宿主机控制面进程",
+        tag: "satctl run",
+        tagCls: "badge-host",
+        body: "运行在 WSL 宿主机。负责读取 YAML（YAML Ain't Markup Language，YAML 配置格式）配置、计算轨道快照、运行 SpaceMoE 放置求解器、冻结输入哈希、按 5 秒节拍驱动动态拓扑回放并提交推理请求。"
+      },
+      {
+        cls: "opensn",
+        title: "2. OpenSN 宿主机守护进程",
+        tag: "NodeDaemon + etcd",
+        tagCls: "badge-opensn",
+        body: "OpenSN 监听 <code>127.0.0.1:18080</code> 的 REST（Representational State Transfer，表述性状态转移）接口。通过 Go 语言钩子读取 <code>satellite.json</code>，创建 120–140 个 Docker 容器、挂载每星配额，并用 <code>veth</code> 与 Linux <code>tc</code> 仿真星间链路传播时延与带宽。"
+      },
+      {
+        cls: "gpu",
+        title: "3. 宿主机唯一共享 GPU 服务（路线 4 核心）",
+        tag: "gpu_proxy_server.py",
+        tagCls: "badge-gpu",
+        body: "整台机器只启动这 <strong>1 个</strong> PyTorch + CUDA 进程：全网只占 1 份显存底座与 1 份全模型权重，按卫星编号 <code>sid</code> 逻辑隔离 <code>stages[sid]</code> 与 KV 缓存，通过线程池与独立 <code>torch.cuda.Stream</code> 并发算子。<strong>铁律：只算不转发</strong>，算完立刻原路退回发起请求的卫星容器。"
+      },
+      {
+        cls: "active-sat",
+        title: "4. 活跃计算卫星容器（60 或 90 颗）",
+        tag: "proxy_worker.py",
+        tagCls: "badge-active",
+        body: "<strong>不挂载 GPU 设备、严禁导入 <code>torch</code>/<code>transformers</code>/<code>numpy</code></strong>，仅跑纯 Python 标准库（单容器内存峰值 15–29 MiB）。收到上游 TCP 张量后，通过本地 UDS <code>/state/gpu-proxy.sock</code> 发二进制 RPC 向宿主机借算力，拿到结果后由本容器自己经 OpenSN 真实星间网络发给下一颗星。"
+      },
+      {
+        cls: "relay-sat",
+        title: "5. 纯中继卫星容器（60 或 50 颗）",
+        tag: "/bin/sleep infinity",
+        tagCls: "badge-relay",
+        body: "容器里<strong>不跑任何 Python 推理代码</strong>，也不挂载显卡（0 MiB 显存，单容器内存极低）。仅依靠 Linux 内核开启 <code>net.ipv4.ip_forward=1</code> 与动态下发的转发表，把途经本星的活跃星 TCP 流量沿着 <code>10.250.x.y/30</code> 激光链路逐跳转发。"
+      }
+    ],
+    container: [
+      {
+        cls: "host",
+        title: "1. 宿主机控制面进程",
+        tag: "satctl run",
+        tagCls: "badge-host",
+        body: "与模式 B 共用同一套控制面代码：配置两阶段解析 → 轨道链路生成 → SpaceMoE 双层放置求解 → 冻结 <code>scenario.json</code> 与 SHA-256（Secure Hash Algorithm 256-bit，256 位安全哈希算法）摘要 → 并发执行请求提交与每 5 秒动态路由刷新。"
+      },
+      {
+        cls: "opensn",
+        title: "2. OpenSN 宿主机守护进程",
+        tag: "NodeDaemon + etcd",
+        tagCls: "badge-opensn",
+        body: "通过 Go 钩子按角色差异化挂载资源：<strong>活跃计算星</strong>挂载 WSL 的 <code>/dev/dxg</code> GPU 设备与角色化内存配额（1024M–1664M）；<strong>纯中继星</strong>跳过 GPU 挂载（0 MiB 显存）。所有星间连接由内核 <code>veth</code> + <code>tc netem</code>（Network Emulator，网络仿真器）/<code>tbf</code>（Token Bucket Filter，令牌桶过滤器）真实塑形。"
+      },
+      {
+        cls: "active-sat",
+        title: "3. 独立 GPU 活跃计算卫星容器（12 或 20 颗）",
+        tag: "worker.py",
+        tagCls: "badge-active",
+        body: "每颗活跃星内部各自启动独立 <code>python -m satlab.inference.worker</code> 进程，只按键加载自己负责的模型权重分片到共享 RTX 5060。由于每个 PyTorch/CUDA 进程独占约 350–450 MiB 固定显存底座和 ~0.9–1.4 GiB 宿主机内存，因此该模式适合 48 星两层拆分（≤20 活跃星），扩展至 60–90 活跃星全层拆分时切换为模式 B。"
+      },
+      {
+        cls: "relay-sat",
+        title: "4. 纯中继卫星容器（36 或 28 颗）",
+        tag: "/bin/sleep infinity",
+        tagCls: "badge-relay",
+        body: "与模式 B 完全一致：零 Python、零 GPU 挂载、零显存占用，仅作为 Linux 内核 IP（Internet Protocol，网际协议）路由器，在动态变化的星间多跳拓扑中转发数据包。"
+      }
+    ]
+  };
+
+  function renderArchSvg(mode) {
+    if (mode === "proxy") {
+      return `
+      <svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="路线 4 共享单 GPU 代理架构图">
+        <defs>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <marker id="arrPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+
+        <!-- WSL Host outer box -->
+        <rect x="8" y="8" width="664" height="404" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="24" y="30" font-size="12.5" font-weight="700" fill="#475569">单台 WSL2 宿主机（RTX 5060 8 GB VRAM ｜ 24 GiB RAM）</text>
+
+        <!-- Top Row: Control Plane & OpenSN -->
+        <rect x="24" y="44" width="300" height="80" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+        <text x="38" y="66" font-size="13.5" font-weight="800" fill="#1e3a8a">① 宿主机控制面（satctl run）</text>
+        <text x="38" y="86" font-size="11.5" fill="#334155">配置解析 · 轨道仿真 · SpaceMoE 求解器</text>
+        <text x="38" y="104" font-size="11.5" fill="#334155">并发提交请求 (submit.sock) · 每 5s 驱动刷网</text>
+
+        <rect x="356" y="44" width="300" height="80" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+        <text x="370" y="66" font-size="13.5" font-weight="800" fill="#115e59">② OpenSN 守护进程（NodeDaemon）</text>
+        <text x="370" y="86" font-size="11.5" fill="#334155">Go 钩子建 120–140 容器 · 控 veth + tc 链路</text>
+        <text x="370" y="104" font-size="11.5" fill="#334155">concurrent 模式: 异步批量改边 + nsenter 灌路由</text>
+
+        <!-- Arrow Control -> OpenSN -->
+        <line x1="324" y1="84" x2="352" y2="84" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+        <!-- Middle: Host Shared GPU Proxy -->
+        <rect x="24" y="144" width="632" height="74" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <text x="40" y="167" font-size="13.5" font-weight="800" fill="#92400e">③ 宿主机唯一共享 GPU 服务（gpu_proxy_server.py）</text>
+        <text x="40" y="186" font-size="11.5" fill="#78350f">全网仅 1 份 CUDA 底座 + 1 份权重 ｜ 按 sid 逻辑隔离 stages[sid] &amp; KV 缓存 ｜ 多线程独立 CUDA Stream</text>
+        <text x="40" y="204" font-size="11.5" font-weight="700" fill="#b45309">铁律：只算不转发！算完立刻原路经 /state/gpu-proxy.sock 退回给调用容器（中位 IPC 0.36 ms）</text>
+
+        <!-- Bottom: Docker Container Network -->
+        <rect x="24" y="248" width="632" height="148" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="38" y="269" font-size="12" font-weight="700" fill="#0f766e">OpenSN 真实 Linux 容器网络（10.251.0.x/32 业务地址 · 10.250.x.y/30 点对点激光链路 · 真实多跳 TCP）</text>
+
+        <!-- Sat A -->
+        <rect x="40" y="284" width="176" height="96" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+        <text x="52" y="305" font-size="12.5" font-weight="800" fill="#5b21b6">④ 活跃计算星 A</text>
+        <text x="52" y="323" font-size="11" fill="#4c1d95">gateway / gateway_join</text>
+        <text x="52" y="341" font-size="11" fill="#475569">纯标准库 proxy_worker</text>
+        <text x="52" y="357" font-size="11" fill="#475569">无 GPU · 0 PyTorch</text>
+        <text x="52" y="372" font-size="10.5" font-weight="700" fill="#7c3aed">内存仅 15–29 MiB</text>
+
+        <!-- Relay -->
+        <rect x="252" y="294" width="176" height="76" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+        <text x="266" y="316" font-size="12.5" font-weight="800" fill="#334155">⑤ 纯中继卫星</text>
+        <text x="266" y="334" font-size="11" fill="#475569">/bin/sleep infinity</text>
+        <text x="266" y="351" font-size="11" fill="#475569">内核 ip_forward=1 逐跳转发</text>
+        <text x="266" y="365" font-size="10.5" font-weight="700" fill="#475569">0 Python · 0 MiB 显存</text>
+
+        <!-- Sat B -->
+        <rect x="464" y="284" width="176" height="96" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+        <text x="476" y="305" font-size="12.5" font-weight="800" fill="#5b21b6">④ 活跃计算星 B</text>
+        <text x="476" y="323" font-size="11" fill="#4c1d95">expert / join</text>
+        <text x="476" y="341" font-size="11" fill="#475569">纯标准库 proxy_worker</text>
+        <text x="476" y="357" font-size="11" fill="#475569">无 GPU · 0 PyTorch</text>
+        <text x="476" y="372" font-size="10.5" font-weight="700" fill="#7c3aed">内存仅 15–29 MiB</text>
+
+        <!-- Bidirectional UDS arrows -->
+        <line x1="128" y1="284" x2="128" y2="222" stroke="#d97706" stroke-width="2" marker-start="url(#arrAmber)" marker-end="url(#arrAmber)"/>
+        <text x="136" y="241" font-size="10.5" font-weight="700" fill="#b45309">本地 UDS RPC (0.36ms)</text>
+
+        <line x1="552" y1="284" x2="552" y2="222" stroke="#d97706" stroke-width="2" marker-start="url(#arrAmber)" marker-end="url(#arrAmber)"/>
+        <text x="434" y="241" font-size="10.5" font-weight="700" fill="#b45309">本地 UDS RPC (0.36ms)</text>
+
+        <!-- Real Network Arrows -->
+        <line x1="216" y1="332" x2="248" y2="332" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple)"/>
+        <line x1="428" y1="332" x2="460" y2="332" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple)"/>
+      </svg>`;
+    }
+
+    return `
+      <svg viewBox="0 0 680 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立 GPU 容器架构图">
+        <defs>
+          <marker id="arrBlue2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrPurple2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+          <marker id="arrAmber2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+
+        <rect x="8" y="8" width="664" height="384" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="24" y="30" font-size="12.5" font-weight="700" fill="#475569">单台 WSL2 宿主机 · 模式 A（container_gpu：独立容器直调共享 RTX 5060）</text>
+
+        <!-- Top Row -->
+        <rect x="24" y="46" width="300" height="78" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+        <text x="38" y="68" font-size="13.5" font-weight="800" fill="#1e3a8a">① 宿主机控制面（satctl run）</text>
+        <text x="38" y="88" font-size="11.5" fill="#334155">配置解析 · 轨道仿真 · SpaceMoE 求解器</text>
+        <text x="38" y="106" font-size="11.5" fill="#334155">请求提交 (submit.sock) · 每 5s 驱动刷网</text>
+
+        <rect x="356" y="46" width="300" height="78" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+        <text x="370" y="68" font-size="13.5" font-weight="800" fill="#115e59">② OpenSN 守护进程（NodeDaemon）</text>
+        <text x="370" y="88" font-size="11.5" fill="#334155">活跃星挂载 /dev/dxg + 角色内存限额</text>
+        <text x="370" y="106" font-size="11.5" fill="#334155">中继星跳过 GPU 挂载 · 控 veth + tc 链路</text>
+
+        <line x1="324" y1="85" x2="352" y2="85" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue2)"/>
+
+        <!-- Docker Network -->
+        <rect x="24" y="146" width="632" height="162" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="38" y="168" font-size="12" font-weight="700" fill="#0f766e">OpenSN 真实 Linux 容器网络（48 星连续两层拆分：12 或 20 颗活跃星 + 36 或 28 颗纯中继星）</text>
+
+        <rect x="40" y="184" width="182" height="106" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+        <text x="52" y="205" font-size="12.5" font-weight="800" fill="#5b21b6">③ 独立 GPU 活跃星 A</text>
+        <text x="52" y="223" font-size="11" fill="#4c1d95">satlab.inference.worker</text>
+        <text x="52" y="241" font-size="11" fill="#475569">独立 PyTorch + CUDA 进程</text>
+        <text x="52" y="257" font-size="11" fill="#475569">仅加载本星权重切片</text>
+        <text x="52" y="275" font-size="10.5" font-weight="700" fill="#b45309">每星固定 ~400 MiB 显存底座</text>
+
+        <rect x="252" y="198" width="176" height="78" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+        <text x="266" y="220" font-size="12.5" font-weight="800" fill="#334155">④ 纯中继卫星</text>
+        <text x="266" y="238" font-size="11" fill="#475569">/bin/sleep infinity</text>
+        <text x="266" y="255" font-size="11" fill="#475569">无 /dev/dxg · 0 MiB 显存</text>
+        <text x="266" y="269" font-size="10.5" font-weight="700" fill="#475569">内核路由逐跳转发 TCP</text>
+
+        <rect x="458" y="184" width="182" height="106" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+        <text x="470" y="205" font-size="12.5" font-weight="800" fill="#5b21b6">③ 独立 GPU 活跃星 B</text>
+        <text x="470" y="223" font-size="11" fill="#4c1d95">satlab.inference.worker</text>
+        <text x="470" y="241" font-size="11" fill="#475569">独立 PyTorch + CUDA 进程</text>
+        <text x="470" y="257" font-size="11" fill="#475569">仅加载本星权重切片</text>
+        <text x="470" y="275" font-size="10.5" font-weight="700" fill="#b45309">每星峰值 ~0.8–1.4 GiB 内存</text>
+
+        <line x1="222" y1="237" x2="248" y2="237" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple2)"/>
+        <line x1="428" y1="237" x2="454" y2="237" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple2)"/>
+
+        <!-- Shared GPU bar at bottom -->
+        <rect x="40" y="328" width="600" height="46" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+        <text x="56" y="356" font-size="12.5" font-weight="800" fill="#92400e">宿主机共享物理显卡 /dev/dxg（RTX 5060 8 GB）· 多进程 CUDA 驱动分时复用</text>
+
+        <line x1="130" y1="290" x2="130" y2="324" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrAmber2)"/>
+        <line x1="550" y1="290" x2="550" y2="324" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrAmber2)"/>
+      </svg>`;
+  }
+
+  function renderMentalModel() {
+    document.getElementById("archSvgContainer").innerHTML = renderArchSvg(archMode);
+    document.getElementById("archModeCallout").innerHTML = archMode === "proxy"
+      ? "<strong>为什么需要模式 B（路线 4）？</strong> 当把模型全部 10–12 层全部拆分部署到 120–140 颗星时，活跃星达 60–90 颗；如果每颗容器都起独立 PyTorch/CUDA 进程，光空壳显存底座就需要 25–40 GiB。路线 4 把 N 份 CUDA 底座坍缩为宿主机 1 份，<strong>140 星峰值显存仅 1.87 GiB、WSL 总内存仅 4.58 GiB</strong>，同时所有跨星张量 100% 走 OpenSN 真实容器网络。"
+      : "<strong>模式 A（<code>container_gpu</code>）的定位：</strong> 最原生的独立容器形态，零代理层开销，适合 48 星连续两层拆分（12–20 颗活跃星）作为基线对照与验证；在 <code>TinyMoE</code> 20 活跃星时 WSL 内存已达 18.1 GiB，正好定量界定了独立容器架构的单机上限。";
+
+    const listEl = document.getElementById("contextList");
+    listEl.innerHTML = ARCH_CONTEXTS[archMode].map(c => `
+      <div class="context-item ${c.cls}">
+        <h4><span>${c.title}</span><span class="badge ${c.tagCls}">${c.tag}</span></h4>
+        <p>${c.body}</p>
+      </div>
+    `).join("");
+  }
+
+  document.querySelectorAll("[data-arch-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      archMode = btn.dataset.archMode;
+      document.querySelectorAll("[data-arch-mode]").forEach(b => b.classList.toggle("active", b === btn));
+      renderMentalModel();
+    });
+  });
+
+  /* ==================== 2. 8-PHASE EXECUTION STEPPER ==================== */
+  const PHASES = [
+    {
+      num: "01",
+      short: "入口与两阶段配置解析",
+      subtitle: "satctl → cli.py → config.py",
+      title: "阶段 1：命令行入口与“先建网、后回填”两阶段配置解析",
+      activeLayers: ["host"],
+      summary: "把分散在多个 YAML 文件里的宿主机、模型、星座、网络、负载参数递归合并成唯一合法的实验字典 <code>cfg</code>。针对 SpaceMoE 自动放置，采用精妙的<strong>两阶段解析</strong>：第一阶段先建出星座网格和候选星间边；等阶段 3 求解器算出哪颗星当网关/专家/中继后，第二阶段再按角色精准回填 GPU 分配与内存/CPU（Central Processing Unit，中央处理器）限额。",
+      input: "用户终端命令（如 <code>sudo ./satctl run --config ... --strategy spacemoe</code>）与层级 YAML 配置文件。",
+      process: "<code>cli.py:main()</code> → <code>config.py:load_profile()</code> 合并组件 → <code>config.py:resolve()</code> 校验模型与执行模式 → 调用规划器后二次回填 <code>roles</code>/<code>gpus</code>/<code>satellite_limits</code>。",
+      output: "完整的内存配置对象 <code>cfg</code>（执行 <code>./satctl plan</code> 可直接打印为 JSON（JavaScript Object Notation，JavaScript 对象表示法）检查）。",
+      pitfall: "为什么配置解析要做“两阶段”？因为写配置文件时还不知道哪些卫星会被算法选为活跃星、哪些是纯中继星；如果一上来就给 140 颗星全分配 GPU 和 1.5 GB 内存，宿主机容量校验会直接报错！",
+      code: `# satlab/cli.py → satlab/config.py 核心流向
+raw = load_profile(args.config)               # 1. 递归加载 extends 与 components/*.yaml
+cfg = resolve(raw, path.parent, plan=True)    # 2. 校验 execution_mode / network_apply_mode
+#   ├─ 先构造星座网格 constellation_grid 与候选星间边 edges
+#   ├─ 调用 planner.choose(cfg, meta, opt, layers) 跑 SpaceMoE 求解器
+#   └─ 拿到 roles 后，二次回填每个节点的 gpus、satellite_limits 与 resolved_links
+execute(args, cfg)                            # 3. 移交 experiment.py 进入编排生命周期`
+    },
+    {
+      num: "02",
+      short: "极轨几何与空间链路仿真",
+      subtitle: "orbits.py → topology.py → trace.py",
+      title: "阶段 2：极轨圆柱星座轨道力学与动态空间链路轨迹生成",
+      activeLayers: ["host"],
+      summary: "把抽象的“48 / 120 / 140 颗卫星”变成真实的三维轨道运动与每 5 秒一帧的动态链路表。每条候选星间链路（ISL，Inter-Satellite Link）必须同时闯过<strong>四道物理关</strong>才能连通：无地球遮挡、距离在通信/滞回门限内、激光指向-捕获-跟踪（PAT，Pointing-Acquisition-Tracking）视距（LoS，Line-of-Sight）角速率不超限、通过确定性空间天气随机存活判定。",
+      input: "<code>constellation_grid</code>（轨道面数、每面星数、高度 550 km、倾角 87°、升交点赤经 RAAN（Right Ascension of the Ascending Node，升交点赤经）跨度）与物理阈值。",
+      process: "<code>make_edges()</code> 生成同轨环形 + 邻轨横向候选边 → <code>orbits.py:state_vector()</code> 解析计算每 5 秒位置与速度矢量（也支持外部 TLE（Two-Line Element Set，两行轨道根数）/SGP4（Simplified General Perturbations 4，简化常规摄动模型 4））→ <code>topology.py:from_positions()</code> 逐边算距离、光速传播时延 <code>1000*km/C</code> 与四道断链判据。",
+      output: "<code>topology-trace.jsonl</code>（如 180 秒窗口、步长 5 秒共 37 帧动态拓扑快照），并计算 SHA-256 摘要用于后续防篡改核验。",
+      pitfall: "空间天气断链不是“每次跑结果都不同”的野随机数，而是对 <code>(seed, t_s, min(a,b), max(a,b))</code> 做确定性 <code>blake2b</code> 哈希抽样——这保证了规划期、动态回放期和离线审计看到的是<strong>完全同一份动态断链轨迹</strong>。",
+      code: `# satlab/simulation/topology.py:from_positions() 单条星间链路四重物理判定
+km, visible = geometry(pos_a, pos_b)                          # ① 弦长与地球半径 6371 km 遮挡检测
+feasible = visible and km <= limit + (hysteresis if retained else 0)  # ② 建链/滞回门限
+if feasible and los_angular_rate(pos_a, vel_a, pos_b, vel_b) > max_rate:
+    feasible = False                                          # ③ 激光 PAT 视距角速率超限（极区易断）
+if feasible and not space_weather_alive(seed, t, a, b, prob):
+    feasible = False                                          # ④ 确定性空间天气存活判定
+one_way_ms = 1000.0 * km / 299792.458                         # 光速单向传播时延`
+    },
+    {
+      num: "03",
+      short: "SpaceMoE 双层放置求解",
+      subtitle: "planner.py → strategies/spacemoe.py",
+      title: "阶段 3：激活概率校准与 SpaceMoE 双层放置算法求解",
+      activeLayers: ["host"],
+      summary: "这是核心算法所在。利用离线在 8 基准校准集上测得的各层专家激活概率（<code>activation-profile-*.json</code>）与阶段 2 的多时隙动态拓扑，算出<strong>哪几颗星当主干网关、哪几颗星放哪号专家、其余当纯中继</strong>，同时支持一键切换三组论文消融基线（<code>rand_intra_cg</code>、<code>rand_intra</code>、<code>rand_place</code>）。",
+      input: "多时隙动态链路快照、离线专家激活概率分布、模型层数与每层专家数（4 或 8）。",
+      process: "① <code>partition_ring_subnets()</code> 沿轨道环把星座等分为若干子网；② <code>central_gateway_in_subnet()</code> 选出每个子网几何中心作为网关；③ <code>_ip_fib_expected_decode_ms()</code> 按真实内核最短路计算每对卫星的期望传输时延；④ <code>solve_intra_layer_experts()</code> 按论文<strong>定理 1 反序配对</strong>（激活概率越高的热门专家，放到 <code>gw→s→join</code> 期望路径时延越短的卫星）；⑤ <code>surrogate_layer_latency_dp()</code> 用 O(IK) 动态规划（DP，Dynamic Programming）算出理论代理时延。",
+      output: "<code>partition-plan.json</code>：完整角色表 <code>roles</code>（<code>pipeline</code> / <code>gateway</code> / <code>gateway_join</code> / <code>join</code> / <code>expert</code> / <code>relay</code>）、流水线顺序 <code>stage_order</code> 与理论代理时延。",
+      pitfall: "遇到“连续拆分两层”或“全 10–12 层闭环拆分”时，上一层的 <code>join</code> 和下一层的 <code>gateway</code> 是同一颗卫星！代码用 <code>gateway_join</code> 角色把合并与下一层门控路由无缝融合在同一颗星上。",
+      code: `# satlab/planning/strategies/spacemoe.py:plan_pipeline_spacemoe()
+subnets = partition_ring_subnets(grid, stage_count)           # 1. 沿环等分子网（y_delta=2）
+stage_order = [central_gateway_in_subnet(grid, ...) ...]      # 2. 选每子网几何中心作网关
+expected_xfer = _ip_fib_expected_decode_ms(cfg, ...)          # 3. 与 Linux FIB 同源的期望路径时延
+# 4. 论文定理 1：热门专家(概率降序) <-> 优质卫星(gw->s->join 时延升序) 一一反序配对
+ranked_sats = sorted(candidates, key=lambda s: expected_path_ms[s])
+expert_order = sorted(range(I), key=lambda i: -probs[i])
+for rank_idx, exp_idx in enumerate(expert_order):
+    chosen_experts[exp_idx] = ranked_sats[rank_idx]
+# 5. O(I*K) 精确代理层时延（基于 PPSWOR 重要度权重）
+surrogate_ms = surrogate_layer_latency_dp(assigned_taus, weights, top_k)`
+    },
+    {
+      num: "04",
+      short: "冻结输入与 OpenSN 建网",
+      subtitle: "experiment.py → instance_spec.py → opensn_controller.py",
+      title: "阶段 4：冻结实验输入、拉起全部卫星容器与构建星间虚拟网络",
+      activeLayers: ["host", "opensn", "active", "relay"],
+      summary: "把所有输入与计划固化进 <code>runtime/runs/&lt;run_id&gt;/</code> 并记下 SHA-256，防止实验中途配置漂移；随后写出 Go 钩子配置 <code>satellite.json</code>，调用 OpenSN 创建全部 48–140 个 Docker 容器、连接 <code>veth</code> 虚拟网线、给每星配置回环业务 IP <code>10.251.0.&lt;id&gt;/32</code> 与点对点链路 IP <code>10.250.x.y/30</code>，并写入首帧全网内核路由。",
+      input: "解析完的 <code>cfg</code>、<code>partition-plan.json</code>、<code>resource-map.json</code>。",
+      process: "<code>experiment.py:freeze()</code> 固化文件与哈希 → <code>instance_spec.py:configure()</code> 生成 <code>satellite.json</code>（含每个容器挂载、CPU/内存 cgroup（Control Group，控制组）上限及 GPU 开关）→ <code>opensn_controller.py:initial()</code> 调 OpenSN API（Application Programming Interface，应用程序编程接口）建容器、开 <code>ip_forward=1</code>、配 <code>tc netem/tbf</code> 与首帧路由。",
+      output: "48–140 个运行中的隔离卫星容器，全网连通且初始时延/带宽与路由全部在 Linux 内核生效。",
+      pitfall: "注意容器默认启动命令就是极轻量的 <code>/bin/sleep infinity</code>！纯中继星永远停在这一步，只靠内核转发网络包，根本不需要启动任何 Python 进程。",
+      code: `# deploy/opensn/instance_spec.py Go 钩子：决定哪颗容器挂 GPU
+if gpu != "" {   // 只有 container_gpu 下的活跃星非空；relay 星与路线 4 全部为空！
+    hostConfig.Devices = append(hostConfig.Devices,
+        container.DeviceMapping{PathOnHost: "/dev/dxg", PathInContainer: "/dev/dxg"})
+}
+# satlab/simulation/opensn_controller.py:initial() 容器网络初始化
+ip addr replace 10.251.0.<id>/32 dev lo            # 持久业务地址（拓扑变它不变）
+sysctl -qw net.ipv4.ip_forward=1                   # 开启内核 IP 路由转发
+ip addr replace 10.250.<x>.<y>/30 dev <vlink>      # 点对点激光链路地址`
+    },
+    {
+      num: "05",
+      short: "按角色加载模型与工作进程就绪",
+      subtitle: "deployment.py → loader.py → mixtral.py → gpu_proxy_server.py",
+      title: "阶段 5：仅在活跃星启动工作进程，按键分片加载权重与建连就绪",
+      activeLayers: ["host", "gpu", "active"],
+      summary: "只在非 <code>relay</code> 的活跃计算星启动推理进程。模型加载器 <code>loader.py</code> 不会把整个大模型读进每颗星，而是只从 safetensors 权重索引里<strong>精准挑出当前卫星负责的张量键</strong>（例如某颗专家星只加载自己那 1 个 MLP（Multi-Layer Perceptron，多层感知机）专家的 3 个矩阵，仅 24 MiB！）。所有活跃星通过持久 TCP 长连接彼此握手，入口星监听 <code>/state/submit.sock</code> 后宣告全网就绪。",
+      input: "运行中的卫星容器、本地只读挂载的模型权重目录与角色规划表。",
+      process: "<strong>模式 B（路线 4）</strong>：宿主机先启动唯一的 <code>gpu_proxy_server.py</code> 加载 1 份全模型各星分片到 GPU，再并发在 60–90 颗活跃星容器内拉起纯标准库 <code>proxy_worker.py</code>。<br/><strong>模式 A（独立容器）</strong>：并发在 12–20 颗活跃星内拉起 <code>worker.py</code> 各自加载所属切片到共享显卡。",
+      output: "每颗活跃星写 <code>ready</code> 事件到 <code>inference-events.jsonl</code>（附实测 <code>cgroup</code> 限额与显存），入口星打开 <code>submit.sock</code>。",
+      pitfall: "全网所有活跃星加载的权重体积之和 <strong>严格等于 1 份完整模型</strong>，没有任何重复拷贝；<code>proxy_worker.py</code> 启动时还通过 <code>_assert_stdlib_only()</code> 硬断言禁止 <code>torch</code>/<code>transformers</code>/<code>numpy</code> 出现在内存里。",
+      code: `# satlab/orchestration/deployment.py:start_workers()
+active_nodes = [n for n in NODES if roles.get(str(n), "pipeline") != "relay"]
+if exec_mode == "shared_gpu_proxy":
+    start_gpu_proxy(CFG, STATE)           # 宿主机先起唯一 GPU 服务 (/state/gpu-proxy.sock)
+# 仅在 active_nodes 并发 docker exec -d 拉起 proxy_worker 或 worker
+# 每个活跃星在 serve() 中：
+#   1. 监听 10.251.0.<id>:43106 接收上游 TCP 帧
+#   2. 主动连接下游（gateway 连 join + 全部 experts；expert 连 join）
+#   3. 入口首星(rank==1) 打开 /state/submit.sock 等待宿主机发提示词`
+    },
+    {
+      num: "06",
+      short: "并发推理与每 5 秒动态刷网",
+      subtitle: "experiment.py → worker/proxy_worker → replay.py",
+      title: "阶段 6：双线程池并发推进——在线推理 + 每 5 秒动态拓扑回放",
+      activeLayers: ["host", "opensn", "gpu", "active", "relay"],
+      summary: "这是真正产生实验数据的阶段！<code>experiment.py:run_workload()</code> 记下统一的单调时钟原点 <code>origin_ns</code>，同时开出两个线程池：<strong>网络回放线程</strong>每 5 秒（支持 <code>trace_loop: true</code> 循环回放）刷新全网星间通断、时延、带宽和内核 FIB；<strong>推理客户端线程</strong>把 65 条基准提示词逐条发往入口星 <code>submit.sock</code>，驱动跨星 Prefill/Decode 流水线与 Top-2 MoE 扇出合并（详细帧流转见下方第 3 节剧场）。",
+      input: "<code>workload.jsonl</code>（65 条提示词，含 1 条预热 + 8 基准 × 8 条）与 <code>topology-trace.jsonl</code>。",
+      process: "客户端发提示词 → 入口星排队准入 → 各层按 <code>step</code> / <code>moe_dispatch</code> / <code>moe_residual</code> / <code>moe_result</code> / <code>moe_ack</code> / <code>token</code> / <code>release</code> 二进制协议帧接力 → 后台 <code>replay.py</code> 每 5 秒触发 <code>OpenSNController.apply()</code> 异步批量改边并 <code>nsenter</code> 并发灌路由。",
+      output: "<code>responses.jsonl</code>（每条请求的完整输出文本、token 序列、TTFT（Time To First Token，首 token 延迟）与 TPOT（Time Per Output Token，单 token 生成时延））、<code>inference-events.jsonl</code>、<code>network-events.jsonl</code> 与 <code>metrics.json</code>。",
+      pitfall: "动态回放循环取模时特意采用左闭右开槽位 <code>[t_0 .. t_{M-2}]</code>、周期 <code>T = 180 s</code>，确保每个快照在长跑中的实际停留时间权重与规划期 DP 计算完全一致！",
+      code: `# satlab/orchestration/experiment.py:run_workload()
+controller.apply(link_state(first), hold_ms)       # 应用 t=0 初始快照
+origin = time.monotonic_ns()                       # 统一全局单调时钟原点
+with ThreadPoolExecutor(1) as network, ThreadPoolExecutor(...) as clients:
+    clock = network.submit(replay, controller, trace, hold_ms, origin, True, loop, stop_event)
+    for arrival, _, prompt, tokens, meta in requests:
+        deployment.submit(state, [prompt], tokens, meta=[meta])  # 经 submit.sock 送入口星
+    stop_event.set(); clock.result()               # 全部请求完成后优雅停止循环回放`
+    },
+    {
+      num: "07",
+      short: "秒级回收、六维审计与逐 token 校验",
+      subtitle: "satctl down → verify.py → check_end_to_end_tokens.py",
+      title: "阶段 7：批量容器秒级回收、六维离线闭环审计与逐 token 数值等价检验",
+      activeLayers: ["host", "opensn"],
+      summary: "实验跑完后，<code>satctl down</code> 先终止宿主机 GPU 服务，再一次性批量 <code>docker kill</code> 秒级清理 48–140 个容器和 <code>veth</code> 链路。随后所有校验完全离线进行，不依赖运行中的容器：<strong>既查系统工程正确性，也查数学数值精确性</strong>。",
+      input: "归档运行目录 <code>runtime/runs/&lt;run_id&gt;/</code> 下的全部 JSON/JSONL（JSON Lines，按行分隔的 JSON 文本格式）日志。",
+      process: "① <code>satctl verify</code> 执行六维核验：请求完整性、角色与层数一致性、零中继启动 & 纯标准库断言、容器 <code>cgroup</code> 配额实测一致、每层每专家路由 token 总数精确守恒、每帧内核链路与路由快照与 <code>topology-trace.jsonl</code> 逐帧吻合；<br/>② <code>analyze_spacemoe_benchmark.py</code> 剥离未拆分层并拆算路线 4 三笔账（IPC / GPU / 纯网络）；<br/>③ <code>check_end_to_end_tokens.py</code> 在单进程参考模型上重跑同一批 65 条提示词，逐 token 比对分布式结果。",
+      output: "六维审计通过报告、指标汇总表，以及 <strong>65/65（100%）逐 token 精确等价证明</strong>。",
+      pitfall: "为什么逐 token 比对能做到 100% 一致而非“差不多”？因为推理默认贪心解码（<code>argmax</code>），且校验脚本自动继承归档 <code>scenario.json</code> 中的 <code>CUBLAS_WORKSPACE_CONFIG</code> 确定性设置，确保任何微小的路由错位或张量打包 bug 都会立刻暴露！",
+      code: `# 离线验真三连击
+sudo ./satctl down                                      # 批量秒级回收容器与 OpenSN 守护进程
+./satctl verify "$run_dir"                              # 六维离线闭环审计 (satlab/observability/verify.py)
+python3 tools/analyze_spacemoe_benchmark.py "$run_dir"  # 剥离拆分层指标 & 路线 4 三笔账
+./runtime/worker/python/bin/python tests/moe/check_end_to_end_tokens.py "$run_dir"  # 逐 token 比对`
+    },
+    {
+      num: "08",
+      short: "分支：1056 星千星离线评测",
+      subtitle: "tools/eval_spacemoe_constellation.py",
+      title: "阶段 8（并行分支）：脱离容器上限的千星级离线评测与四维参数扫描",
+      activeLayers: ["host"],
+      summary: "单台宿主机最多真机跑百星量级（48–140 星）。为了与 SpaceMoE 原论文的千星实验（默认 1056 星 33×32、32 层全 MoE）直接对标，仓库提供了纯 Python 离线评测工具，<strong>100% 复用阶段 2 与阶段 3 同一套轨道物理与放置求解器代码</strong>，只把“Docker 容器真实收发”替换为多时隙 PPSWOR（Probability-Proportional-to-Size Sampling Without Replacement，不放回按规模比例抽样）蒙特卡洛抽样评估。",
+      input: "四维控制变量扫描参数：轨道高度（550–12000 km）、星座规模（288–2080 星）、空间天气存活率（75%–100%）、激光 PAT 角速率门限（0.04–0.16 deg/s）。",
+      process: "复用 <code>orbits.py</code> + <code>topology.py</code> 生成多时隙物理图 → 复用 <code>spacemoe.py:plan_full_constellation_spacemoe()</code> 分别求解四策略放置 → <code>evaluate_monte_carlo_e2e_ms()</code> 精确抽样每层激活的 Top-K 专家并累加端到端（E2E，End-to-End）时延。",
+      output: "四维敏感性曲线数据（直接复现原论文 Figure 7(a)–(d) 趋势，2080 星时 SpaceMoE 加速达 5.41×，DP 代理与蒙特卡洛实测误差仅 1.4%）。",
+      pitfall: "离线评测与真机容器实验不是“两套各写各的代码”——它们底层共享完全同一个 <code>spacemoe.py</code> 求解器与 <code>topology.py</code> 物理引擎，保证了千星理论外推与 48–140 星真机实测的严谨一致性。",
+      code: `# tools/eval_spacemoe_constellation.py 复用同一套内核
+from satlab.simulation.orbits import make_cylindrical_orbits
+from satlab.simulation.topology import make_edges, from_positions
+from satlab.planning.strategies.spacemoe import (
+    plan_full_constellation_spacemoe,   # 与真机共用核心放置逻辑
+    evaluate_monte_carlo_e2e_ms,        # O(I*K) 零拒绝 PPSWOR 蒙特卡洛评估
+)`
+    }
+  ];
+
+  let currentPhase = 0;
+
+  function renderMiniArch(activeLayers) {
+    const isLit = (k) => activeLayers.includes(k);
+    const box = (x, y, w, h, key, fill, stroke, textColor, title, sub) => `
+      <g class="${isLit(key) ? "svg-lit" : "svg-dim"}">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${isLit(key) ? 2.4 : 1.2}"/>
+        <text x="${x + w / 2}" y="${y + 21}" text-anchor="middle" font-size="12" font-weight="800" fill="${textColor}">${title}</text>
+        <text x="${x + w / 2}" y="${y + 37}" text-anchor="middle" font-size="10.5" fill="#475569">${sub}</text>
+      </g>`;
+    return `
+      <svg viewBox="0 0 680 62" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="当前阶段活跃组件指示图">
+        ${box(4, 6, 126, 48, "host", "#eff6ff", "#2563eb", "#1e3a8a", "宿主机控制面", "satctl / planner")}
+        ${box(140, 6, 126, 48, "opensn", "#f0fdfa", "#0d9488", "#115e59", "OpenSN 守护", "Docker / veth / tc")}
+        ${box(276, 6, 128, 48, "gpu", "#fffbeb", "#d97706", "#92400e", "共享 GPU 服务", "路线 4 宿主机算力")}
+        ${box(414, 6, 128, 48, "active", "#f5f3ff", "#7c3aed", "#5b21b6", "活跃计算星容器", "worker / proxy")}
+        ${box(552, 6, 124, 48, "relay", "#f1f5f9", "#475569", "#334155", "纯中继星容器", "内核路由转发")}
+      </svg>`;
+  }
+
+  function renderPhases() {
+    const listEl = document.getElementById("phaseList");
+    listEl.innerHTML = PHASES.map((p, idx) => `
+      <button type="button" class="phase-btn ${idx === currentPhase ? "active" : ""}" data-phase-idx="${idx}">
+        <span class="phase-num">${p.num}</span>
+        <span>
+          <div class="phase-btn-title">${p.short}</div>
+          <div class="phase-btn-sub">${p.subtitle}</div>
+        </span>
+      </button>
+    `).join("");
+
+    listEl.querySelectorAll("[data-phase-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentPhase = Number(btn.dataset.phaseIdx);
+        renderPhases();
+      });
+    });
+
+    const p = PHASES[currentPhase];
+    document.getElementById("phaseCounter").textContent = `${currentPhase + 1} / ${PHASES.length}`;
+    document.getElementById("prevPhaseBtn").disabled = currentPhase === 0;
+    document.getElementById("nextPhaseBtn").disabled = currentPhase === PHASES.length - 1;
+
+    document.getElementById("phaseDetail").innerHTML = `
+      <div class="phase-detail-top">
+        <div>
+          <span class="badge badge-host" style="margin-bottom:6px;">Phase ${p.num} · ${p.subtitle}</span>
+          <h3 class="phase-detail-title">${p.title}</h3>
+        </div>
+      </div>
+
+      <div class="mini-arch">
+        <div class="mini-arch-caption">
+          <span><strong>当前阶段正在活跃的执行上下文（高亮亮起，休眠部分变暗）：</strong></span>
+          <span>可按键盘 ← / → 快速切换</span>
+        </div>
+        ${renderMiniArch(p.activeLayers)}
+      </div>
+
+      <p style="margin:0 0 12px;font-size:14.5px;color:var(--ink-secondary);">${p.summary}</p>
+
+      <div class="io-grid">
+        <div class="io-box">
+          <h5>📥 上游输入</h5>
+          <p>${p.input}</p>
+        </div>
+        <div class="io-box">
+          <h5>⚙️ 核心动作与函数</h5>
+          <p>${p.process}</p>
+        </div>
+        <div class="io-box">
+          <h5>📤 产出物与去向</h5>
+          <p>${p.output}</p>
+        </div>
+      </div>
+
+      <div class="pitfall-box">
+        <strong>💡 读者最容易问 / 避坑提示：</strong> ${p.pitfall}
+      </div>
+
+      <details class="code-disclosure">
+        <summary>查看本阶段核心源码调用骨架（真实文件与函数名）</summary>
+        <div class="code-disclosure-body">
+          <pre>${escapeHtml(p.code)}</pre>
+        </div>
+      </details>
+    `;
+  }
+
+  document.getElementById("prevPhaseBtn").addEventListener("click", () => {
+    if (currentPhase > 0) { currentPhase--; renderPhases(); }
+  });
+  document.getElementById("nextPhaseBtn").addEventListener("click", () => {
+    if (currentPhase < PHASES.length - 1) { currentPhase++; renderPhases(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if (e.key === "ArrowLeft" && currentPhase > 0) { currentPhase--; renderPhases(); }
+    if (e.key === "ArrowRight" && currentPhase < PHASES.length - 1) { currentPhase++; renderPhases(); }
+  });
+
+  /* ==================== 3. TOKEN JOURNEY THEATER ==================== */
+  let theaterMode = "proxy";
+  let theaterStep = 0;
+  let theaterTimer = null;
+
+  const TOKEN_STEPS = [
+    {
+      label: "① 请求进入入口星",
+      frame: "UDS JSON → submit.sock",
+      title: "步骤 1：宿主机通过 submit.sock 提交提示词到入口首星",
+      activeNodes: ["client", "gw"],
+      activeEdges: ["c_gw"],
+      proxyNote: "宿主机 <code>deployment.submit()</code> 把提示词写入共享卷 <code>/state/submit.sock</code>。入口星容器（<code>rank=1</code>）里的 <code>ProxyScheduler</code> 排队准入后，发一次本地 <code>op=tokenize</code> UDS RPC 给宿主机完成分词，随后发起 Prefill 或 Decode 步进。",
+      containerNote: "宿主机 <code>deployment.submit()</code> 把提示词写入共享卷 <code>/state/submit.sock</code>。入口星容器（<code>rank=1</code>）里的 <code>Scheduler</code> 直接使用容器内本地 <code>AutoTokenizer</code> 分词并控流准入（<code>max_active</code> / <code>max_pending</code>）。",
+      codeRef: "deployment.py:submit() → scheduler.py:Scheduler.submit() / proxy_worker.py:ProxyScheduler.submit()"
+    },
+    {
+      label: "② 网关执行注意力与 Top-2 路由",
+      frame: "gateway_step → Top-2 选出 2 颗专家星",
+      title: "步骤 2：网关星完成自注意力计算，门控网络选出 Top-2 激活专家",
+      activeNodes: ["gw", "gpu_proxy"],
+      activeEdges: ["gw_gpu"],
+      proxyNote: "网关容器调用 <code>op=gateway_step</code>（经 <code>/state/gpu-proxy.sock</code>）：宿主机 GPU 服务在网关专属 <code>stages[gw]</code> 与 KV 缓存上算完自注意力、LayerNorm 与 Router Top-2 门控，打包好残差张量 <code>hidden</code> 与被选中 2 颗专家的输入切片 <code>z</code>，<strong>立即原路退回网关容器</strong>（不转发！）。",
+      containerNote: "网关容器直接在本地 CUDA 上执行 <code>MixtralRouterStage.step()</code>：完成自注意力、更新本星 KV 缓存、经过门控网络选出每个 token 对应的 Top-2 专家编号与权重分数，并把待发张量转为 BF16（Brain Floating Point 16，16 位脑浮点数）原始字节流。",
+      codeRef: "adapters/mixtral.py:MixtralRouterStage.step() ｜ gpu_proxy_server.py:_pack_gateway_outputs()"
+    },
+    {
+      label: "③ 经真网并发扇出（穿中继星）",
+      frame: "TCP 43106: moe_dispatch + moe_residual",
+      title: "步骤 3：网关容器沿 OpenSN 真实多跳网络并发扇出给专家星与合并星",
+      activeNodes: ["gw", "relay", "e1", "e2", "join"],
+      activeEdges: ["gw_relay", "relay_e1", "relay_e2", "gw_join"],
+      proxyNote: "网关容器用 <code>asyncio.gather()</code> <strong>同时</strong>发出两类持久 TCP（端口 43106，8 字节定长头 <code>!II</code> + JSON 头 + 二进制张量）帧：① <code>moe_dispatch</code> 发给被选中的专家星（仅发给被激活的 Top-2，其余专家零流量）；② <code>moe_residual</code> 把残差张量与路由权重发给下游合并星。数据包真实穿过 <code>veth</code>、<code>tc netem/tbf</code> 队列和纯中继星内核转发！",
+      containerNote: "与模式 B 的网络传输<strong>完全一致</strong>！网关容器的 <code>process_gateway()</code> 经由持久 TCP 长连接（<code>TCP_NODELAY=1</code>）并发发出 <code>moe_dispatch</code> 与 <code>moe_residual</code>，沿 Linux 内核转发表穿越多跳星间激光链路与纯中继星。",
+      codeRef: "worker.py:process_gateway() / proxy_worker.py:_fanout_gateway_slices() → transport.py:send_frame()"
+    },
+    {
+      label: "④ 专家星并发计算并送往合并星",
+      frame: "expert_step → TCP moe_result",
+      title: "步骤 4：被激活的专家星并发执行前馈网络，经真网把结果发往合并星",
+      activeNodes: ["e1", "e2", "gpu_proxy", "join"],
+      activeEdges: ["e1_gpu", "e2_gpu", "e1_join", "e2_join"],
+      proxyNote: "两颗被选中的专家容器各自收到 <code>moe_dispatch</code> 后，并发向宿主机发 <code>op=expert_step</code>（宿主机线程池为每线程绑定独立 <code>torch.cuda.Stream</code> 并行算完 <code>MixtralExpertMLP</code>，耗时极短且中位 IPC 仅 0.36 ms），拿回输出字节后，由<strong>专家容器自己</strong>经 OpenSN 真实网络发出 <code>moe_result</code> 帧给合并星。",
+      containerNote: "被选中的专家容器在各自进程内调用 <code>MixtralExpertStage.expert_step()</code>，利用本星专属的专家权重完成 SwiGLU MLP 计算，随后直接把结果字节封装成 <code>moe_result</code> 帧经真实星间 TCP 链路发给下游合并星。",
+      codeRef: "worker.py:process_expert() / proxy_worker.py:process_expert() → adapters/mixtral.py:MixtralExpertMLP"
+    },
+    {
+      label: "⑤ 合并星汇聚加权 + 接力下一层",
+      frame: "combine_and_join → TCP moe_ack",
+      title: "步骤 5：合并星凑齐所有专家输出，加权残差相加并回传 moe_ack",
+      activeNodes: ["join", "gpu_proxy", "gw"],
+      activeEdges: ["join_gpu", "join_ack"],
+      proxyNote: "合并星（连续多拆分层/全层拆分时角色为 <code>gateway_join</code>）在 <code>accept_residual()</code> 中等待本步所有活跃专家的 <code>moe_result</code> 到齐后，发 <code>op=combine_and_join</code> 给宿主机：算完加权求和 + 残差相加，若还不是最后一层，直接在同一 RPC 内顺手算完下一层的注意力与门控并退回容器继续下一跳；同时给上游网关发回 <code>moe_ack</code> 确认帧。",
+      containerNote: "合并星收齐该层所有 <code>moe_result</code>（哪怕比 <code>moe_residual</code> 先到达也会先暂存在 <code>self.results</code> 字典里防乱序）后，在 GPU 上按路由权重做加权求和并与残差相加，向网关发回 <code>moe_ack</code>，然后无缝进入下一层推理。",
+      codeRef: "worker.py:accept_residual() / proxy_worker.py:accept_residual() → gpu_proxy_server.py:_combine_tensors()"
+    },
+    {
+      label: "⑥ 回传 Token 并干净释放 KV 缓存",
+      frame: "token 回环 → 单趟 release（杜绝环网风暴）",
+      title: "步骤 6：末级生成 token 回传入口星；生成结束后单趟清理全网 KV 缓存",
+      activeNodes: ["join", "gw", "client", "e1", "e2"],
+      activeEdges: ["join_tok", "c_gw"],
+      proxyNote: "全层闭环拆分（<code>full_split=true</code>）中，最后一层的 <code>join</code> 正好回到入口首星（<code>final_join=true</code>）：算完 <code>lm_head</code> 得到 <code>token_id</code> 送入本地 <code>_token_queue</code>，若未达到 <code>max_new_tokens</code> 且非序列结束符（EOS，End of Sequence），立刻触发下一个 Decode 步；全部生成完后，入口星向各星发出 <code>release</code> 释放 KV 缓存，并靠 <code>if self.rank < self.count</code> 终止转发，绝不绕圈形成风暴！",
+      containerNote: "48 星两层拆分中，末级 <code>join</code>（<code>rank == count</code>）把生成的 <code>token_id</code> 沿回环边发回入口星，触发下一步 Decode。生成完成后，入口星发 <code>release</code> 沿流水线单趟清理 KV 缓存，并在末级 <code>release_join()</code> 的 <code>if self.rank < self.count:</code> 处精确终止（已修复早期环网释放风暴隐患）。",
+      codeRef: "worker.py:release_from_ingress() / release_join() → proxy_worker.py:ProxyScheduler.reply_token()"
+    }
+  ];
+
+  function renderTheaterSvg(mode, stepIdx) {
+    const st = TOKEN_STEPS[stepIdx];
+    const litN = (id) => st.activeNodes.includes(id);
+    const litE = (id) => st.activeEdges.includes(id);
+    const isProxy = mode === "proxy";
+
+    const nodeOpacity = (id) => litN(id) ? "1" : "0.34";
+    const edgeStyle = (id, color, dash = "") => {
+      const active = litE(id);
+      return `stroke="${active ? color : "#cbd5e1"}" stroke-width="${active ? 3 : 1.5}" ${dash ? `stroke-dasharray="${dash}"` : ""} opacity="${active ? 1 : 0.45}"`;
+    };
+
+    return `
+      <svg viewBox="0 0 640 365" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Token 星际漫游动态图">
+        <defs>
+          <marker id="tArrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#7c3aed"/></marker>
+          <marker id="tArrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#2563eb"/></marker>
+          <marker id="tArrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#d97706"/></marker>
+          <marker id="tArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#15803d"/></marker>
+          <marker id="tArrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#cbd5e1"/></marker>
+        </defs>
+
+        <!-- Background region: OpenSN real network -->
+        <rect x="12" y="102" width="616" height="250" rx="12" fill="#f8fafc" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="5 4"/>
+        <text x="24" y="122" font-size="11.5" font-weight="700" fill="#0f766e">OpenSN 真实容器网络（TCP 43106 · veth + tc netem/tbf · 动态内核 FIB）</text>
+
+        <!-- Host Client -->
+        <g opacity="${nodeOpacity("client")}">
+          <rect x="16" y="14" width="166" height="62" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="${litN("client") ? 2.4 : 1.4}"/>
+          <text x="99" y="39" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a">宿主机客户端</text>
+          <text x="99" y="57" text-anchor="middle" font-size="10.5" fill="#475569">satctl / submit.sock</text>
+        </g>
+
+        <!-- Host GPU Proxy (shown prominently in proxy mode; shown as "Container Local CUDA" notice in container mode) -->
+        ${isProxy ? `
+        <g opacity="${nodeOpacity("gpu_proxy")}">
+          <rect x="216" y="14" width="408" height="62" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="${litN("gpu_proxy") ? 2.6 : 1.4}"/>
+          <text x="420" y="38" text-anchor="middle" font-size="12.5" font-weight="800" fill="#92400e">宿主机唯一 SharedGPUProxyServer（/state/gpu-proxy.sock）</text>
+          <text x="420" y="57" text-anchor="middle" font-size="10.5" fill="#b45309">按 sid 隔离算子与 KV 缓存 · 严禁内部跨星转发 · 算完原路退回容器</text>
+        </g>` : `
+        <g opacity="0.85">
+          <rect x="216" y="14" width="408" height="62" rx="9" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="420" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">当前为独立容器模式（container_gpu）</text>
+          <text x="420" y="57" text-anchor="middle" font-size="10.5" fill="#64748b">无宿主机 GPU 代理：每个活跃计算星容器内直接调本地 PyTorch / CUDA</text>
+        </g>`}
+
+        <!-- Edges: Client <-> Gateway -->
+        <line x1="99" y1="76" x2="99" y2="152" ${edgeStyle("c_gw", "#2563eb")} marker-end="url(#${litE("c_gw") ? "tArrB" : "tArrS"})" marker-start="url(#${litE("c_gw") ? "tArrB" : "tArrS"})"/>
+
+        <!-- Edges: UDS RPC (only in proxy mode) -->
+        ${isProxy ? `
+          <line x1="150" y1="156" x2="265" y2="78" ${edgeStyle("gw_gpu", "#d97706", "4 3")} marker-end="url(#${litE("gw_gpu") ? "tArrA" : "tArrS"})" marker-start="url(#${litE("gw_gpu") ? "tArrA" : "tArrS"})"/>
+          <line x1="398" y1="142" x2="398" y2="78" ${edgeStyle("e1_gpu", "#d97706", "4 3")} marker-end="url(#${litE("e1_gpu") ? "tArrA" : "tArrS"})" marker-start="url(#${litE("e1_gpu") ? "tArrA" : "tArrS"})"/>
+          <line x1="422" y1="226" x2="462" y2="78" ${edgeStyle("e2_gpu", "#d97706", "4 3")} marker-end="url(#${litE("e2_gpu") ? "tArrA" : "tArrS"})" marker-start="url(#${litE("e2_gpu") ? "tArrA" : "tArrS"})"/>
+          <line x1="556" y1="156" x2="556" y2="78" ${edgeStyle("join_gpu", "#d97706", "4 3")} marker-end="url(#${litE("join_gpu") ? "tArrA" : "tArrS"})" marker-start="url(#${litE("join_gpu") ? "tArrA" : "tArrS"})"/>
+        ` : ""}
+
+        <!-- Edges inside OpenSN network -->
+        <!-- gw -> relay -->
+        <line x1="176" y1="196" x2="218" y2="196" ${edgeStyle("gw_relay", "#7c3aed")} marker-end="url(#${litE("gw_relay") ? "tArrP" : "tArrS"})"/>
+        <!-- relay -> e1 & e2 -->
+        <line x1="304" y1="186" x2="344" y2="170" ${edgeStyle("relay_e1", "#7c3aed")} marker-end="url(#${litE("relay_e1") ? "tArrP" : "tArrS"})"/>
+        <line x1="304" y1="210" x2="344" y2="246" ${edgeStyle("relay_e2", "#7c3aed")} marker-end="url(#${litE("relay_e2") ? "tArrP" : "tArrS"})"/>
+        <!-- gw -> join residual (bottom curve) -->
+        <path d="M 108 236 Q 320 332 544 238" fill="none" ${edgeStyle("gw_join", "#2563eb", "6 3")} marker-end="url(#${litE("gw_join") ? "tArrB" : "tArrS"})"/>
+        <text x="325" y="302" text-anchor="middle" font-size="10.5" font-weight="700" fill="${litE("gw_join") ? "#2563eb" : "#94a3b8"}">moe_residual（残差 + 路由权重）</text>
+        <!-- e1, e2 -> join -->
+        <line x1="454" y1="170" x2="494" y2="188" ${edgeStyle("e1_join", "#7c3aed")} marker-end="url(#${litE("e1_join") ? "tArrP" : "tArrS"})"/>
+        <line x1="454" y1="246" x2="494" y2="212" ${edgeStyle("e2_join", "#7c3aed")} marker-end="url(#${litE("e2_join") ? "tArrP" : "tArrS"})"/>
+        <!-- join -> gw ack / token return -->
+        <path d="M 556 238 Q 332 356 96 238" fill="none" ${edgeStyle(litE("join_tok") ? "join_tok" : "join_ack", "#15803d", "4 3")} marker-end="url(#${(litE("join_ack") || litE("join_tok")) ? "tArrG" : "tArrS"})"/>
+        <text x="325" y="336" text-anchor="middle" font-size="10.5" font-weight="700" fill="${(litE("join_ack") || litE("join_tok")) ? "#15803d" : "#94a3b8"}">${litE("join_tok") ? "token 回传入口星 & 单趟 release 清理 KV" : "moe_ack 确认回传网关"}</text>
+
+        <!-- Node: Gateway -->
+        <g opacity="${nodeOpacity("gw")}">
+          <rect x="28" y="156" width="148" height="80" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="${litN("gw") ? 2.6 : 1.5}"/>
+          <text x="102" y="180" text-anchor="middle" font-size="12.5" font-weight="800" fill="#5b21b6">网关星 gateway</text>
+          <text x="102" y="198" text-anchor="middle" font-size="10.5" fill="#475569">10.251.0.&lt;g&gt;:43106</text>
+          <text x="102" y="216" text-anchor="middle" font-size="10.5" fill="#6d28d9">Attention + Top-2 路由</text>
+        </g>
+
+        <!-- Node: Relay -->
+        <g opacity="${nodeOpacity("relay")}">
+          <rect x="220" y="164" width="84" height="64" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="${litN("relay") ? 2.4 : 1.4}"/>
+          <text x="262" y="188" text-anchor="middle" font-size="11.5" font-weight="800" fill="#334155">纯中继星</text>
+          <text x="262" y="205" text-anchor="middle" font-size="10" fill="#475569">0 Python</text>
+          <text x="262" y="219" text-anchor="middle" font-size="10" fill="#475569">内核路由转发</text>
+        </g>
+
+        <!-- Node: Expert 1 -->
+        <g opacity="${nodeOpacity("e1")}">
+          <rect x="346" y="142" width="108" height="54" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="${litN("e1") ? 2.5 : 1.4}"/>
+          <text x="400" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">专家星 E_a</text>
+          <text x="400" y="182" text-anchor="middle" font-size="10" fill="#475569">Top-1 选中专家</text>
+        </g>
+
+        <!-- Node: Expert 2 -->
+        <g opacity="${nodeOpacity("e2")}">
+          <rect x="346" y="218" width="108" height="54" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="${litN("e2") ? 2.5 : 1.4}"/>
+          <text x="400" y="240" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">专家星 E_b</text>
+          <text x="400" y="258" text-anchor="middle" font-size="10" fill="#475569">Top-2 选中专家</text>
+        </g>
+
+        <!-- Node: Join / GatewayJoin -->
+        <g opacity="${nodeOpacity("join")}">
+          <rect x="496" y="156" width="120" height="80" rx="10" fill="#ecfdf5" stroke="#15803d" stroke-width="${litN("join") ? 2.6 : 1.5}"/>
+          <text x="556" y="180" text-anchor="middle" font-size="12" font-weight="800" fill="#166534">合并星 join</text>
+          <text x="556" y="198" text-anchor="middle" font-size="10" fill="#15803d">(或 gateway_join)</text>
+          <text x="556" y="216" text-anchor="middle" font-size="10" fill="#475569">加权合并 + 接力下层</text>
+        </g>
+      </svg>`;
+  }
+
+  function renderTheater() {
+    const pillsEl = document.getElementById("theaterPills");
+    pillsEl.innerHTML = TOKEN_STEPS.map((s, idx) => `
+      <button type="button" class="step-pill ${idx === theaterStep ? "active" : ""}" data-theater-step="${idx}">${s.label}</button>
+    `).join("");
+    pillsEl.querySelectorAll("[data-theater-step]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopTheaterAuto();
+        theaterStep = Number(btn.dataset.theaterStep);
+        renderTheater();
+      });
+    });
+
+    document.getElementById("theaterSvgContainer").innerHTML = renderTheaterSvg(theaterMode, theaterStep);
+
+    const st = TOKEN_STEPS[theaterStep];
+    document.getElementById("theaterExplain").innerHTML = `
+      <div>
+        <div style="margin-bottom:8px;"><span class="frame-tag">${st.frame}</span></div>
+        <h3 style="margin:0 0 10px;font-size:17px;line-height:1.35;">${st.title}</h3>
+        <p style="margin:0;font-size:14px;color:var(--ink-secondary);line-height:1.7;">
+          ${theaterMode === "proxy" ? st.proxyNote : st.containerNote}
+        </p>
+      </div>
+      <div style="padding-top:12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--ink-muted);">
+        <div><strong>对应源码路径：</strong></div>
+        <div style="margin-top:4px;font-family:var(--mono);color:var(--ink);">${st.codeRef}</div>
+      </div>
+    `;
+  }
+
+  function stopTheaterAuto() {
+    if (theaterTimer) {
+      clearInterval(theaterTimer);
+      theaterTimer = null;
+      document.getElementById("theaterPlayBtn").textContent = "▶ 自动演示";
+    }
+  }
+
+  document.querySelectorAll("[data-theater-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      theaterMode = btn.dataset.theaterMode;
+      document.querySelectorAll("[data-theater-mode]").forEach(b => b.classList.toggle("active", b === btn));
+      renderTheater();
+    });
+  });
+  document.getElementById("theaterPrevBtn").addEventListener("click", () => {
+    stopTheaterAuto();
+    theaterStep = (theaterStep - 1 + TOKEN_STEPS.length) % TOKEN_STEPS.length;
+    renderTheater();
+  });
+  document.getElementById("theaterNextBtn").addEventListener("click", () => {
+    stopTheaterAuto();
+    theaterStep = (theaterStep + 1) % TOKEN_STEPS.length;
+    renderTheater();
+  });
+  document.getElementById("theaterPlayBtn").addEventListener("click", () => {
+    if (theaterTimer) {
+      stopTheaterAuto();
+    } else {
+      document.getElementById("theaterPlayBtn").textContent = "⏸ 暂停演示";
+      theaterTimer = setInterval(() => {
+        theaterStep = (theaterStep + 1) % TOKEN_STEPS.length;
+        renderTheater();
+      }, 2800);
+    }
+  });
+
+  /* ==================== 4. INTERACTIVE CODE MAP ==================== */
+  const CODE_FILES = [
+    {
+      path: "satlab/cli.py",
+      group: "entry",
+      tags: ["all", "entry", "sys"],
+      where: "宿主机控制面",
+      whereCls: "badge-host",
+      one: "所有命令的总入口（plan / up / run / down / verify / orbit）",
+      detail: "定义 CLI（Command-Line Interface，命令行接口）子命令与覆盖参数（如 <code>--strategy</code>、<code>--network-apply-mode</code>），读取配置后分发给规划输出、轨道导出、离线校验或完整实验编排。",
+      funcs: ["parse()", "read_scenario()", "main()"],
+      upstream: "终端脚本 <code>./satctl</code>",
+      downstream: "<code>satlab/config.py</code>、<code>satlab/orchestration/experiment.py</code>、<code>satlab/observability/verify.py</code>"
+    },
+    {
+      path: "satlab/config.py",
+      group: "entry",
+      tags: ["all", "entry", "sys"],
+      where: "宿主机控制面",
+      whereCls: "badge-host",
+      one: "递归合并层级 YAML 配置，完成 SpaceMoE 两阶段解析",
+      detail: "处理 <code>extends</code> 与 <code>components</code> 组合；第一阶段校验 <code>execution_mode</code>、<code>network_apply_mode</code>、模型架构与候选边；调用规划器得到各星角色后，第二阶段按角色回填 GPU 选择器与 <code>cgroup</code> 资源配额。",
+      funcs: ["load_profile()", "merge()", "resolve()", "active_state()"],
+      upstream: "<code>satlab/cli.py</code>",
+      downstream: "<code>satlab/planning/planner.py</code>、<code>satlab/resources/limits.py</code>、<code>satlab/simulation/orbits.py</code>"
+    },
+    {
+      path: "satlab/simulation/orbits.py",
+      group: "sim",
+      tags: ["all", "sim", "algo"],
+      where: "宿主机 / 离线共用",
+      whereCls: "badge-opensn",
+      one: "极轨圆柱星座轨道生成器与三维位置/速度计算",
+      detail: "把 <code>planes × sats_per_plane</code> 极轨网格映射为卫星编号与圆轨道根数，解析计算任意时刻 <code>t</code> 的三维地心坐标与速度矢量（供激光 PAT 角速率计算），同时支持外部 TLE/SGP4 轨道源。",
+      funcs: ["parse_constellation_grid()", "make_cylindrical_orbits()", "state_vector()", "tle_states()"],
+      upstream: "<code>config.py</code>、<code>trace.py</code>、<code>eval_spacemoe_constellation.py</code>",
+      downstream: "<code>satlab/simulation/topology.py</code>"
+    },
+    {
+      path: "satlab/simulation/topology.py",
+      group: "sim",
+      tags: ["all", "sim", "algo"],
+      where: "宿主机 / 离线共用",
+      whereCls: "badge-opensn",
+      one: "候选星间边构建与四重空间物理断链判定",
+      detail: "构建圆柱网格同轨+邻轨候选 ISL，逐帧执行四道物理检测：地球遮挡几何、距离与滞回门限、激光 PAT 视距角速率上限、确定性 <code>blake2b</code> 空间天气存活抽样，并计算光速单向传播时延。",
+      funcs: ["make_edges()", "geometry()", "los_angular_rate()", "space_weather_alive()", "from_positions()"],
+      upstream: "<code>trace.py</code>、<code>config.py</code>",
+      downstream: "输出动态快照供 <code>spacemoe.py</code> 规划与 <code>replay.py</code> 回放"
+    },
+    {
+      path: "satlab/planning/strategies/spacemoe.py",
+      group: "algo",
+      tags: ["all", "algo"],
+      where: "宿主机 / 离线共用",
+      whereCls: "badge-host",
+      one: "SpaceMoE 核心算法：双层放置求解器、消融基线与 O(IK) DP 代理",
+      detail: "论文算法本体！包含环形等分子网、中心网关选举、与内核同源的期望路径时延计算、定理 1 热门专家反序配对、单层/连续多层/全层闭环 <code>gateway_join</code> 角色编排，以及 PPSWOR 权重拟合、精确零拒绝抽样和 O(IK) 理论代理时延 DP。",
+      funcs: ["partition_ring_subnets()", "central_gateway_in_subnet()", "solve_intra_layer_experts()", "surrogate_layer_latency_dp()", "plan_pipeline_spacemoe()", "plan_full_constellation_spacemoe()"],
+      upstream: "<code>satlab/planning/planner.py</code>、<code>tools/eval_spacemoe_constellation.py</code>",
+      downstream: "回填 <code>roles</code> / <code>stage_order</code> / <code>moe.splits</code> 到 <code>config.py</code>"
+    },
+    {
+      path: "deploy/opensn/instance_spec.py",
+      group: "orch",
+      tags: ["all", "orch", "sys"],
+      where: "宿主机 + OpenSN Go 钩子",
+      whereCls: "badge-opensn",
+      one: "生成 satellite.json 与 Go overlay 钩子，控制每星容器 GPU 与配额挂载",
+      detail: "把每颗卫星的只读挂载、CPU 配额、内存上限、绑核配置和 GPU 开关写入 <code>satellite.json</code>。OpenSN 的 <code>NodeDaemon</code> 创建每个容器前读取该文件：纯中继星与路线 4 全员不挂 <code>/dev/dxg</code>，实现零显存浪费。",
+      funcs: ["configure()", "build()", "GO_HOOK（注入 instance_module.go）"],
+      upstream: "<code>satlab/orchestration/experiment.py</code>",
+      downstream: "<code>opensn-satlab-daemon</code>（Docker 容器创建）"
+    },
+    {
+      path: "satlab/simulation/opensn_controller.py",
+      group: "sim",
+      tags: ["all", "sim", "sys"],
+      where: "宿主机控制面",
+      whereCls: "badge-opensn",
+      one: "OpenSN 控制器：建容器、异步批量改边、O(1) 全局校验与快速回收",
+      detail: "封装 OpenSN REST 接口与 Python SDK（Software Development Kit，软件开发工具包）。支持 <code>serial</code> 与 <code>concurrent</code> 两种刷网模式：并发模式缓存拓扑清单与容器 PID（Process Identifier，进程标识符），使用 <code>put_link_parameter_async()</code> 批量下发链路参数并用单次全局 <code>ip</code> + <code>tc</code> 完成校验，结束时批量 <code>docker kill</code> 秒级回收。",
+      funcs: ["initial()", "set_edges_batch()", "parse_all_qdiscs()", "apply()", "stop_deployment()"],
+      upstream: "<code>experiment.py</code>、<code>replay.py</code>",
+      downstream: "OpenSN <code>NodeDaemon</code>、<code>routing_policy.py</code>"
+    },
+    {
+      path: "satlab/simulation/routing_policy.py",
+      group: "sim",
+      tags: ["all", "sim", "sys"],
+      where: "宿主机 → 各容器内核",
+      whereCls: "badge-opensn",
+      one: "最短路转发表计算与 nsenter 并发内核 FIB 下发",
+      detail: "以当前存活链路的单向微秒时延为权跑 Dijkstra 最短路，为每颗卫星生成 <code>route replace 10.251.x.y/32 via ...</code> 批处理指令；并发模式下由 16 线程池直接 <code>nsenter -t &lt;pid&gt; -n ip -batch -</code> 写入目标容器网络命名空间。",
+      funcs: ["next_hops()", "install_routes()"],
+      upstream: "<code>opensn_controller.py</code>（以及 <code>spacemoe.py</code> 规划期复用 <code>next_hops</code>）",
+      downstream: "每个卫星容器的 Linux 内核路由表"
+    },
+    {
+      path: "satlab/orchestration/experiment.py",
+      group: "orch",
+      tags: ["all", "orch", "sys"],
+      where: "宿主机控制面",
+      whereCls: "badge-host",
+      one: "实验全生命周期总控：冻结输入、建网、并发推理与动态回放调度",
+      detail: "用文件锁保证单机实验互斥；<code>freeze()</code> 归档所有输入与 SHA-256；<code>provision()</code> 建网并拉起活跃星工作进程；<code>run_workload()</code> 以统一单调时钟原点并行驱动 <code>replay.py</code> 与请求提交。",
+      funcs: ["freeze()", "provision()", "run_workload()", "execute()"],
+      upstream: "<code>satlab/cli.py</code>",
+      downstream: "<code>deployment.py</code>、<code>opensn_controller.py</code>、<code>replay.py</code>"
+    },
+    {
+      path: "satlab/orchestration/deployment.py",
+      group: "orch",
+      tags: ["all", "orch", "sys"],
+      where: "宿主机控制面",
+      whereCls: "badge-host",
+      one: "启停路线 4 宿主机 GPU 服务、并发拉起活跃星工作进程与提交请求",
+      detail: "先校验宿主机容量，再按 <code>execution_mode</code> 分支：路线 4 下先启动 <code>gpu_proxy_server.py</code> 并等待 <code>gpu-proxy.ready</code>，再并发在活跃星容器内拉起 <code>proxy_worker.py</code>；独立模式下直接拉起 <code>worker.py</code>。同时负责 <code>submit()</code> 请求投递。",
+      funcs: ["validate_host()", "start_gpu_proxy()", "stop_gpu_proxy()", "start_workers()", "submit()"],
+      upstream: "<code>satlab/orchestration/experiment.py</code>",
+      downstream: "<code>gpu_proxy_server.py</code>、各活跃星容器内的 <code>worker.py</code> / <code>proxy_worker.py</code>"
+    },
+    {
+      path: "satlab/models/adapters/mixtral.py",
+      group: "infer",
+      tags: ["all", "infer", "algo"],
+      where: "GPU 算力侧（容器或宿主机代理）",
+      whereCls: "badge-gpu",
+      one: "Mixtral / TinyMoE 分角色模型适配器（四类阶段切片）",
+      detail: "把完整 MoE 模型按角色拆解为四个独立可加载的 PyTorch 模块：普通流水线段 <code>MixtralStage</code>、网关门控段 <code>MixtralRouterStage</code>、链式合并兼下一层网关 <code>MixtralGatewayJoinStage</code>、单专家前馈模块 <code>MixtralExpertStage</code>，以及末级合并段 <code>MixtralJoinStage</code>。",
+      funcs: ["MixtralStage", "MixtralRouterStage", "MixtralGatewayJoinStage", "MixtralJoinStage", "MixtralExpertStage"],
+      upstream: "<code>satlab/inference/stage.py</code>、<code>loader.py</code>",
+      downstream: "供 <code>worker.py</code> 或 <code>gpu_proxy_server.py</code> 直接调用"
+    },
+    {
+      path: "satlab/inference/gpu_proxy_server.py",
+      group: "infer",
+      tags: ["all", "infer", "sys"],
+      where: "宿主机唯一共享 GPU 进程",
+      whereCls: "badge-gpu",
+      one: "路线 4 核心：单进程共享显存底座 + 按星逻辑隔离 + 严禁内部转发",
+      detail: "监听 <code>/state/gpu-proxy.sock</code> 的二进制帧服务。在宿主机一次性加载所有活跃星的模型切片（全网 1 份权重 + 1 份 CUDA 上下文），为每颗星建独立锁与 KV 缓存，线程池每线程绑定独立 <code>torch.cuda.Stream</code> 并发执行 <code>stage_step</code>/<code>gateway_step</code>/<code>expert_step</code>/<code>combine_and_join</code>。",
+      funcs: ["SharedGPUProxyServer.__init__()", "_pack_gateway_outputs()", "_combine_tensors()", "_execute_sync()", "handle_client()"],
+      upstream: "各活跃星容器内的 <code>proxy_worker.py</code>",
+      downstream: "<code>adapters/mixtral.py</code>（宿主机 RTX 5060 GPU）"
+    },
+    {
+      path: "satlab/inference/proxy_worker.py",
+      group: "infer",
+      tags: ["all", "infer", "sys"],
+      where: "活跃计算星容器（路线 4）",
+      whereCls: "badge-active",
+      one: "路线 4 容器侧代理：纯 Python 标准库实现真实星间 TCP 转发 + UDS 借算力",
+      detail: "启动强制断言禁止导入 <code>torch</code>/<code>transformers</code>/<code>numpy</code>，单容器内存峰值仅 15–29 MiB。完整实现星间 TCP 43106 连接建立、Top-2 并发扇出、合并等待、入口调度与 <code>release</code> 释放，同时记录每步精确的 <code>ipc_ms</code> 与 <code>gpu_compute_ms</code>。",
+      funcs: ["_assert_stdlib_only()", "IPCClient.call()", "ProxyScheduler", "ProxyWorker._fanout_gateway_slices()", "ProxyWorker.accept_residual()"],
+      upstream: "上游卫星 TCP 帧 & <code>submit.sock</code>",
+      downstream: "下游卫星 TCP 帧（经 OpenSN 真网）+ 宿主机 <code>gpu-proxy.sock</code>"
+    },
+    {
+      path: "satlab/inference/worker.py",
+      group: "infer",
+      tags: ["all", "infer", "sys"],
+      where: "活跃计算星容器（独立模式）",
+      whereCls: "badge-active",
+      one: "独立 GPU 容器推理进程：直接在本容器执行 PyTorch 与星间 TCP 通信",
+      detail: "模式 A（<code>container_gpu</code>）下运行在 48 星活跃容器内，逻辑与 <code>proxy_worker.py</code> 严格对称，但算子直接在本容器挂载的 <code>/dev/dxg</code> 上运行。包含对环网 <code>release</code> 释放风暴的 <code>rank &lt; count</code> 终止修复。",
+      funcs: ["Worker.serve()", "process_gateway()", "process_expert()", "accept_residual()", "release_join()"],
+      upstream: "上游卫星 TCP 帧 & <code>submit.sock</code>",
+      downstream: "本地 PyTorch CUDA + 下游卫星 TCP 帧"
+    },
+    {
+      path: "satlab/observability/verify.py",
+      group: "obs",
+      tags: ["all", "obs", "sys"],
+      where: "宿主机离线核验",
+      whereCls: "badge-ok",
+      one: "六维离线闭环审计器，确保每组实验归档真实可信、零作弊",
+      detail: "离线核查六大维度：① 请求与响应集合一致；② 活跃星角色与加载层精确匹配，中继星绝未启动工作进程，路线 4 确认纯标准库；③ 每星实测 <code>cgroup</code> CPU/内存/绑核符合计划；④ 每步转发与路由/合并次数精确对齐；⑤ 各专家处理的 token 总和严格守恒；⑥ 每帧内核链路生效与路由快照与 <code>topology-trace.jsonl</code> 逐帧一致。",
+      funcs: ["verify()"],
+      upstream: "<code>./satctl verify &lt;run_dir&gt;</code>",
+      downstream: "输出 JSON 审计摘要"
+    },
+    {
+      path: "tools/eval_spacemoe_constellation.py",
+      group: "obs",
+      tags: ["all", "obs", "algo"],
+      where: "宿主机离线千星仿真",
+      whereCls: "badge-host",
+      one: "1056 星千星级离线评测与四维物理参数扫描脚本",
+      detail: "直接复用 <code>orbits.py</code>、<code>topology.py</code> 与 <code>spacemoe.py</code>，在 288–2080 星 × 32 层全 MoE 星座上完成轨道高度、星座规模、空间天气存活率、激光 PAT 角速率门限四维扫描，复现原论文核心曲线。",
+      funcs: ["CLI 扫描入口", "调用 plan_full_constellation_spacemoe() & evaluate_monte_carlo_e2e_ms()"],
+      upstream: "科研命令行批量评测",
+      downstream: "输出四策略对比 JSON 与论文图表数据"
+    },
+    {
+      path: "tools/analyze_spacemoe_benchmark.py",
+      group: "obs",
+      tags: ["all", "obs", "sys"],
+      where: "宿主机离线分析",
+      whereCls: "badge-ok",
+      one: "8 基准实验深度剖析工具（纯拆分层剥离 + 路线 4 三笔账拆解）",
+      detail: "读取归档中的事件日志，按 8 个数据集拆分统计 TTFT/TPOT，剥离未拆分流水线段以精确对比纯拆分层实测网络时延与 DP 理论值，并在路线 4 归档中把总时延拆解为“本地 IPC / GPU 计算 / 真实星间网络”三笔账。",
+      funcs: ["剥离纯拆分层 Decode 网络时延", "路线 4 三笔账统计", "动态刷新耗时统计"],
+      upstream: "实验完成后离线分析",
+      downstream: "实验记录表与汇报图表"
+    },
+    {
+      path: "tests/moe/check_end_to_end_tokens.py",
+      group: "obs",
+      tags: ["all", "obs", "algo"],
+      where: "宿主机离线数值验真",
+      whereCls: "badge-ok",
+      one: "单进程参考模型逐 token 精确等价校验",
+      detail: "自动读取归档 <code>scenario.json</code> 的模型与确定性环境变量，在单进程原生 PyTorch 上重跑同样的 65 条提示词，逐条逐 token 校验分布式卫星集群的生成序列是否 100% 比特级一致。",
+      funcs: ["单进程参考推理与 token_ids 逐项比对"],
+      upstream: "实验完成后离线验真",
+      downstream: "65/65 逐 token 等价通过证明"
+    }
+  ];
+
+  const MAP_FILTERS = [
+    { id: "all", label: "全部核心文件 (18)" },
+    { id: "algo", label: "⭐ 算法研究重点 (5)" },
+    { id: "sys", label: "🛠️ 系统工程重点 (13)" },
+    { id: "entry", label: "入口与配置" },
+    { id: "sim", label: "轨道与网络仿真" },
+    { id: "orch", label: "编排与容器建网" },
+    { id: "infer", label: "分布式推理与路线 4" },
+    { id: "obs", label: "审计与千星工具" }
+  ];
+
+  let activeMapFilter = "all";
+  let selectedFilePath = CODE_FILES[0].path;
+
+  function renderCodeMap() {
+    const chipsEl = document.getElementById("mapChips");
+    chipsEl.innerHTML = MAP_FILTERS.map(f => `
+      <button type="button" class="chip ${f.id === activeMapFilter ? "active" : ""}" data-map-filter="${f.id}">${f.label}</button>
+    `).join("");
+    chipsEl.querySelectorAll("[data-map-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeMapFilter = btn.dataset.mapFilter;
+        renderCodeMap();
+      });
+    });
+
+    const q = document.getElementById("mapSearch").value.trim().toLowerCase();
+    const filtered = CODE_FILES.filter(f => {
+      const okFilter = f.tags.includes(activeMapFilter) || f.group === activeMapFilter;
+      const okQuery = !q || (f.path + " " + f.one + " " + f.detail + " " + f.funcs.join(" ")).toLowerCase().includes(q);
+      return okFilter && okQuery;
+    });
+
+    if (filtered.length && !filtered.some(f => f.path === selectedFilePath)) {
+      selectedFilePath = filtered[0].path;
+    }
+
+    const listEl = document.getElementById("fileList");
+    listEl.innerHTML = filtered.length ? filtered.map(f => `
+      <div class="file-card ${f.path === selectedFilePath ? "active" : ""}" data-file-path="${f.path}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <span class="badge ${f.whereCls}" style="font-size:11px;">${f.where}</span>
+        </div>
+        <div class="file-path">${f.path}</div>
+        <div class="file-one">${f.one}</div>
+      </div>
+    `).join("") : `<div class="card" style="grid-column:1/-1;color:var(--ink-muted);">没有匹配的文件，请换个关键词或切换筛选标签。</div>`;
+
+    listEl.querySelectorAll("[data-file-path]").forEach(card => {
+      card.addEventListener("click", () => {
+        selectedFilePath = card.dataset.filePath;
+        renderCodeMap();
+      });
+    });
+
+    const sel = CODE_FILES.find(f => f.path === selectedFilePath);
+    const inspEl = document.getElementById("fileInspector");
+    if (!sel) {
+      inspEl.innerHTML = `<div style="color:var(--ink-muted);">请选择左侧任意源码文件查看详情。</div>`;
+      return;
+    }
+    inspEl.innerHTML = `
+      <div style="margin-bottom:8px;"><span class="badge ${sel.whereCls}">${sel.where}</span></div>
+      <div style="font-family:var(--mono);font-size:15px;font-weight:800;word-break:break-all;margin-bottom:8px;">${sel.path}</div>
+      <p style="margin:0 0 14px;font-size:14px;color:var(--ink-secondary);line-height:1.65;">${sel.detail}</p>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">关键类 / 函数</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${sel.funcs.map(fn => `<code>${fn}</code>`).join("")}
+        </div>
+      </div>
+      <div style="font-size:13px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:10px 12px;">
+        <div style="margin-bottom:6px;"><strong>⬆️ 上游调用者：</strong>${sel.upstream}</div>
+        <div><strong>⬇️ 下游交互方：</strong>${sel.downstream}</div>
+      </div>
+    `;
+  }
+
+  document.getElementById("mapSearch").addEventListener("input", renderCodeMap);
+
+  /* ==================== 5. Q&A CARDS ==================== */
+  const QA_ITEMS = [
+    {
+      q: "Q1：单机只有一张 8 GB 显卡，怎么跑 140 颗卫星还不算“作弊”？",
+      a: "路线 4（<code>shared_gpu_proxy</code>）采用严格的<strong>“宿主机借算力，容器走真网”</strong>纪律：<br/>1) 宿主机只起 1 个 PyTorch/CUDA 进程，把 90 份独立 CUDA 底座坍缩为 1 份，按星编号隔离模块与 KV 缓存；<br/>2) 所有卫星容器严格禁止导入 <code>torch</code>/<code>transformers</code>/<code>numpy</code>，且宿主机<strong>绝不内部转发</strong>任何跨星张量——算完立即经本地 UDS 退回原容器，必须由容器自己穿过 OpenSN 真实 <code>veth</code>、<code>tc</code> 链路与纯中继星转发；<br/>3) 实测“三笔账”完全透明可验：单次 UDS IPC 中位仅 <code>0.356–0.398 ms</code>（占整网 TPOT 不足 3.5%），GPU 计算占 6%–8%，<strong>超过 90% 仍是真实星间多跳网络时延</strong>。"
+    },
+    {
+      q: "Q2：纯中继卫星容器里什么推理代码都没跑，数据包是怎么穿过它的？",
+      a: "容器建网初始化时，<code>opensn_controller.py:initial()</code> 已经为全部 48–140 个容器做了三件事：① 在 <code>lo</code> 网卡绑定业务 IP <code>10.251.0.&lt;id&gt;/32</code>；② 开启 Linux 内核参数 <code>net.ipv4.ip_forward=1</code> 并关闭反向路径过滤 <code>rp_filter=0</code>；③ 为每条连接该星的 <code>veth</code> 配好 <code>10.250.x.y/30</code> 点对点地址。之后每 5 秒由 <code>routing_policy.py</code> 用 <code>nsenter</code> 灌入最新内核 FIB。因此即便中继容器内只跑 <code>/bin/sleep infinity</code>，Linux 内核网络栈依然完全按真实路由逐跳转发活跃星的 TCP 流量。"
+    },
+    {
+      q: "Q3：每 5 秒就改一次链路通断和路由表，正在发张量的 TCP 连接会断吗？",
+      a: "<strong>不会因切换路径而断连！</strong>核心巧思在于地址分层：活跃卫星之间的持久 TCP 长连接绑定在永不掉线的回环业务地址 <code>10.251.0.&lt;id&gt;/32:43106</code> 上，而不是绑定在某条易断的 <code>10.250.x.y</code> 物理链路接口上。每 5 秒动态刷网只是更新 <code>10.251.x.y/32</code> 对应的下一跳，只要全网仍有可达多跳路径，内核自动改道重路由。即使在 140 星极区偶发短暂双断，TCP 协议栈也会自动指数退避重传并在下一 5 秒快照恢复（零丢包、零崩溃）。"
+    },
+    {
+      q: "Q4：怎么确保这套分布式容器系统算出来的结果和单机模型完全一致？",
+      a: "两道硬核验收关卡：<br/>1) <strong>六维离线审计（<code>satctl verify</code>）</strong>：逐条核查请求响应、角色/层数、零中继启动、实测 <code>cgroup</code> 配额、每层 Top-2 路由与专家处理 token 守恒、以及每一帧内核链路和路由快照是否 100% 对齐 <code>topology-trace.jsonl</code>；<br/>2) <strong>逐 token 数值验真（<code>tests/moe/check_end_to_end_tokens.py</code>）</strong>：自动继承同款确定性环境，在单进程参考模型上跑完同一批 65 条基准提示词，比对每个生成的 <code>token_id</code>。全部 22 组真实容器运行归档均达成 <strong>65/65（100%）逐 token 精确一致</strong>。"
+    },
+    {
+      q: "Q5：SpaceMoE 论文的双层放置算法，在源码里具体是怎么落地的？",
+      a: "全部集中在 <code>satlab/planning/strategies/spacemoe.py</code>：<br/>• <strong>层间（Inter-layer）</strong>：<code>partition_ring_subnets()</code> 沿轨道环向按 <code>y_delta</code> 将圆柱星座切成互不重叠的子网，<code>central_gateway_in_subnet()</code> 取每子网几何中心作为该层网关；<br/>• <strong>层内（Intra-layer）</strong>：先用与 Linux FIB 同源的 <code>_ip_fib_expected_decode_ms()</code> 算每颗候选星的 <code>gw → s → join</code> 期望路径时延，再由 <code>solve_intra_layer_experts()</code> 执行论文<strong>定理 1 反序配对</strong>（激活概率越高的热门专家放到期望路径时延越短的卫星）；<br/>• <strong>理论评估</strong>：<code>surrogate_layer_latency_dp()</code> 在 O(IK) 复杂度内算出精确代理时延，与真机实测误差控制在 10% 以内。"
+    },
+    {
+      q: "Q6：1056 星离线实验和 48–140 星真机容器实验，代码是各写各的吗？",
+      a: "<strong>不是！</strong>两者共享同一套物理层和算法层源码：<code>orbits.py</code>（极轨力学）、<code>topology.py</code>（地球遮挡 + 激光 PAT + 空间天气）以及 <code>spacemoe.py</code>（双层放置求解器与四策略消融基线）。唯一区别在于“如何评估放置方案的时延”：48–140 星真机走 OpenSN 容器和真实 PyTorch 跑出端到端 TTFT/TPOT；1056 星离线脚本 <code>eval_spacemoe_constellation.py</code> 则用 O(IK) 零拒绝 PPSWOR 蒙特卡洛抽样模拟 32 层全 MoE 时延，补齐千星外推证据。"
+    }
+  ];
+
+  function renderQA() {
+    document.getElementById("qaGrid").innerHTML = QA_ITEMS.map((item, idx) => `
+      <details class="qa-card" ${idx === 0 ? "open" : ""}>
+        <summary>${item.q}</summary>
+        <div class="qa-body">${item.a}</div>
+      </details>
+    `).join("");
+  }
+
+  let qaExpanded = false;
+  document.getElementById("expandAllBtn").addEventListener("click", () => {
+    qaExpanded = !qaExpanded;
+    document.querySelectorAll("details.qa-card, details.code-disclosure").forEach(d => {
+      d.open = qaExpanded;
+    });
+    document.getElementById("expandAllBtn").textContent = qaExpanded ? "收起全部展开项" : "展开全部问答";
+  });
+
+  /* ==================== COPY HELPER & UTILS ==================== */
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  document.querySelectorAll("[data-copy-target]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const text = document.getElementById(btn.dataset.copyTarget).textContent;
+      const done = () => {
+        const old = btn.textContent;
+        btn.textContent = "已复制 ✓";
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  });
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+
+  /* Expand collapsible details automatically when printing to PDF */
+  window.addEventListener && window.addEventListener("beforeprint", () => {
+    document.querySelectorAll("details.qa-card, details.code-disclosure").forEach(d => { d.open = true; });
+  });
+
+  /* Initial render */
+  renderMentalModel();
+  renderPhases();
+  renderTheater();
+  renderCodeMap();
+  renderQA();
+})();
+</script>
+</body>
+</html>
